@@ -256,7 +256,7 @@ async function alsoWorks(u,fen){const alt=P.p.a&&P.p.a[P.ply];if(alt&&alt.split(
  const [b,m]=[r[0].v,r[1].v];return isM(b)&&b>0?isM(m)&&m>0:m>=b-40}
 async function onMove(m,my){if(my!==token||P.done)return;moveSfx();const u=m.from+m.to+(m.promotion||''),i=P.ply;
  if(u===P.u[i]||m.san.includes('#')){if(u!==P.u[i]){P.u=P.u.slice(0,i).concat(u);P.mv=P.mv.slice(0,i).concat(m);P.fens=P.fens.slice(0,i+1).concat(board.fen)}
-  P.ply++;board.tint('gd');if(P.ply>=P.u.length)return finish();$('pMsg').innerHTML='';board.lock();setTimeout(()=>{if(my===token)reply()},420);return}
+  P.ply++;board.tint('gd');if(P.ply>=P.u.length)return finish();if(!P.shown)board.flash('hit');$('pMsg').innerHTML='';board.lock();setTimeout(()=>{if(my===token)reply()},420);return}
  board.lock();$('bHint').disabled=$('bShow').disabled=true;const slow=setTimeout(()=>{if(my===token)msg('','Checking your move…')},500);
  const ok=await alsoWorks(u,board.fen);clearTimeout(slow);if(my!==token)return;
  if(ok)msg('alt',m.san+' also works','The file wants a different move. Look for it, no penalty.');
@@ -264,7 +264,7 @@ async function onMove(m,my){if(my!==token||P.done)return;moveSfx();const u=m.fro
  setTimeout(()=>{if(my!==token)return;setAt(i,{interactive:true});$('bHint').disabled=P.hint===i+'b';$('bShow').disabled=false},ok?900:650)}
 $('bHint').onclick=()=>{if(!P||P.done||!board.interactive)return;P.help++;const i=P.ply;if(P.hint!==i+'a'&&!P.h1){P.h1=true;P.hint=i+'a';const s=SETS[P.p.sid],ch=s.ch[P.p.c];const nt=i===P.k&&P.p.m&&P.p.m[0]||'';msg('',ch&&ch!=='All puzzles'?ch:P.p.t||'Look for checks and captures',nt||(ch!=='All puzzles'&&P.p.t!==ch?P.p.t:''))}
  else{P.hint=i+'b';board.hint(P.u[i].slice(0,2));$('bHint').disabled=true}};
-$('bShow').onclick=()=>{if(!P||P.done||!board.interactive)return;P.help++;board.play(P.u[P.ply])};
+$('bShow').onclick=()=>{if(!P||P.done||!board.interactive)return;P.help++;P.shown=true;board.play(P.u[P.ply]);P.shown=false};
 function finish(){const p=P.p,clean=!P.miss&&!P.help,mate=board.mate();if(mate)sfx('mate');P.done=true;P.now=Date.now();board.lock();board.onMove=null;Engine.clear();
  if(clean){board.flash('gold');sfx('win');msg('gold',mate?'Checkmate':'Solved','First try, no help.')}else{board.flash('ok');sfx('ok');msg('',mate?'Checkmate':'Line finished',[P.miss?pl(P.miss,'wrong move'):'',P.help?(P.miss?'used help':'Used help'):''].filter(Boolean).join(', ')+'. It comes back soon.')}
  // saved right away, so closing the app loses nothing; a different grade replaces it
@@ -290,7 +290,7 @@ const mat=g=>{let m={w:0,b:0};for(const r of g.board())for(const q of r)if(q)m[q
 $('wTry').onclick=()=>{if(!P||!P.done)return;$('wOut').innerHTML='';let i=P.view;do i--;while(i>P.k&&i%2!==P.k);viewAt(i<P.k?P.k:i)};
 $('wChips').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||!P||!P.done)return;const w=P.wrong[+b.dataset.k];viewAt(w.i);board.play(w.u)};
 async function why(i,m){const t=++wTok,my=token,u=m.from+m.to+(m.promotion||''),me=P.me,op=me==='w'?'b':'w',fen=board.fen;moveSfx();board.lock();board.onMove=null;
- if(u===P.u[i]){board.tint('gd');$('wOut').innerHTML='<div class="msg right"><b>'+esc(label(i,m.san))+' is the right move</b></div>';setTimeout(()=>{if(t===wTok&&my===token)viewAt(i+1)},700);return}
+ if(u===P.u[i]){board.tint('gd');board.flash('hit');$('wOut').innerHTML='<div class="msg right"><b>'+esc(label(i,m.san))+' is the right move</b></div>';setTimeout(()=>{if(t===wTok&&my===token)viewAt(i+1)},700);return}
  $('wOut').innerHTML='<div class="msg"><b>Looking at '+esc(m.san)+'…</b></div>';$('wOut').scrollIntoView({block:'nearest'});
  const [r,b]=await Promise.all([after(fen,15,2500),after(P.fens[i+1],13,1200)]);if(t!==wTok||my!==token)return;
  if(!r){$('wOut').innerHTML='<div class="msg"><b>The engine gave no answer.</b></div>';return}

@@ -132,21 +132,19 @@ footer button,#bStart,.stick .primary{min-height:56px;font-size:17px}
 @keyframes ok{0%,100%{box-shadow:0 0 0 0 #22c55e00}20%,40%{box-shadow:0 0 0 4px #22c55e,0 0 30px 8px #22c55e59}}
 @keyframes no{0%,100%{box-shadow:0 0 0 0 #f43f5e00}10%,30%{box-shadow:0 0 0 4px #f43f5e,0 0 26px 6px #f43f5e59}}
 @keyframes gold{0%,100%{box-shadow:0 0 0 0 #f5b54400}10%,45%{box-shadow:0 0 0 4px #f5c542,0 0 44px 14px #f5b54473}}
-.flash-ok,.flash-no,.flash-gold{z-index:3}.flash-ok .board{animation:ok 1.6s both}.flash-no .board{animation:no 1.1s both}.flash-gold .board{animation:gold 2.2s both}
-@media(prefers-reduced-motion:reduce){.flash-ok .board,.flash-no .board,.flash-gold .board{animation-timing-function:step-end}}
+@keyframes hit{0%{box-shadow:0 0 0 0 #22c55e00}12%,38%{box-shadow:0 0 0 4px #22c55e,0 0 34px 10px #22c55e73}100%{box-shadow:0 0 0 0 #22c55e00}}
+@keyframes hitin{0%,100%{opacity:0}12%,38%{opacity:1}}
+.flash-hit .board::after,.flash-ok .board::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 0 3px #22c55e,inset 0 0 44px 6px #22c55ea6;animation:hitin .9s ease-out both}.flash-ok .board::after{animation-duration:1.6s}
+.flash-hit .board{animation:hit .9s ease-out both}.flash-hit,.flash-ok,.flash-no,.flash-gold{z-index:3}.flash-ok .board{animation:ok 1.6s both}.flash-no .board{animation:no 1.1s both}.flash-gold .board{animation:gold 2.2s both}
+@media(prefers-reduced-motion:reduce){.flash-hit .board,.flash-hit .board::after,.flash-ok .board::after,.flash-ok .board,.flash-no .board,.flash-gold .board{animation-timing-function:step-end}}
 /* checkmate */
 .sq.mated{background:#c2564b}
 .sq.mated .pc{transform:translateY(12%) rotate(84deg)}
 .sq.mated.fall{z-index:4}.sq.mated.fall .pc{animation:fall .85s .22s both}
 .sq.mated.fall::before{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid #ff4d4d;opacity:0;animation:ring .8s .62s ease-out both}
-.mateword{position:absolute;left:0;right:0;top:50%;height:22%;margin-top:-11%;display:grid;place-items:center;pointer-events:none;z-index:6;background:#131517eb;animation:band 1.7s .35s both}
-.mateword b{color:#f1f2f3;font-size:clamp(30px,11cqw,64px);font-weight:600;letter-spacing:-.045em;line-height:1;animation:word 1.7s .35s both}
-.bw{container-type:inline-size}
 @keyframes fall{0%{transform:none;animation-timing-function:ease-in-out}22%{transform:rotate(-9deg);animation-timing-function:cubic-bezier(.6,0,.9,.5)}66%{transform:translateY(12%) rotate(92deg)}80%{transform:translateY(8%) rotate(78deg)}100%{transform:translateY(12%) rotate(84deg)}}
 @keyframes ring{0%{opacity:.9;transform:scale(.7)}100%{opacity:0;transform:scale(3)}}
-@keyframes band{0%{opacity:0;clip-path:inset(0 50%)}18%,78%{opacity:1;clip-path:inset(0)}100%{opacity:0;clip-path:inset(0)}}
-@keyframes word{0%{transform:scale(1.5)}20%{transform:scale(1)}100%{transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){.sq.mated.fall .pc,.sq.mated.fall::before,.mateword b{animation:none}}
+@media(prefers-reduced-motion:reduce){.sq.mated.fall .pc,.sq.mated.fall::before{animation:none}}
 /* sheets */
 dialog{position:fixed;inset:auto 0 0;width:100%;max-width:620px;max-height:88%;margin:0 auto;border:0;border-radius:6px 6px 0 0;border-top:1px solid rgba(255,255,255,.22);background:var(--card);color:var(--ink);padding:22px 20px calc(14px + var(--sb));overflow-y:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#000a}dialog[open]{animation:sheet .26s cubic-bezier(.2,.8,.2,1)}@keyframes sheet{from{transform:translateY(60px);opacity:0}}

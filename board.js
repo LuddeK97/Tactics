@@ -27,14 +27,13 @@ function Board(el,Chess){
   for(const m of B.dests)at(m.to).classList.add(m.captured?'cap':'dot')}
  // the move just played was right (green) or wrong (red)
  B.tint=k=>{if(B.last)for(const n of B.last)at(n).classList.add(k)};
- B.set=(fen,o={})=>{B.fen=fen;B.game=new Chess(fen);if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();el.querySelectorAll('.mateword').forEach(x=>x.remove());render(o.fade);if(o.anim)slide(o.anim)};
+ B.set=(fen,o={})=>{B.fen=fen;B.game=new Chess(fen);if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();render(o.fade);if(o.anim)slide(o.anim)};
  B.flip=()=>{B.orient=B.orient==='w'?'b':'w';B.sel=null;B.dests=[];render()};
  B.lock=()=>{B.interactive=false;select(null)};
  B.hint=n=>{B.mark=n;render()};
- B.flash=k=>{el.classList.remove('flash-ok','flash-no','flash-gold');void el.offsetWidth;el.classList.add('flash-'+k);clearTimeout(B._ft);B._ft=setTimeout(()=>el.classList.remove('flash-'+k),2400)};
- // the mated king topples and a banner sweeps over the board; the fallen king stays
- B.mate=()=>{const k=grid.querySelector('.mated');if(!k)return false;el.querySelectorAll('.mateword').forEach(x=>x.remove());k.classList.remove('fall');void k.offsetWidth;k.classList.add('fall');const w=document.createElement('div');w.className='mateword';w.innerHTML='<b>Checkmate</b>';const row=[...grid.children].indexOf(k)>>3;if(row===3||row===4)w.style.top=row===3?'80%':'20%'; // never over the king
-  el.appendChild(w);clearTimeout(B._mt);B._mt=setTimeout(()=>w.remove(),2100);return true};
+ B.flash=k=>{el.classList.remove('flash-hit','flash-ok','flash-no','flash-gold');void el.offsetWidth;el.classList.add('flash-'+k);clearTimeout(B._ft);B._ft=setTimeout(()=>el.classList.remove('flash-'+k),2400)};
+ // the mated king topples and stays down
+ B.mate=()=>{const k=grid.querySelector('.mated');if(!k)return false;k.classList.remove('fall');void k.offsetWidth;k.classList.add('fall');return true};
  B.play=u=>finish(u.slice(0,2),u.slice(2,4),u[4],true);
  function select(n){B.sel=n;B.dests=n?B.game.moves({square:n,verbose:true}):[];paint()}
  function sqAt(x,y){const R=grid.getBoundingClientRect();if(x<R.left||y<R.top||x>=R.right||y>=R.bottom)return null;const col=Math.floor((x-R.left)/R.width*8),row=Math.floor((y-R.top)/R.height*8);return B.orient==='w'?sqName(col,7-row):sqName(7-col,row)}
