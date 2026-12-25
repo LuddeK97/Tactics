@@ -438,8 +438,17 @@ $('bkGo').onclick=async()=>{if(!$('bkCode').value.trim()){$('bkErr').textContent
 
 // ---------- offline ----------
 const offText=t=>{$('gOff').textContent=t;$('hOff').textContent=t};
-if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{if(!navigator.serviceWorker.controller)offText('Offline use could not be set up. Open the app again with internet.')});
- if(!navigator.serviceWorker.controller)offText('Getting ready for offline use…');navigator.serviceWorker.ready.then(()=>offText('Ready to use offline.'))}
+if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.controller;let reg=null,fresh=false,asked=Date.now();
+ sw.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r}).catch(()=>{if(!sw.controller)offText('Offline use could not be set up. Open the app again with internet.')});
+ if(!had)offText('Getting ready for offline use…');sw.ready.then(()=>offText('Ready to use offline.'));
+ // An iPhone keeps the app asleep for days without loading it again, so look for a new version each time it wakes up. It is swapped in on the start page only.
+ const swap=()=>{if(fresh&&!$('vHome').hidden&&!document.querySelector('dialog[open]'))location.reload()};
+ sw.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
+ new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
+const VER='25 December 2026, 21:52';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+// the screen size is added only when the app does not reach the bottom edge
+const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }

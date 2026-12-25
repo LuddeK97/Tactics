@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#050505"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tactics"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<script>if(navigator.standalone)document.documentElement.classList.add('app')</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="pieces.css"><link rel="stylesheet" href="style.css">
 </head><body>
@@ -131,7 +132,7 @@
  <label class="sw">King falls at checkmate<input type="checkbox" id="gFall"></label>
  <p id="gSync" class="muted"></p>
  <div class="two"><button id="bExport">Save backup</button><button id="bImport">Load backup</button></div><input type="file" id="fBack" hidden>
- <p id="gOff" class="muted small"></p>
+ <p id="gOff" class="muted small"></p><p id="gVer" class="muted small"></p>
  <p id="gMsg" role="status"></p>
  <p class="muted small">Schedule: FSRS-5. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 10</a> (GPL-3.0). Rules: chess.js (BSD-2). Pieces: Merida by Armando Hernandez Marroquin (GPL-2.0+). Fonts: Geist and Newsreader (OFL). Puzzle storm uses puzzles from the <a href="https://database.lichess.org/#puzzles">Lichess puzzle database</a> (CC0).</p>
  <button class="primary" id="bSetClose">Done</button></dialog>

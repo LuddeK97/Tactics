@@ -4,7 +4,9 @@
  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{height:100%}
+html,body{height:100%;height:100dvh}html{background:#050505}
+/* Home screen app: iOS starts it one status bar too short, and only a page of the full 100vh makes it grow to the bottom edge */
+@media(display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}html.app,html.app body{height:100vh}
 body{margin:0;background:radial-gradient(120% 46% at 78% 4%,#34373b 0,#191b1d 42%,rgba(5,5,5,0) 100%) #050505;color:var(--ink);font:16px/1.45 Geist,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 .g{position:relative;background:linear-gradient(150deg,rgba(255,255,255,.115),rgba(255,255,255,.035) 48%,rgba(255,255,255,.06));border:0;border-radius:4px}
 .g::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(255,255,255,.4),rgba(255,255,255,.08) 38%,rgba(255,255,255,.05) 65%,rgba(255,255,255,.2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
@@ -27,7 +29,7 @@ button:active:not(:disabled){background:rgba(255,255,255,.17)}button:disabled{op
 .icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .plain{background:none;border-color:transparent;color:var(--muted)}.danger{color:var(--red)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-footer{flex:none;width:100%;max-width:620px;margin:0 auto;padding:10px 20px calc(12px + var(--sb));display:grid;gap:8px}
+footer{flex:none;width:100%;max-width:620px;margin:0 auto;padding:10px 20px max(12px,var(--sb));display:grid;gap:8px}
 footer button,#bStart,.stick .primary{min-height:56px;font-size:17px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 /* home */
@@ -74,7 +76,7 @@ footer button,#bStart,.stick .primary{min-height:56px;font-size:17px}
 #kb .pc{inset:0 auto auto 0;width:12.5%;aspect-ratio:1}#kN{transition:transform .15s cubic-bezier(.3,.7,.3,1)}#kP{animation:pop .2s ease-out}@keyframes pop{from{opacity:0}}#kb.hit{animation:khit .5s both}@keyframes khit{0%,100%{box-shadow:0 0 0 0 #e2c35a00}25%{box-shadow:0 0 0 3px #e2c35a}}
 #kMsg.new span{color:var(--gold)}#vKnight .sw{margin-top:8px}
 @media(prefers-reduced-motion:reduce){#kN{transition:none}#kP,#kb.hit{animation:none}}
-#tabs{background:rgba(255,255,255,.03);flex:none;display:grid;grid-template-columns:repeat(3,1fr);width:100%;border-top:1px solid var(--line);padding:4px max(12px,calc(50% - 310px)) calc(4px + var(--sb))}
+#tabs{background:rgba(255,255,255,.03);flex:none;display:grid;grid-template-columns:repeat(3,1fr);width:100%;border-top:1px solid var(--line);padding:4px max(12px,calc(50% - 310px)) max(4px,calc(var(--sb) - 8px))}
 #tabs button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:50px;padding:0;border:0;background:none;color:var(--muted);font-size:12px}#tabs button:active:not(:disabled){background:none}#tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}#tabs [aria-current=page]{color:var(--ink)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;align-items:baseline;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:13px 0 14px;font-size:16px}.row:last-child{border-bottom:0}
 .row span:nth-child(2){font-weight:400;color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}.row small{grid-column:1/-1;color:var(--muted);font-weight:400;font-size:14px}
@@ -148,7 +150,7 @@ footer button,#bStart,.stick .primary{min-height:56px;font-size:17px}
 @keyframes sign{0%{opacity:0;transform:scale(0)}40%{opacity:1}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.sq.mated.mgo .pc,.bdg.mgo{animation:none}}
 /* sheets */
-dialog{position:fixed;inset:auto 0 0;width:100%;max-width:620px;max-height:88%;margin:0 auto;border:0;border-radius:6px 6px 0 0;border-top:1px solid rgba(255,255,255,.22);background:var(--card);color:var(--ink);padding:22px 20px calc(14px + var(--sb));overflow-y:auto;overscroll-behavior:contain}
+dialog{position:fixed;inset:auto 0 0;width:100%;max-width:620px;max-height:88%;margin:0 auto;border:0;border-radius:6px 6px 0 0;border-top:1px solid rgba(255,255,255,.22);background:var(--card);color:var(--ink);padding:22px 20px max(14px,var(--sb));overflow-y:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#000a}dialog[open]{animation:sheet .26s cubic-bezier(.2,.8,.2,1)}@keyframes sheet{from{transform:translateY(60px);opacity:0}}
 dialog[open],#aPick,#aPrev{display:grid;gap:10px}#aPick[hidden],#aPrev[hidden]{display:none!important}
 dialog p{margin:0}dialog h2:focus{outline:none}dialog label:not(.sw){font-size:14px;color:var(--muted);margin-bottom:-6px}
