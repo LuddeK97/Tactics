@@ -41,6 +41,15 @@
  <footer class="ln"><button id="bChOk" class="primary go"><span>Done</span><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></button></footer>
 </section>
 
+<!-- MAP: a book as a road, one land per chapter -->
+<section id="vMap" class="view" hidden>
+ <div id="mapS"><div id="mapI"><canvas id="mapC" role="img" aria-label="Map of the book. Use the buttons below or the chapter list."></canvas><div id="mapH"></div></div></div>
+ <header><button class="icon g" id="bMapX" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="mLand"></h1><button class="icon g" id="bMapL" aria-label="All chapters"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/></svg></button></header>
+ <div class="mc"><button class="icon g" id="bMapMe" aria-label="Go to my character" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.500"/><path d="M12 2.500v4M12 17.500v4M2.500 12h4M17.500 12h4"/></svg></button>
+  <div class="g mcp" aria-live="polite"><div class="mt"><button class="icon" id="bMapP" aria-label="Stop before"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h2 id="mStop"></h2><p id="mInfo"></p></div><button class="icon" id="bMapN" aria-label="Next stop"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <button id="bMapGo" class="primary go"><span></span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>
+</section>
+
 <!-- STORM: choose -->
 <section id="vStorm" class="view" hidden>
  <header><button class="icon g" id="bStBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Puzzle storm</h1></header>
@@ -147,5 +156,5 @@
  <button class="primary" id="bSetClose">Done</button></dialog>
 <dialog id="dBooks" aria-labelledby="bkT"><h2 id="bkT" tabindex="-1" autofocus>Add my two books</h2><p class="muted">Beginner's Guide to Chess Tactics and Winning Chess Tactics, 731 puzzles.</p><label for="bkCode">Your code</label><input id="bkCode" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"><p id="bkErr" role="alert"></p><button class="primary" id="bkGo">Add books</button><button class="plain" id="bkClose">Close</button></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="hero.js"></script><script src="app.js"></script>
+<script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="hero.js"></script><script src="map.js"></script><script src="app.js"></script>
 </body></html>
