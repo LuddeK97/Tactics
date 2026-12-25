@@ -12,7 +12,8 @@ function Board(el,Chess){
  function slide1(f,t){const b=at(t),a=at(f),pc=where[t].pc;if(!pc)return;const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
   pc.style.zIndex='4';pc.style.transform='translate('+(ra.left-rb.left)+'px,'+(ra.top-rb.top)+'px)';void pc.offsetWidth;
   pc.style.transition='transform '+DUR+'ms cubic-bezier(.3,.1,.25,1)';pc.style.transform='';pc.addEventListener('transitionend',()=>{pc.style.zIndex='';pc.style.transition=''},{once:true})}
- function slide(m){if(calm())return;slide1(m.from,m.to);if(m.flags&&/[kq]/.test(m.flags)){const r=m.to[1],k=m.flags.includes('k');slide1((k?'h':'a')+r,(k?'f':'d')+r)}}
+ function slide(m){if(calm()||document.documentElement.classList.contains('noslide'))return; // turned off in Settings
+  slide1(m.from,m.to);if(m.flags&&/[kq]/.test(m.flags)){const r=m.to[1],k=m.flags.includes('k');slide1((k?'h':'a')+r,(k?'f':'d')+r)}}
  function render(fade){const g=B.game,bd=g.board(),chk=g.inCheck()?g.turn():null,mate=!B.plain&&chk&&g.isCheckmate(),spare={},todo=[];fade=fade&&!calm();
   if(shown!==B.orient){shown=B.orient;cells.forEach((c,k)=>{const row=k>>3,col=k&7,n=sqName(B.orient==='w'?col:7-col,B.orient==='w'?7-row:row);c.el.dataset.sq=n;where[n]=c;c.el.querySelectorAll('.co').forEach(x=>x.remove());if(!col)c.el.insertAdjacentHTML('beforeend','<span class="co r">'+n[1]+'</span>');if(row===7)c.el.insertAdjacentHTML('beforeend','<span class="co f">'+n[0]+'</span>')})}
   for(const c of cells){const n=c.el.dataset.sq,f=n.charCodeAt(0)-97,r=+n[1]-1,p=bd[7-r][f],code=p?p.color+p.type.toUpperCase():'';let k='sq'+((f+r)%2===0?' d':'');
