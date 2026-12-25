@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Pocket tactics</title>
 <meta name="description" content="Chess tactics trainer with spaced repetition. Works offline.">
-<meta name="theme-color" content="#131517"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050505"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tactics"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -10,38 +10,74 @@
 </head><body>
 <!-- TRAIN -->
 <section id="vHome" class="view">
- <header><h1>Tactics</h1><span id="hStreak"></span><button id="bSet" class="icon" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button></header>
- <div class="scroll"><div class="col">
-  <div id="hHero"><button id="hBoardBtn" aria-label="Start training"><div class="bw" id="hBoard"></div></button>
-   <div class="today"><b id="hTotal">0</b><p><span id="hWord"></span><small id="hLater"></small></p></div>
-   <div class="seg" id="hSeg"></div><div class="key" id="hKey"></div>
-   <button id="bStart" class="primary">Train</button></div>
-  <div id="hEmpty" hidden><h2>Add your first puzzles</h2><p>Choose a PGN file from your phone. Every game in it that starts from a position becomes a puzzle.</p><button id="bAdd0" class="primary">Add PGN</button><button id="bBooks">Add my two books</button><small>Used the trainer before? Open Settings and tap Load backup.</small><small id="hOff"></small></div>
-  <div id="hSets"></div>
+ <header><h1>Tactics</h1><button id="bSet" class="icon g" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button></header>
+ <div class="scroll"><div class="home">
+  <div class="hero"><canvas id="cv" role="img" aria-label="A small floating rook with a face. Drag to turn it, tap to make it hop."></canvas>
+   <div class="tx" id="hHero"><h2 id="hTotal"></h2><p id="hKey"></p><p id="hLater"></p><p id="hStreak"></p></div>
+   <div class="tx" id="hEmpty0" hidden><h2>Add your<br>first puzzles</h2></div></div>
+  <button id="bStart" class="primary go"><span id="hGo">Train</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  <div id="hEmpty" hidden><p>Choose a PGN file from your phone. Every game in it that starts from a position becomes a puzzle.</p><button id="bAdd0" class="primary">Add PGN</button><button id="bBooks">Add my two books</button><small>Used the trainer before? Open Settings and tap Load backup.</small><small id="hOff"></small></div>
+  <div class="games"><button class="g" id="bStorm"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span>Puzzle storm<small id="hStorm"></small></span></button><button class="g" id="bKnight"><svg viewBox="0 0 24 24"><path d="M7 20h11M8.500 17h8.500c.8-6-.8-11-7-12.500L10 7l-4.500 5 1.500 2.500 3-1.500c1 0 1.800-.3 2.500-1-.3 2.300-3.500 3-4 5z"/></svg><span>Knight dash<small id="hKnight"></small></span></button></div>
+  <div id="hBooks"><div class="bh"><h2>Your books</h2><button id="bAddH"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add PGN</button></div>
+  <div id="hSets" class="g panel"></div></div>
  </div></div>
 </section>
 
+<!-- STORM: choose -->
+<section id="vStorm" class="view" hidden>
+ <header><button class="icon g" id="bStBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Puzzle storm</h1></header>
+ <div class="scroll"><div class="col"><p class="muted lead">Solve as many as you can. The puzzles get harder. A long row of right moves gives extra time, a wrong move costs 10 seconds.</p>
+  <h2 class="sec">Clock</h2><div class="pick" id="stTime"><button data-t="3">3 min</button><button data-t="5">5 min</button><button data-t="0">No clock</button></div>
+  <h2 class="sec">Motifs</h2><button id="stAll" class="chip wide">All motifs</button><div id="stMot"></div></div></div>
+ <footer><p id="stBest"></p><button id="bStGo" class="primary go"><span>Start</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></footer>
+</section>
+
+<!-- STORM: run -->
+<section id="vRun" class="view" hidden>
+ <header><button class="icon g" id="bRunEnd" aria-label="End this run"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="rScore">0</b><span id="rClock" role="timer">3:00</span></header>
+ <div id="rCombo"><div class="cb"><i></i><u style="left:16.67%"></u><u style="left:40%"></u><u style="left:66.67%"></u></div><div class="cl"><span id="rCn">Combo 0</span><span id="rNext"></span></div></div>
+ <div class="rB"><div class="bw" id="rBoard"></div></div>
+ <div class="scroll"><div class="col"><div class="turn g" id="rTurn"><i></i><div><span></span><small></small></div></div><div id="rLog" aria-label="Puzzles so far"></div></div></div>
+</section>
+
+<!-- STORM: result -->
+<section id="vEnd" class="view" hidden>
+ <header><button class="icon g" id="bEndX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h1>Puzzle storm</h1></header>
+ <div class="scroll"><div class="col"><div class="big"><b id="eScore"></b><div><span id="eWord"></span><small id="eBest"></small></div></div>
+  <div class="stats" id="eStats"></div><h2 class="sec">Puzzles in this run</h2><div id="eList"></div><button id="bMiss"></button></div></div>
+ <footer class="two"><button id="bEndSet">Change motifs</button><button id="bAgain" class="primary">Play again</button></footer>
+</section>
+
+<!-- KNIGHT DASH -->
+<section id="vKnight" class="view" hidden>
+ <header><button class="icon g" id="bKnBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Knight dash</h1></header>
+ <div class="kst"><div><b id="kGot"></b><small>pawns</small></div><div><b id="kTime"></b><small id="kTl"></small></div></div>
+ <div class="rB"><div id="kb"></div></div>
+ <div class="scroll"><div class="col"><div class="turn g" id="kMsg"><div><span></span><small></small></div></div><label class="sw">Show where the knight can jump<input type="checkbox" id="kDots"></label></div></div>
+ <footer><button id="bKnNew">New game</button></footer>
+</section>
+
 <!-- FILES -->
-<section id="vFiles" class="view" hidden><header><h1>Files</h1><button id="bAdd" class="icon" aria-label="Add PGN"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
- <div class="scroll"><div class="col"><div id="fSets"></div><button id="bAdd2">Add PGN</button><button id="bBooks2">Add my two books</button></div></div></section>
+<section id="vFiles" class="view" hidden><header><h1>Files</h1><button id="bAdd" class="icon g" aria-label="Add PGN"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
+ <div class="scroll"><div class="col"><div id="fSets" class="g panel"></div><button id="bAdd2">Add PGN</button><button id="bBooks2">Add my two books</button></div></div></section>
 
 <!-- PROGRESS -->
 <section id="vProg" class="view" hidden><header><h1>Progress</h1></header><div class="scroll"><div class="col">
- <div class="stats" id="hStats"></div><h2 class="sec">Reviews in the coming week</h2><div id="gWeek"></div><h2 class="sec">All puzzles</h2><div class="seg" id="gSeg"></div><div class="key3" id="gKey"></div></div></div></section>
+ <div class="stats" id="hStats"></div><h2 class="sec">Reviews in the coming week</h2><div id="gWeek" class="g panel"></div><h2 class="sec">All puzzles</h2><div class="seg" id="gSeg"></div><div class="key3 g panel" id="gKey"></div></div></div></section>
 
 <!-- ONE FILE -->
 <section id="vSet" class="view" hidden>
- <header><button class="icon" id="bSetBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="sName"></h1><button class="icon" id="bSetMenu" aria-label="Edit file"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg></button></header>
- <div class="scroll"><div class="col"><p id="sSum" class="muted"></p><label class="sw">New puzzles from this file<input type="checkbox" id="sOn"></label><h2 class="sec">Chapters</h2><div id="sCh"></div></div></div>
+ <header><button class="icon g" id="bSetBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="sName"></h1><button class="icon g" id="bSetMenu" aria-label="Edit file"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg></button></header>
+ <div class="scroll"><div class="col"><p id="sSum" class="muted"></p><label class="sw g panel">New puzzles from this file<input type="checkbox" id="sOn"></label><h2 class="sec">Chapters</h2><div id="sCh" class="g panel"></div></div></div>
  <footer><button id="bSetTrain" class="primary">Train this file</button></footer>
 </section>
 
 <!-- PLAY -->
 <section id="vPlay" class="view" hidden>
- <header><button class="icon" id="bQuit" aria-label="Stop training"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="pLeft"></span><button class="icon" id="bFlip" aria-label="Turn board"><svg viewBox="0 0 24 24"><path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/></svg></button></header>
+ <header><button class="icon g" id="bQuit" aria-label="Stop training"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="pLeft"></span><button class="icon g" id="bFlip" aria-label="Turn board"><svg viewBox="0 0 24 24"><path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/></svg></button></header>
  <div id="pMain"><div id="pB"><div class="bw" id="board"></div></div>
  <div class="scroll" id="pInfo"><div class="col">
-  <div id="pMsg" aria-live="polite"></div><div id="pTurn"><i></i><div><span></span><small>Find the best move</small></div></div>
+  <div id="pMsg" aria-live="polite"></div><div id="pTurn" class="turn g"><i></i><div><span></span><small>Find the best move</small></div></div>
   <div id="pAfter" hidden>
    <div class="line"><button class="icon" id="bPrev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="pMoves"></div><button class="icon" id="bFwd" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
    <div id="pNote"></div>
@@ -52,7 +88,10 @@
  <footer id="fDone" hidden><div id="pGrades"></div><button id="bNext" class="primary">Next puzzle</button></footer>
 </section>
 
-<nav id="tabs" aria-label="Main"><button data-v="home"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.500"/><path d="M12 4v16M4 12h16"/></svg>Train</button><button data-v="files"><svg viewBox="0 0 24 24"><path d="M5 5.500a2 2 0 012-2h12v14H7a2 2 0 00-2 2zM5 19.500a2 2 0 002 1.500h12v-3.500"/></svg>Files</button><button data-v="prog"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Progress</button></nav>
+<nav id="tabs" aria-label="Main"><button data-v="home"><svg viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="1"/><path fill="currentColor" stroke="none" d="M3.500 3.500h4.250v4.250H3.500zM12 3.500h4.250v4.250H12zM7.750 7.750H12V12H7.750zM16.250 7.750h4.250V12h-4.250zM3.500 12h4.250v4.250H3.500zM12 12h4.250v4.250H12zM7.750 16.250H12v4.250H7.750zM16.250 16.250h4.250v4.250h-4.250z"/></svg>Train</button><button data-v="files"><svg viewBox="0 0 24 24"><path d="M5 5.500a2 2 0 012-2h12v14H7a2 2 0 00-2 2zM5 19.500a2 2 0 002 1.500h12v-3.500"/></svg>Files</button><button data-v="prog"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Progress</button></nav>
+
+<!-- CHOOSE HOW TO TRAIN -->
+<dialog id="dTrain" aria-labelledby="tT"><h2 id="tT" tabindex="-1" autofocus>Train</h2><div class="pick" id="tBy"><button data-b="r">Random</button><button data-b="m">By motif</button></div><p id="tTxt" class="muted"></p><div id="tMot"></div><div class="stick"><button class="primary go" id="bTrGo"><span>Start</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="plain" id="bTrX">Cancel</button></div></dialog>
 
 <!-- ADD -->
 <dialog id="dAdd" aria-labelledby="aT"><h2 id="aT" tabindex="-1" autofocus>Add a PGN</h2>
@@ -69,20 +108,22 @@
 <!-- EDIT FILE -->
 <dialog id="dEdit" aria-labelledby="eT"><h2 id="eT" tabindex="-1" autofocus>Edit file</h2><label for="eName">Name</label><input id="eName" maxlength="80" autocomplete="off"><button class="primary" id="bRename">Save name</button><button id="bResetSet">Start over with these puzzles</button><button id="bDelSet" class="danger">Delete file and progress</button><button class="plain" id="bEditClose">Close</button></dialog>
 
+<!-- LOOK AT A STORM PUZZLE -->
+<dialog id="dRev" aria-labelledby="vT"><h2 id="vT" tabindex="-1" autofocus></h2><p id="vM" class="muted"></p><div class="bw" id="vBoard"></div><div class="line"><button class="icon" id="vPrev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="vMoves"></div><button class="icon" id="vFwd" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><button class="primary" id="vClose">Close</button></dialog>
+
 <!-- SETTINGS -->
 <dialog id="dSet" aria-labelledby="gT"><h2 id="gT" tabindex="-1" autofocus>Settings</h2>
  <label class="sw">New puzzles per day<input type="number" inputmode="numeric" id="gNew" min="0" max="500"></label>
  <label class="sw">Target recall, %<input type="number" inputmode="numeric" id="gRet" min="70" max="97"></label>
  <label class="sw">Order of new puzzles<select id="gOrder"><option value="book">As in the file</option><option value="mix">Mixed</option></select></label>
  <label class="sw">Sounds<input type="checkbox" id="gSound"></label>
- <label class="sw">Look<select id="gTheme"><option value="dark">Dark</option><option value="light">Light</option><option value="auto">Follow phone</option></select></label>
  <p id="gSync" class="muted"></p>
  <div class="two"><button id="bExport">Save backup</button><button id="bImport">Load backup</button></div><input type="file" id="fBack" hidden>
  <p id="gOff" class="muted small"></p>
  <p id="gMsg" role="status"></p>
- <p class="muted small">Schedule: FSRS-5. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 10</a> (GPL-3.0). Rules: chess.js (BSD-2). Pieces: Merida by Armando Hernandez Marroquin (GPL-2.0+). Font: Geist (OFL).</p>
+ <p class="muted small">Schedule: FSRS-5. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 10</a> (GPL-3.0). Rules: chess.js (BSD-2). Pieces: Merida by Armando Hernandez Marroquin (GPL-2.0+). Fonts: Geist and Newsreader (OFL). Puzzle storm uses puzzles from the <a href="https://database.lichess.org/#puzzles">Lichess puzzle database</a> (CC0).</p>
  <button class="primary" id="bSetClose">Done</button></dialog>
 <dialog id="dBooks" aria-labelledby="bkT"><h2 id="bkT" tabindex="-1" autofocus>Add my two books</h2><p class="muted">Beginner's Guide to Chess Tactics and Winning Chess Tactics, 731 puzzles.</p><label for="bkCode">Your code</label><input id="bkCode" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"><p id="bkErr" role="alert"></p><button class="primary" id="bkGo">Add books</button><button class="plain" id="bkClose">Close</button></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="app.js"></script>
+<script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="rook.js"></script><script src="app.js"></script>
 </body></html>
