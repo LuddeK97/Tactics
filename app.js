@@ -256,7 +256,7 @@ async function alsoWorks(u,fen){const alt=P.p.a&&P.p.a[P.ply];if(alt&&alt.split(
  const [b,m]=[r[0].v,r[1].v];return isM(b)&&b>0?isM(m)&&m>0:m>=b-40}
 async function onMove(m,my){if(my!==token||P.done)return;moveSfx();const u=m.from+m.to+(m.promotion||''),i=P.ply;
  if(u===P.u[i]||m.san.includes('#')){if(u!==P.u[i]){P.u=P.u.slice(0,i).concat(u);P.mv=P.mv.slice(0,i).concat(m);P.fens=P.fens.slice(0,i+1).concat(board.fen)}
-  P.ply++;board.tint('gd');if(P.ply>=P.u.length)return finish();if(!P.shown)board.flash('hit');$('pMsg').innerHTML='';board.lock();setTimeout(()=>{if(my===token)reply()},420);return}
+  P.ply++;if(P.ply>=P.u.length)return finish();$('pMsg').innerHTML='';board.lock();setTimeout(()=>{if(my===token)reply()},420);return}
  board.lock();$('bHint').disabled=$('bShow').disabled=true;const slow=setTimeout(()=>{if(my===token)msg('','Checking your move…')},500);
  const ok=await alsoWorks(u,board.fen);clearTimeout(slow);if(my!==token)return;
  if(ok)msg('alt',m.san+' also works','The file wants a different move. Look for it, no penalty.');
@@ -264,9 +264,9 @@ async function onMove(m,my){if(my!==token||P.done)return;moveSfx();const u=m.fro
  setTimeout(()=>{if(my!==token)return;setAt(i,{interactive:true});$('bHint').disabled=P.hint===i+'b';$('bShow').disabled=false},ok?900:650)}
 $('bHint').onclick=()=>{if(!P||P.done||!board.interactive)return;P.help++;const i=P.ply;if(P.hint!==i+'a'&&!P.h1){P.h1=true;P.hint=i+'a';const s=SETS[P.p.sid],ch=s.ch[P.p.c];const nt=i===P.k&&P.p.m&&P.p.m[0]||'';msg('',ch&&ch!=='All puzzles'?ch:P.p.t||'Look for checks and captures',nt||(ch!=='All puzzles'&&P.p.t!==ch?P.p.t:''))}
  else{P.hint=i+'b';board.hint(P.u[i].slice(0,2));$('bHint').disabled=true}};
-$('bShow').onclick=()=>{if(!P||P.done||!board.interactive)return;P.help++;P.shown=true;board.play(P.u[P.ply]);P.shown=false};
+$('bShow').onclick=()=>{if(!P||P.done||!board.interactive)return;P.help++;board.play(P.u[P.ply])};
 function finish(){const p=P.p,clean=!P.miss&&!P.help,mate=board.mate();if(mate)sfx('mate');P.done=true;P.now=Date.now();board.lock();board.onMove=null;Engine.clear();
- if(clean){board.flash('gold');sfx('win');msg('gold',mate?'Checkmate':'Solved','First try, no help.')}else{board.flash('ok');sfx('ok');msg('',mate?'Checkmate':'Line finished',[P.miss?pl(P.miss,'wrong move'):'',P.help?(P.miss?'used help':'Used help'):''].filter(Boolean).join(', ')+'. It comes back soon.')}
+ if(clean){board.flash('win');sfx('win');msg('win',mate?'Checkmate':'Solved','First try, no help.')}else{board.flash('ok');sfx('ok');msg('',mate?'Checkmate':'Line finished',[P.miss?pl(P.miss,'wrong move'):'',P.help?(P.miss?'used help':'Used help'):''].filter(Boolean).join(', ')+'. It comes back soon.')}
  // saved right away, so closing the app loses nothing; a different grade replaces it
  P.all=schedAll(P.old,P.now);setGrade(clean?3:1);const t=dstr();if(!P.old&&!scope){if(M.nd.d!==t)M.nd={d:t,n:0};M.nd.n++}const d=M.days[t]=M.days[t]||{n:0,ok:0};d.n++;if(clean)d.ok++;touch('meta');
  $('fSolve').hidden=true;$('fDone').hidden=false;$('pAfter').hidden=false;$('pInfo').scrollTop=0;
@@ -279,7 +279,7 @@ const label=(i,san)=>{const f=P.p.f.split(' '),k=i+(f[1]==='b'?1:0);return (+f[5
 function renderAfter(){let h='';P.mv.forEach((m,i)=>{const b=(i+(P.p.f.split(' ')[1]==='b'?1:0))%2;if(!b||!i)h+='<span>'+label(i,'')+'</span>';h+='<button data-i="'+(i+1)+'"'+(P.view===i+1?' class="cur"':'')+'>'+esc(m.san)+'</button>'});$('pMoves').innerHTML=h;
  const n=P.p.m&&P.p.m[P.view];$('pNote').innerHTML=n?'<p>'+esc(n)+'</p>':'';$('bPrev').disabled=P.view<=0;$('bFwd').disabled=P.view>=P.u.length;
  const mine=P.view<P.u.length&&P.view%2===P.k;$('wTry').disabled=!Engine.ready||P.view<=P.k;$('wHow').textContent=!Engine.ready?'The engine is not available right now.':mine?'Play any move on the board to see the answer to it.':''}
-function viewAt(i){P.view=Math.max(0,Math.min(P.u.length,i));wTok++;const mine=P.view<P.u.length&&P.view%2===P.k&&Engine.ready;setAt(P.view,{interactive:mine});if(P.view>P.k&&(P.view-1)%2===P.k)board.tint('gd');const my=token,at=P.view;board.onMove=mine?m=>{if(my===token)why(at,m)}:null;renderAfter()}
+function viewAt(i){P.view=Math.max(0,Math.min(P.u.length,i));wTok++;const mine=P.view<P.u.length&&P.view%2===P.k&&Engine.ready;setAt(P.view,{interactive:mine});const my=token,at=P.view;board.onMove=mine?m=>{if(my===token)why(at,m)}:null;renderAfter()}
 $('pMoves').onclick=e=>{const b=e.target.closest('[data-i]');if(b&&P&&P.done){$('wOut').innerHTML='';viewAt(+b.dataset.i)}};
 $('bPrev').onclick=()=>{if(P&&P.done){$('wOut').innerHTML='';viewAt(P.view-1)}};$('bFwd').onclick=()=>{if(P&&P.done){$('wOut').innerHTML='';viewAt(P.view+1)}};
 
@@ -290,7 +290,7 @@ const mat=g=>{let m={w:0,b:0};for(const r of g.board())for(const q of r)if(q)m[q
 $('wTry').onclick=()=>{if(!P||!P.done)return;$('wOut').innerHTML='';let i=P.view;do i--;while(i>P.k&&i%2!==P.k);viewAt(i<P.k?P.k:i)};
 $('wChips').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||!P||!P.done)return;const w=P.wrong[+b.dataset.k];viewAt(w.i);board.play(w.u)};
 async function why(i,m){const t=++wTok,my=token,u=m.from+m.to+(m.promotion||''),me=P.me,op=me==='w'?'b':'w',fen=board.fen;moveSfx();board.lock();board.onMove=null;
- if(u===P.u[i]){board.tint('gd');board.flash('hit');$('wOut').innerHTML='<div class="msg right"><b>'+esc(label(i,m.san))+' is the right move</b></div>';setTimeout(()=>{if(t===wTok&&my===token)viewAt(i+1)},700);return}
+ if(u===P.u[i]){$('wOut').innerHTML='<div class="msg right"><b>'+esc(label(i,m.san))+' is the right move</b></div>';setTimeout(()=>{if(t===wTok&&my===token)viewAt(i+1)},700);return}
  $('wOut').innerHTML='<div class="msg"><b>Looking at '+esc(m.san)+'…</b></div>';$('wOut').scrollIntoView({block:'nearest'});
  const [r,b]=await Promise.all([after(fen,15,2500),after(P.fens[i+1],13,1200)]);if(t!==wTok||my!==token)return;
  if(!r){$('wOut').innerHTML='<div class="msg"><b>The engine gave no answer.</b></div>';return}
@@ -347,7 +347,7 @@ $('fBack').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
   else throw 0;applySet();renderHome()}catch(x){$('gMsg').textContent='That is not a backup from this page.'}};
 
 // ---------- puzzle storm. Puzzles: Lichess puzzle database (CC0), made ready in storm.txt, sorted by rating ----------
-const rBoard=Board($('rBoard'),Chess),vBoard=Board($('vBoard'),Chess);
+const rBoard=Board($('rBoard'),Chess),vBoard=Board($('vBoard'),Chess);rBoard.plain=true;
 let ST=null,R=null,rIv=null;
 const loadStorm=async()=>{if(!ST)ST=(await(await fetch('storm.txt')).text()).trim().split('\n').map((l,i)=>{const [r,f,u,mo]=l.split('\t');return{i,r:+r,f:f+' 0 1',u,mo}});return ST};
 const stKey=()=>M.set.storm.t+'|'+([...M.set.storm.mo].sort().join('')||'all');
@@ -379,7 +379,7 @@ function nextStorm(){const p=pickStorm(),run=R;if(!p)return endRun();R.used.add(
  rBoard.onMove=stormMove;rBoard.set(p.f,{orient:me,fade:R.list.length>0});setTimeout(()=>{if(R===run&&!run.done)stormReply(u[0])},R.list.length?270:320)}
 function stormReply(u){const g=new Chess(rBoard.fen),m=uciMove(g,u);rBoard.set(g.fen(),{last:[m.from,m.to],interactive:true,anim:m});moveSfx();R.lock=false}
 function stormMove(m){const run=R;if(!R||R.done||R.lock)return;moveSfx();if(!R.on)R.on=performance.now();R.moves++;const q=R.p,u=m.from+m.to+(m.promotion||''),ok=u===q.u[q.i]||m.san.includes('#');R.lock=true;rBoard.lock();
- rBoard.tint(ok?'gd':'bd');if(ok){R.right++;R.combo++;R.top=Math.max(R.top,R.combo);const [nx,s]=nextBonus(R.combo-1);if(R.combo===nx&&R.t){R.left+=s*1000;bump('+'+s+' s','up')}
+ if(!ok)rBoard.tint('bd');if(ok){R.right++;R.combo++;R.top=Math.max(R.top,R.combo);const [nx,s]=nextBonus(R.combo-1);if(R.combo===nx&&R.t){R.left+=s*1000;bump('+'+s+' s','up')}
   q.i++;if(q.i>=q.u.length||m.san.includes('#')){R.score++;sfx('pt');logStorm(true);drawRun();setTimeout(()=>{if(R===run&&!run.done)nextStorm()},240);return}
   drawRun();setTimeout(()=>{if(R===run&&!run.done){q.i++;stormReply(q.u[q.i-1])}},190)}
  else{R.combo=0;if(R.t){R.left-=10000;bump('−10 s','down')}sfx('no');logStorm(false);drawRun();if(R&&!R.done)setTimeout(()=>{if(R===run&&!run.done)nextStorm()},520)}}
@@ -400,7 +400,7 @@ const hash=t=>{let a=5381,b=52711;for(let i=0;i<t.length;i++){const c=t.charCode
 let V=null;
 $('eList').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const {p,ok}=last.list[+b.dataset.i],g=new Chess(p.f),fens=[g.fen()],mv=[];for(const u of p.u.split(' ')){mv.push(uciMove(g,u));fens.push(g.fen())}V={p,fens,mv,i:1,me:p.f.split(' ')[1]==='w'?'b':'w'};
  $('vT').textContent=sideName(V.me)+' to play';$('vM').textContent=(ok?'Solved. ':'Missed. ')+'Level '+p.r+'. '+[...p.mo].map(moName).join(', ')+'.';$('dRev').showModal();viewStorm(1)};
-function viewStorm(i){V.i=Math.max(0,Math.min(V.mv.length,i));const m=V.mv[V.i-1];vBoard.set(V.fens[V.i],{orient:V.me,last:m?[m.from,m.to]:null});if(m&&V.i%2===0)vBoard.tint('gd');let h='';V.mv.forEach((m,k)=>{h+='<button data-i="'+(k+1)+'"'+(V.i===k+1?' class="cur"':'')+'>'+esc(m.san)+'</button>'});$('vMoves').innerHTML=h;$('vPrev').disabled=V.i<=0;$('vFwd').disabled=V.i>=V.mv.length}
+function viewStorm(i){V.i=Math.max(0,Math.min(V.mv.length,i));const m=V.mv[V.i-1];vBoard.set(V.fens[V.i],{orient:V.me,last:m?[m.from,m.to]:null});let h='';V.mv.forEach((m,k)=>{h+='<button data-i="'+(k+1)+'"'+(V.i===k+1?' class="cur"':'')+'>'+esc(m.san)+'</button>'});$('vMoves').innerHTML=h;$('vPrev').disabled=V.i<=0;$('vFwd').disabled=V.i>=V.mv.length}
 $('vPrev').onclick=()=>viewStorm(V.i-1);$('vFwd').onclick=()=>viewStorm(V.i+1);$('vMoves').onclick=e=>{const b=e.target.closest('[data-i]');if(b)viewStorm(+b.dataset.i)};$('vClose').onclick=()=>$('dRev').close();
 
 // ---------- knight dash ----------

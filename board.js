@@ -13,27 +13,30 @@ function Board(el,Chess){
   pc.style.zIndex='4';pc.style.transform='translate('+(ra.left-rb.left)+'px,'+(ra.top-rb.top)+'px)';void pc.offsetWidth;
   pc.style.transition='transform '+DUR+'ms cubic-bezier(.3,.1,.25,1)';pc.style.transform='';pc.addEventListener('transitionend',()=>{pc.style.zIndex='';pc.style.transition=''},{once:true})}
  function slide(m){if(calm())return;slide1(m.from,m.to);if(m.flags&&/[kq]/.test(m.flags)){const r=m.to[1],k=m.flags.includes('k');slide1((k?'h':'a')+r,(k?'f':'d')+r)}}
- function render(fade){const g=B.game,bd=g.board(),chk=g.inCheck()?g.turn():null,mate=chk&&g.isCheckmate(),spare={},todo=[];fade=fade&&!calm();
+ function render(fade){const g=B.game,bd=g.board(),chk=g.inCheck()?g.turn():null,mate=!B.plain&&chk&&g.isCheckmate(),spare={},todo=[];fade=fade&&!calm();
   if(shown!==B.orient){shown=B.orient;cells.forEach((c,k)=>{const row=k>>3,col=k&7,n=sqName(B.orient==='w'?col:7-col,B.orient==='w'?7-row:row);c.el.dataset.sq=n;where[n]=c;c.el.querySelectorAll('.co').forEach(x=>x.remove());if(!col)c.el.insertAdjacentHTML('beforeend','<span class="co r">'+n[1]+'</span>');if(row===7)c.el.insertAdjacentHTML('beforeend','<span class="co f">'+n[0]+'</span>')})}
   for(const c of cells){const n=c.el.dataset.sq,f=n.charCodeAt(0)-97,r=+n[1]-1,p=bd[7-r][f],code=p?p.color+p.type.toUpperCase():'';let k='sq'+((f+r)%2===0?' d':'');
-   if(B.last&&B.last.includes(n))k+=' lm';if(p&&p.type==='k'&&p.color===chk)k+=mate?' chk mated':' chk';if(B.mark===n)k+=' mk';
+   if(B.last&&B.last.includes(n))k+=' lm';if(p&&p.type==='k'&&p.color===chk)k+=mate?' mated':' chk';else if(mate&&p&&p.type==='k')k+=' won';if(B.mark===n)k+=' mk';
    if(fade&&/ (lm|gd|bd)/.test(c.el.className)){const h=document.createElement('i');h.className='hl';h.style.background=getComputedStyle(c.el).backgroundColor;h.onanimationend=()=>h.remove();c.el.prepend(h)}
    c.el.className=k;if(c.code===code)continue;
    if(c.pc){if(fade){const o=c.pc.cloneNode();o.className='pc '+c.code+' out';o.onanimationend=()=>o.remove();c.el.prepend(o)}(spare[c.code]=spare[c.code]||[]).push(c.pc);c.pc.remove();c.pc=null}c.code=code;if(code)todo.push(c)}
   for(const c of todo){const x=(spare[c.code]||[]).pop()||document.createElement('div');x.style.cssText='';x.className='pc '+c.code+(fade?' in':'');c.pc=x;c.el.prepend(x)}
+  el.querySelectorAll('.bdg').forEach(x=>x.remove());if(mate){badge('.mated','lose','M9.700 5.500L8.200 18.500M15.800 5.500L14.300 18.500M6 9.700h12.500M5.500 14.300h12.500');badge('.won','win','M5 17.500h14L20.500 8l-4.700 3.300L12 5.500l-3.800 5.800L3.500 8z')}
   paint()}
+ // round sign on the top right corner of a king's square, kept inside the board
+ function badge(q,cls,d){const i=[...grid.children].findIndex(s=>s.matches(q));if(i<0)return;const b=document.createElement('i'),z=5.6;b.className='bdg '+cls;b.style.left=Math.min(100-z-.4,((i&7)+1)*12.5-z*.62)+'%';b.style.top=Math.max(.4,(i>>3)*12.5-z*.38)+'%';b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>';el.appendChild(b)}
  function paint(){ // selection only: never rebuilds squares, so a touch in progress keeps its target
   for(const s of grid.children){s.classList.remove('sel','dot','cap');if(s.dataset.sq===B.sel)s.classList.add('sel')}
   for(const m of B.dests)at(m.to).classList.add(m.captured?'cap':'dot')}
- // the move just played was right (green) or wrong (red)
+ // the move just played was wrong: B.tint('bd')
  B.tint=k=>{if(B.last)for(const n of B.last)at(n).classList.add(k)};
  B.set=(fen,o={})=>{B.fen=fen;B.game=new Chess(fen);if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();render(o.fade);if(o.anim)slide(o.anim)};
  B.flip=()=>{B.orient=B.orient==='w'?'b':'w';B.sel=null;B.dests=[];render()};
  B.lock=()=>{B.interactive=false;select(null)};
  B.hint=n=>{B.mark=n;render()};
- B.flash=k=>{el.classList.remove('flash-hit','flash-ok','flash-no','flash-gold');void el.offsetWidth;el.classList.add('flash-'+k);clearTimeout(B._ft);B._ft=setTimeout(()=>el.classList.remove('flash-'+k),2400)};
- // the mated king topples and stays down
- B.mate=()=>{const k=grid.querySelector('.mated');if(!k)return false;k.classList.remove('fall');void k.offsetWidth;k.classList.add('fall');return true};
+ B.flash=k=>{el.classList.remove('flash-ok','flash-no','flash-win');void el.offsetWidth;el.classList.add('flash-'+k);clearTimeout(B._ft);B._ft=setTimeout(()=>el.classList.remove('flash-'+k),2400)};
+ // the mated king falls over in a red pulse, the other king hops, then a sign pops up on both
+ B.mate=()=>{const k=grid.querySelector('.mated');if(!k)return false;const a=[k,...grid.querySelectorAll('.won'),...el.querySelectorAll('.bdg')];a.forEach(x=>x.classList.remove('mgo'));void k.offsetWidth;a.forEach(x=>x.classList.add('mgo'));return true};
  B.play=u=>finish(u.slice(0,2),u.slice(2,4),u[4],true);
  function select(n){B.sel=n;B.dests=n?B.game.moves({square:n,verbose:true}):[];paint()}
  function sqAt(x,y){const R=grid.getBoundingClientRect();if(x<R.left||y<R.top||x>=R.right||y>=R.bottom)return null;const col=Math.floor((x-R.left)/R.width*8),row=Math.floor((y-R.top)/R.height*8);return B.orient==='w'?sqName(col,7-row):sqName(7-col,row)}
