@@ -10,7 +10,7 @@ const uciMove=(g,u)=>g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
 
 // ---------- state. Documents: meta, set-<id>, pz-<id>-<k> (puzzles), pr-<id>-<k> (progress) ----------
 const CH=100; // puzzles per document
-const SET0={newPer:10,ret:90,order:'book',sound:true,slide:true,fall:true,train:{by:'r',mo:''},storm:{t:3,mo:''},dots:true};
+const SET0={newPer:10,ret:90,order:'book',sound:true,slide:true,fall:true,train:{by:'r',mo:''},storm:{t:3,mo:''},dots:true,me:Hero.BASE};
 let M={upd:0,set:{...SET0},days:{},nd:{d:'',n:0},best:{},runs:[]}; // best: high scores of the two games, runs: the latest storm runs
 let SETS={},PZ={},C={}; // sets, puzzles per set, cards per set
 const live=()=>Object.values(SETS).filter(s=>!s.del&&PZ[s.id]).sort((a,b)=>b.ts-a.ts);
@@ -119,8 +119,9 @@ function moveSfx(){if(!M.set.sound||!AC)return;if(!mBuf){const sr=AC.sampleRate,
 let view='home',P=null,token=0,openSet=null,tT=null;
 const board=Board($('board'),Chess);
 const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,2800)};
-const VIEWS={home:'vHome',files:'vFiles',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight'},TABS=['home','files','prog'];
-function reveal(v){view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!TABS.includes(v);if(v==='home')Rook.run()}
+const hero1=Hero.live($('cv'),128);
+const VIEWS={home:'vHome',files:'vFiles',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight',char:'vChar'},TABS=['home','files','prog'];
+function reveal(v){view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!TABS.includes(v);if(v==='home')hero1.run()}
 function show(v){token++;if(v!=='run')stopRun();if(v!=='knight')stopKnight();reveal(v);for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.v===v?'page':'false');if(v!=='play'){P=null;scope=null;mixed=free=false;Engine.clear()}refresh()}
 const refresh=()=>{if(view==='home')renderHome();else if(view==='files')renderFiles();else if(view==='prog')renderProg();else if(view==='set')renderSet()};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)};
@@ -348,9 +349,23 @@ $('bRename').onclick=()=>{const s=SETS[openSet],n=$('eName').value.trim();if(n){
 arm('bResetSet','Start over with these puzzles',()=>{const s=SETS[openSet];s.reset=s.upd=Date.now();C[s.id]={};touch(...keysOf(s).filter(k=>!k.startsWith('pz')));$('dEdit').close();renderSet()});
 arm('bDelSet','Delete file and progress',()=>{const s=SETS[openSet],ks=keysOf(s);s.del=true;s.upd=Date.now();delete PZ[s.id];delete C[s.id];touch(...ks);$('dEdit').close();show('home');toast('File deleted')});
 
+// ---------- the character: piece, colours, face, clothes, board ----------
+let hero2=null,chTab='k';const CHT=[['k','Piece'],['c','Color'],['f','Face'],['h','Hat'],['n','Neck'],['b','Board']];
+$('chTab').innerHTML=CHT.map(([k,n])=>'<button data-t="'+k+'">'+n+'</button>').join('');
+function renderChar(){const me=Hero.get(),part=g=>'<div class="chg'+(g==='k'?' w3':'')+'">'+Hero.OPT[g].map(([id,n])=>'<button data-g="'+g+'" data-o="'+id+'" aria-pressed="'+(me[g]===id)+'"><canvas></canvas>'+n+'</button>').join('')+'</div>';
+ for(const b of $('chTab').children)b.setAttribute('aria-pressed',b.dataset.t===chTab);$('chOpt').innerHTML=chTab==='c'?'<h3>Body</h3>'+part('c')+'<h3>Rings</h3>'+part('t'):part(chTab);
+ const d=Math.min(3,devicePixelRatio||1);for(const b of $('chOpt').querySelectorAll('button')){const c=b.firstChild,w=c.clientWidth,big=b.dataset.g==='k',h=Math.round(w*(big?.98:1.06)),x=c.getContext('2d');c.width=w*d;c.height=h*d;c.style.height=h+'px';x.scale(d,d);
+  const o={...me,[b.dataset.g]:b.dataset.o};Hero.paint(x,o,b.dataset.g==='b'?{x:w/2,y:h-w*.33,s:w*.19,up:.12,ry:-.22}:{x:w/2,y:h-w*.23,s:w*(big?.225:.215),up:.12,ry:-.22,floor:b.dataset.g==='b'})}}
+function setChar(o){M.set.me=Hero.clean(o);Hero.set(M.set.me);saveSet();renderChar()}
+$('bChar').onclick=()=>{chTab='k';show('char');hero2=hero2||Hero.live($('cv2'),0);hero2.run();renderChar()};
+$('chTab').onclick=e=>{const b=e.target.closest('[data-t]');if(b){chTab=b.dataset.t;renderChar();$('chOpt').parentElement.scrollTop=0}};
+$('chOpt').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const y=$('chOpt').parentElement.scrollTop;setChar({...Hero.get(),[b.dataset.g]:b.dataset.o});$('chOpt').parentElement.scrollTop=y;$('chOpt').querySelector('[data-g="'+b.dataset.g+'"][data-o="'+b.dataset.o+'"]').focus({preventScroll:true})};
+$('bChMix').onclick=()=>{const o={},r=a=>a[Math.floor(Math.random()*a.length)][0];for(const g in Hero.OPT)o[g]=r(Hero.OPT[g]);if(Math.random()<.35)o.h='none';if(Math.random()<.35)o.n='none';setChar(o);hero2.jump()};
+$('bChX').onclick=$('bChOk').onclick=()=>show('home');
+
 // ---------- settings ----------
 
-function applySet(){const s=M.set;$('gNew').value=s.newPer;$('gRet').value=s.ret;$('gOrder').value=s.order;$('gSound').checked=s.sound;$('gSlide').checked=s.slide;$('gFall').checked=s.fall;document.documentElement.classList.toggle('noslide',!s.slide);document.documentElement.classList.toggle('nofall',!s.fall);$('kDots').checked=s.dots}
+function applySet(){const s=M.set;$('gNew').value=s.newPer;$('gRet').value=s.ret;$('gOrder').value=s.order;$('gSound').checked=s.sound;$('gSlide').checked=s.slide;$('gFall').checked=s.fall;document.documentElement.classList.toggle('noslide',!s.slide);document.documentElement.classList.toggle('nofall',!s.fall);$('kDots').checked=s.dots;Hero.set(s.me)}
 
 const bind=(id,k,lo,hi)=>$(id).onchange=e=>{const t=e.target;M.set[k]=t.type==='checkbox'?t.checked:lo!==undefined?Math.min(hi,Math.max(lo,Math.round(+t.value||0))):t.value;M.upd=Date.now();touch('meta');applySet()};
 bind('gNew','newPer',0,500);bind('gRet','ret',70,97);bind('gOrder','order');bind('gSound','sound');bind('gSlide','slide');bind('gFall','fall');bind('kDots','dots');
@@ -466,7 +481,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='26 December 2026, 00:02';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='26 December 2026, 00:10';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
