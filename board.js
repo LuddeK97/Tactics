@@ -35,7 +35,7 @@ function Board(el,Chess){
  B.lock=()=>{B.interactive=false;select(null)};
  B.hint=n=>{B.mark=n;render()};
  B.flash=k=>{el.classList.remove('flash-ok','flash-no','flash-win');void el.offsetWidth;el.classList.add('flash-'+k);clearTimeout(B._ft);B._ft=setTimeout(()=>el.classList.remove('flash-'+k),2400)};
- // the mated king falls over in a red pulse, the other king hops, then a sign pops up on both
+ // the mated king falls over, the other king hops, then a sign pops up on both
  B.mate=()=>{const k=grid.querySelector('.mated');if(!k)return false;const a=[k,...grid.querySelectorAll('.won'),...el.querySelectorAll('.bdg')];a.forEach(x=>x.classList.remove('mgo'));void k.offsetWidth;a.forEach(x=>x.classList.add('mgo'));return true};
  B.play=u=>finish(u.slice(0,2),u.slice(2,4),u[4],true);
  function select(n){B.sel=n;B.dests=n?B.game.moves({square:n,verbose:true}):[];paint()}
