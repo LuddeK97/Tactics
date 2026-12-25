@@ -1,5 +1,5 @@
 // Keeps the whole app on the phone so it starts without internet. The version changes with every build.
-const V='tactics-u-17274da203',FILES=['./','books.bin','index.html','style.css','pieces.css','neo.js','geist.woff2','news.woff2','storm.txt','chesslib.js','pgn.js','engine.js','board.js','hero.js','map.js','app.js','stockfish.js','manifest.webmanifest','icon-180.png','icon-192.png'];
+const V='tactics-u-0dde74671f',FILES=['./','books.bin','index.html','style.css','pieces.css','neo.js','geist.woff2','news.woff2','storm.txt','chesslib.js','pgn.js','engine.js','board.js','hero.js','map.js','app.js','stockfish.js','manifest.webmanifest','icon-180.png','icon-192.png'];
 // ?v= makes sure that no server cache hands out an old copy
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>Promise.all(FILES.map(u=>fetch(new Request(u+'?v='+V,{cache:'reload'})).then(r=>{if(!r.ok)throw Error(u);return c.put(u,r)})))).then(()=>self.skipWaiting())));
 // Versions before 25 December 22:00 cannot swap themselves, so their open window is loaded again from here
