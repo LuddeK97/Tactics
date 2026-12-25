@@ -1,0 +1,55 @@
+// Touch board. Tap-tap or drag. Uses chess.js (Chess) and PN (piece names).
+function Board(el,Chess){
+ const PN={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+ const B={fen:null,orient:'w',interactive:false,last:null,onMove:null,sel:null,dests:[],game:null,mark:null};
+ el.innerHTML='<div class="board"></div>';const grid=el.firstChild;
+ const at=n=>grid.querySelector('[data-sq="'+n+'"]');
+ const sqName=(f,r)=>'abcdefgh'[f]+(r+1);
+ const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const DUR=200;
+ function slide1(f,t){const b=at(t),a=at(f),pc=b&&b.querySelector('.pc');if(!pc||!a)return;const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
+  pc.style.zIndex='4';pc.style.transform='translate('+(ra.left-rb.left)+'px,'+(ra.top-rb.top)+'px)';void pc.offsetWidth;
+  pc.style.transition='transform '+DUR+'ms cubic-bezier(.3,.1,.25,1)';pc.style.transform='';pc.addEventListener('transitionend',()=>{pc.style.zIndex='';pc.style.transition=''},{once:true})}
+ function slide(m){if(calm())return;slide1(m.from,m.to);if(m.flags&&/[kq]/.test(m.flags)){const r=m.to[1],k=m.flags.includes('k');slide1((k?'h':'a')+r,(k?'f':'d')+r)}}
+ function render(){const g=B.game,bd=g.board(),chk=g.inCheck()?g.turn():null,mate=chk&&g.isCheckmate();let h='';
+  for(let row=0;row<8;row++)for(let col=0;col<8;col++){const f=B.orient==='w'?col:7-col,r=B.orient==='w'?7-row:row,n=sqName(f,r),p=bd[7-r][f];
+   let c='sq'+((f+r)%2===0?' d':'');if(B.last&&B.last.includes(n))c+=' lm';if(p&&p.type==='k'&&p.color===chk)c+=mate?' chk mated':' chk';if(B.mark===n)c+=' mk';
+   h+='<div class="'+c+'" data-sq="'+n+'">'+(p?'<div class="pc '+p.color+p.type.toUpperCase()+'"></div>':'')+(col===0?'<span class="co r">'+(r+1)+'</span>':'')+(row===7?'<span class="co f">'+'abcdefgh'[f]+'</span>':'')+'</div>'}
+  grid.innerHTML=h;paint()}
+ function paint(){ // selection only: never rebuilds squares, so a touch in progress keeps its target
+  for(const s of grid.children){s.classList.remove('sel','dot','cap');if(s.dataset.sq===B.sel)s.classList.add('sel')}
+  for(const m of B.dests)at(m.to).classList.add(m.captured?'cap':'dot')}
+ B.set=(fen,o={})=>{B.fen=fen;B.game=new Chess(fen);if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();el.querySelectorAll('.mateword').forEach(x=>x.remove());render();if(o.anim)slide(o.anim)};
+ B.flip=()=>{B.orient=B.orient==='w'?'b':'w';B.sel=null;B.dests=[];render()};
+ B.lock=()=>{B.interactive=false;select(null)};
+ B.hint=n=>{B.mark=n;render()};
+ B.flash=k=>{el.classList.remove('flash-ok','flash-no','flash-gold');void el.offsetWidth;el.classList.add('flash-'+k);clearTimeout(B._ft);B._ft=setTimeout(()=>el.classList.remove('flash-'+k),2400)};
+ // the mated king topples and a banner sweeps over the board; the fallen king stays
+ B.mate=()=>{const k=grid.querySelector('.mated');if(!k)return false;el.querySelectorAll('.mateword').forEach(x=>x.remove());k.classList.remove('fall');void k.offsetWidth;k.classList.add('fall');const w=document.createElement('div');w.className='mateword';w.innerHTML='<b>Checkmate</b>';const row=[...grid.children].indexOf(k)>>3;if(row===3||row===4)w.style.top=row===3?'80%':'20%'; // never over the king
+  el.appendChild(w);clearTimeout(B._mt);B._mt=setTimeout(()=>w.remove(),2100);return true};
+ B.play=u=>finish(u.slice(0,2),u.slice(2,4),u[4],true);
+ function select(n){B.sel=n;B.dests=n?B.game.moves({square:n,verbose:true}):[];paint()}
+ function sqAt(x,y){const R=grid.getBoundingClientRect();if(x<R.left||y<R.top||x>=R.right||y>=R.bottom)return null;const col=Math.floor((x-R.left)/R.width*8),row=Math.floor((y-R.top)/R.height*8);return B.orient==='w'?sqName(col,7-row):sqName(7-col,row)}
+ function tryMove(to,anim){const ms=B.dests.filter(m=>m.to===to);if(!ms.length)return false;if(ms[0].promotion)promo(ms[0].from,to,anim);else finish(ms[0].from,to,undefined,anim);return true}
+ function finish(from,to,promotion,anim){let mv;try{mv=B.game.move({from,to,promotion})}catch(e){return}B.last=[from,to];B.sel=null;B.dests=[];B.mark=null;B.fen=B.game.fen();render();if(anim)slide(mv);if(B.onMove)B.onMove(mv)}
+ let pr=null;function closePromo(){if(pr){pr.remove();pr=null}}
+ function promo(from,to,anim){closePromo();const c=B.game.turn();pr=document.createElement('div');pr.className='promo';
+  pr.innerHTML='<div>'+['q','r','b','n'].map(t=>'<button data-p="'+t+'" aria-label="Promote to '+PN[t]+'"><span class="pc '+c+t.toUpperCase()+'"></span></button>').join('')+'</div>';
+  pr.onclick=e=>{const b=e.target.closest('button');closePromo();if(b)finish(from,to,b.dataset.p,anim);else{select(null);render()}};el.appendChild(pr)}
+ let drag=null;function drop(){if(drag){drag.gh.remove();drag=null}}
+ grid.addEventListener('contextmenu',e=>e.preventDefault());
+ grid.addEventListener('touchstart',e=>{if(B.interactive)e.preventDefault()},{passive:false});
+ grid.addEventListener('pointerdown',e=>{if(!B.interactive||e.button>0||!e.isPrimary)return;const n=sqAt(e.clientX,e.clientY);if(!n)return;
+  if(B.sel&&B.sel!==n&&tryMove(n,true))return;
+  const p=B.game.get(n);if(!p||p.color!==B.game.turn()){select(null);return}
+  const again=B.sel===n;select(n);const touch=e.pointerType==='touch',w=grid.getBoundingClientRect().width/8*(touch?1.7:1),gh=document.createElement('div');
+  gh.className='ghostpc pc '+p.color+p.type.toUpperCase();gh.style.width=gh.style.height=w+'px';gh.style.display='none';document.body.appendChild(gh);
+  drag={from:n,gh,x:e.clientX,y:e.clientY,moved:false,again,w,up:touch?w*.45:0};try{grid.setPointerCapture(e.pointerId)}catch(_){}});
+ grid.addEventListener('pointermove',e=>{const d=drag;if(!d||!e.isPrimary)return;if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
+  if(!d.moved){d.moved=true;d.gh.style.display='';at(d.from).classList.add('drag')}
+  d.gh.style.transform='translate('+(e.clientX-d.w/2)+'px,'+(e.clientY-d.w/2-d.up)+'px)';
+  const o=sqAt(e.clientX,e.clientY);if(o!==d.over){if(d.over)at(d.over).classList.remove('over');d.over=o;if(o)at(o).classList.add('over')}});
+ grid.addEventListener('pointerup',e=>{const d=drag;if(!d||!e.isPrimary)return;drop();if(d.over)at(d.over).classList.remove('over');at(d.from).classList.remove('drag');
+  if(d.moved){const n=sqAt(e.clientX,e.clientY);if(n&&n!==d.from)tryMove(n,false)}else if(d.again)select(null)});
+ grid.addEventListener('pointercancel',()=>{if(drag){const f=drag.from;drop();at(f).classList.remove('drag');grid.querySelectorAll('.over').forEach(s=>s.classList.remove('over'))}});
+ return B}
