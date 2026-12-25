@@ -16,14 +16,14 @@
    <div class="today"><b id="hTotal">0</b><p><span id="hWord"></span><small id="hLater"></small></p></div>
    <div class="seg" id="hSeg"></div><div class="key" id="hKey"></div>
    <button id="bStart" class="primary">Train</button></div>
-  <div id="hEmpty" hidden><h2>Add your first puzzles</h2><p>Choose a PGN file from your phone. Every game in it that starts from a position becomes a puzzle.</p><button id="bAdd0" class="primary">Add PGN</button><small>Used the trainer before? Open Settings and tap Load backup.</small><small id="hOff"></small></div>
+  <div id="hEmpty" hidden><h2>Add your first puzzles</h2><p>Choose a PGN file from your phone. Every game in it that starts from a position becomes a puzzle.</p><button id="bAdd0" class="primary">Add PGN</button><button id="bBooks">Add my two books</button><small>Used the trainer before? Open Settings and tap Load backup.</small><small id="hOff"></small></div>
   <div id="hSets"></div>
  </div></div>
 </section>
 
 <!-- FILES -->
 <section id="vFiles" class="view" hidden><header><h1>Files</h1><button id="bAdd" class="icon" aria-label="Add PGN"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></header>
- <div class="scroll"><div class="col"><div id="fSets"></div><button id="bAdd2">Add PGN</button></div></div></section>
+ <div class="scroll"><div class="col"><div id="fSets"></div><button id="bAdd2">Add PGN</button><button id="bBooks2">Add my two books</button></div></div></section>
 
 <!-- PROGRESS -->
 <section id="vProg" class="view" hidden><header><h1>Progress</h1></header><div class="scroll"><div class="col">
@@ -82,6 +82,7 @@
  <p id="gMsg" role="status"></p>
  <p class="muted small">Schedule: FSRS-5. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 10</a> (GPL-3.0). Rules: chess.js (BSD-2). Pieces: Merida by Armando Hernandez Marroquin (GPL-2.0+). Font: Geist (OFL).</p>
  <button class="primary" id="bSetClose">Done</button></dialog>
+<dialog id="dBooks" aria-labelledby="bkT"><h2 id="bkT" tabindex="-1" autofocus>Add my two books</h2><p class="muted">Beginner's Guide to Chess Tactics and Winning Chess Tactics, 731 puzzles.</p><label for="bkCode">Your code</label><input id="bkCode" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"><p id="bkErr" role="alert"></p><button class="primary" id="bkGo">Add books</button><button class="plain" id="bkClose">Close</button></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="app.js"></script>
 </body></html>
