@@ -11,7 +11,7 @@ const uciMove=(g,u)=>g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
 // ---------- state. Documents: meta, set-<id>, pz-<id>-<k> (puzzles), pr-<id>-<k> (progress) ----------
 const CH=100; // puzzles per document
 const SET0={newPer:10,ret:90,order:'book',sound:true,train:{by:'r',mo:''},storm:{t:3,mo:''},dots:true};
-let M={upd:0,set:{...SET0},days:{},nd:{d:'',n:0},best:{}}; // best: high scores of the two games
+let M={upd:0,set:{...SET0},days:{},nd:{d:'',n:0},best:{},runs:[]}; // best: high scores of the two games, runs: the latest storm runs
 let SETS={},PZ={},C={}; // sets, puzzles per set, cards per set
 const live=()=>Object.values(SETS).filter(s=>!s.del&&PZ[s.id]).sort((a,b)=>b.ts-a.ts);
 const cut=(sid,k)=>PZ[sid].slice(k*CH,k*CH+CH);
@@ -37,7 +37,8 @@ function mergeDoc(key,r){ // take a stored document into memory; true if memory 
  if(t==='meta'){const a=M,b=r,nw=(b.upd||0)>(a.upd||0)?b:a;const days={...b.days};for(const d in a.days)if(!days[d]||a.days[d].n>days[d].n)days[d]=a.days[d];
   const nd=a.nd.d===(b.nd||{}).d?(a.nd.n>=b.nd.n?a.nd:b.nd):a.nd.d>((b.nd||{}).d||'')?a.nd:b.nd;
   const best={...b.best};for(const k in a.best||{})if(!best[k]||(k==='knight'?a.best[k]<best[k]:a.best[k]>best[k]))best[k]=a.best[k];
-  M={upd:nw.upd||0,set:{...SET0,...nw.set},days:JSON.parse(JSON.stringify(days)),nd:{...nd},best};return JSON.stringify([M.set,M.nd])!==JSON.stringify([{...SET0,...r.set},r.nd])||Object.keys(best).some(k=>best[k]!==(r.best||{})[k])||Object.keys(M.days).some(d=>!r.days[d]||r.days[d].n<M.days[d].n)}
+  const runs=[...new Map([...(b.runs||[]),...(a.runs||[])].map(x=>[x.t,x])).values()].sort((x,y)=>x.t-y.t).slice(-100);
+  M={upd:nw.upd||0,set:{...SET0,...nw.set},days:JSON.parse(JSON.stringify(days)),nd:{...nd},best,runs};return JSON.stringify([M.set,M.nd])!==JSON.stringify([{...SET0,...r.set},r.nd])||Object.keys(best).some(k=>best[k]!==(r.best||{})[k])||runs.length>(r.runs||[]).length||Object.keys(M.days).some(d=>!r.days[d]||r.days[d].n<M.days[d].n)}
  if(t==='set'){const a=SETS[sid];if(!a||(r.upd||0)>a.upd){SETS[sid]=JSON.parse(JSON.stringify(r));delete SETS[sid].k;return false}return a.upd>(r.upd||0)}
  if(t==='pz'){(PARTS[sid]=PARTS[sid]||{})[k]=r.json;return false}
  if(t==='pr'){const o=JSON.parse(r.json),c=C[sid]=C[sid]||{},from=(SETS[sid]||{}).reset||0;let more=false;
@@ -85,7 +86,7 @@ function schedAll(old,now){const r=[1,2,3,4].map(G=>sched1(old,G,now)),rv=g=>r[g
 const fmtIvl=s=>{if(!s.ivl){const m=Math.max(1,Math.round((s.due-s.last)/MIN));return m+' min'}const f=x=>x.toFixed(1).replace('.0','');return s.ivl<30?s.ivl+' d':s.ivl<365?f(s.ivl/30)+' mo':f(s.ivl/365)+' y'};
 
 // ---------- queue ----------
-let scope=null,mixed=false; // {sid, c?} while training one file or chapter, {mo} for motifs. mixed: new puzzles in random order
+let scope=null,mixed=false; // {sid, c?} while training one file or chapter, {mo} for themes. mixed: new puzzles in random order
 const inScope=p=>!scope||(scope.sid?scope.c===undefined||p.c===scope.c:[...motOf(p)].some(c=>scope.mo.includes(c)));
 const scopeSets=()=>scope&&scope.sid?[SETS[scope.sid]]:live();
 const card=p=>C[p.sid][p.id];
@@ -115,7 +116,7 @@ function moveSfx(){if(!M.set.sound||!AC)return;if(!mBuf){const sr=AC.sampleRate,
 let view='home',P=null,token=0,openSet=null,tT=null;
 const board=Board($('board'),Chess);
 const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,2800)};
-const VIEWS={home:'vHome',files:'vFiles',prog:'vProg',set:'vSet',play:'vPlay',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight'},TABS=['home','files','prog'];
+const VIEWS={home:'vHome',files:'vFiles',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight'},TABS=['home','files','prog'];
 function reveal(v){view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!TABS.includes(v);if(v==='home')Rook.run()}
 function show(v){token++;if(v!=='run')stopRun();if(v!=='knight')stopKnight();reveal(v);for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.v===v?'page':'false');if(v!=='play'){P=null;scope=null;mixed=false;Engine.clear()}refresh()}
 const refresh=()=>{if(view==='home')renderHome();else if(view==='files')renderFiles();else if(view==='prog')renderProg();else if(view==='set')renderSet()};
@@ -133,11 +134,28 @@ function renderHome(){const ls=live(),any=ls.length>0;$('hHero').hidden=$('bStar
  const b=Object.entries(M.best).filter(([k])=>k.startsWith('3|')).map(e=>e[1]);$('hStorm').textContent=b.length?'Best '+Math.max(...b):'3 minutes';$('hKnight').textContent=M.best.knight?'Best '+M.best.knight.toFixed(1)+' s':'10 pawns';
  $('hSets').innerHTML=ls.map(s=>{const a=PZ[s.id],l=learned(a);return '<button class="row'+(s.on===false?' off':'')+'" data-s="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+l+' / '+a.length+'</span><span class="bar"><i style="width:'+100*l/a.length+'%"></i></span></button>'}).join('')}
 function renderFiles(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);$('fSets').innerHTML=live().map(s=>{const a=PZ[s.id],l=learned(a),d=dueNow(a);return '<button class="row'+(s.on===false?' off':'')+'" data-s="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+l+' of '+a.length+'</span><small>'+(s.on===false?'New puzzles are off':d?d+' to review now':'Nothing to review now')+'</small><span class="bar"><i style="width:'+100*l/a.length+'%"></i></span></button>'}).join('')||'<p class="muted">No files yet.</p>'}
-function renderProg(){const ls=live();let ok=0,n=0,l=0,lr=0,all=0;const wk=[0,0,0,0,0,0,0];for(let i=0;i<30;i++){const d=M.days[dstr(-i)];if(d){ok+=d.ok;n+=d.n}}
+// one row per theme: how many of the puzzles seen so far were never missed
+const missed=c=>c.lapses>0||c.D>6.3;
+function themeStats(){const o={};for(const s of live())for(const p of PZ[s.id]){const c=card(p);if(c)for(const k of motOf(p)){const x=o[k]=o[k]||{k,n:0,ok:0};x.n++;if(!missed(c))x.ok++}}return Object.values(o).filter(x=>x.n>2&&!'OMEwo'.includes(x.k)).sort((a,b)=>a.ok/a.n-b.ok/b.n||b.n-a.n)}
+let allTh=false;
+const dayTxt=(o,l)=>{const d=new Date();d.setDate(d.getDate()+o);return d.toLocaleDateString('en',l||{weekday:'long',day:'numeric',month:'long'})};
+function renderProg(){const ls=live();let ok=0,n=0,l=0,lr=0,all=0,w0=0,w1=0;const wk=[0,0,0,0,0,0,0];for(let i=0;i<30;i++){const d=M.days[dstr(-i)];if(d){ok+=d.ok;n+=d.n;if(i<7)w0+=d.n;else if(i<14)w1+=d.n}}
  for(const s of ls)for(const p of PZ[s.id]){all++;const c=card(p);if(!c)continue;if(c.st==='review')l++;else lr++;for(let i=0;i<7;i++)if(c.due<dayStart(i+1)){wk[i]++;break}}
- const st=streak();$('hStats').innerHTML='<div><b>'+l+'</b><span>learned</span></div><div><b>'+(n?Math.round(100*ok/n)+' %':'–')+'</b><span>first try, 30 days</span></div><div><b>'+st+'</b><span>'+(st===1?'day':'days')+' in a row</span></div>';
- const mx=Math.max(1,...wk);$('gWeek').innerHTML=wk.map((x,i)=>{const d=new Date();d.setDate(d.getDate()+i);return '<div'+(i?'':' class="on"')+'><small>'+x+'</small><i style="height:'+Math.round(2+88*x/mx)+'px"></i><span>'+(i?d.toLocaleDateString('en',{weekday:'short'}):'Today')+'</span></div>'}).join('');
- seg('gSeg',[[l,''],[lr,'n'],[all-l-lr,'z']]);$('gKey').innerHTML='<span><i></i>'+l+' learned</span><span><i class="n"></i>'+lr+' learning</span><span><i class="z"></i>'+(all-l-lr)+' new</span>'}
+ const st=streak();$('hStats').innerHTML=[[st,st===1?'day in a row':'days in a row'],[n?Math.round(100*ok/n)+' %':'–','right first try'],[l,'learned']].map(x=>'<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
+ // activity, 15 weeks, Monday first
+ const WK=15,dow=(new Date().getDay()+6)%7,cell=[];let mon='',pm=-1;for(let c=0;c<WK;c++){const first=-(WK-1-c)*7-dow,d=new Date();d.setDate(d.getDate()+first);const m=d.getMonth();mon+='<span>'+(m!==pm&&(c<WK-1)?d.toLocaleDateString('en',{month:'short'}):'')+'</span>';pm=m;
+  for(let r=0;r<7;r++){const o=first+r,v=o<=0&&M.days[dstr(o)]||{n:0,ok:0};cell.push(o>0?'<i class="f"></i>':'<button class="q'+(v.n?v.n<5?1:v.n<12?2:v.n<25?3:4:0)+'" data-o="'+o+'" aria-label="'+dayTxt(o)+', '+pl(v.n,'puzzle')+'"></button>')}}
+ $('gMon').innerHTML=mon;$('gHeat').innerHTML=cell.join('');$('gDay').innerHTML='<b>Last 7 days: '+w0+'</b><span>'+(w1?'Week before: '+w1:'')+'</span>';
+ // themes, weakest first
+ const th=themeStats();$('gThemes').innerHTML=(allTh?th:th.slice(0,5)).map(x=>{const q=Math.round(100*x.ok/x.n);return '<button class="tr" data-m="'+x.k+'"><span class="ti">'+ico(MOT.find(m=>m[0]===x.k)[5])+'</span><span class="tn">'+moName(x.k)+'<small>'+x.ok+' of '+x.n+' never missed</small></span><span class="tp">'+q+' %</span><span class="bar"><i style="width:'+q+'%"></i></span></button>'}).join('')||'<p class="muted">Solve at least three puzzles with the same theme and it shows up here, weakest first.</p>';$('bThAll').hidden=th.length<6;$('bThAll').textContent=allTh?'Show the weakest five':'Show all '+th.length+' themes';$('gThS').hidden=!th.length;$('gThT').textContent=th.length?'Weakest themes':'Themes';
+ const mx=Math.max(1,...wk);$('gWeek').innerHTML=wk.map((x,i)=>'<div'+(i?'':' class="on"')+'><small>'+x+'</small><i style="height:'+Math.round(2+88*x/mx)+'px"></i><span>'+(i?dayTxt(i,{weekday:'short'}):'Today')+'</span></div>').join('');
+ seg('gSeg',[[l,''],[lr,'n'],[all-l-lr,'z']]);$('gKey').innerHTML=[['',l,'Learned'],['n',lr,'Learning'],['z',all-l-lr,'Not started']].map(x=>'<span><i class="'+x[0]+'"></i>'+x[2]+'<b>'+x[1]+'</b></span>').join('');
+ // games
+ const rs=M.runs.slice(-12),mr=Math.max(1,...rs.map(r=>r.s)),b3=Math.max(0,...Object.entries(M.best).filter(([k])=>k!=='knight').map(e=>e[1]));
+ $('gGames').innerHTML='<div class="gb"><span>Puzzle storm<small>'+(rs.length?'Your latest '+(rs.length>1?rs.length+' runs':'run'):'No runs yet')+'</small></span><b>'+(b3||'–')+'<small>best</small></b></div>'+(rs.length>1?'<div class="runs">'+rs.map(r=>'<div'+(r.s===mr?' class="on"':'')+'><small>'+r.s+'</small><i style="height:'+Math.round(3+62*r.s/mr)+'px"></i></div>').join('')+'</div>':'')+'<div class="gb"><span>Knight dash<small>10 pawns</small></span><b>'+(M.best.knight?M.best.knight.toFixed(1)+' s':'–')+'<small>best</small></b></div>'}
+$('gHeat').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=+b.dataset.o,v=M.days[dstr(o)]||{n:0,ok:0};$('gHeat').querySelectorAll('.at').forEach(x=>x.classList.remove('at'));b.classList.add('at');$('gDay').innerHTML='<b>'+(o?dayTxt(o):'Today')+'</b><span>'+(v.n?pl(v.n,'puzzle')+', '+Math.round(100*v.ok/v.n)+' % right':'No puzzles')+'</span>'};
+$('bThAll').onclick=()=>{allTh=!allTh;renderProg()};
+$('gThemes').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mixed=true;go({mo:b.dataset.m},'prog')}};
 let setFrom='home';for(const id of['hSets','fSets'])$(id).onclick=e=>{const b=e.target.closest('[data-s]');if(b){openSet=b.dataset.s;setFrom=view;show('set')}};
 function renderSet(){const s=SETS[openSet];if(!s||!PZ[openSet])return show('home');const a=PZ[openSet];$('sName').textContent=s.name;$('sSum').textContent=pl(a.length,'puzzle')+', '+learned(a)+' learned, '+a.filter(p=>!card(p)).length+' not started';$('sOn').checked=s.on!==false;
  $('sCh').innerHTML=s.ch.map((c,i)=>{const x=a.filter(p=>p.c===i);if(!x.length)return'';const l=learned(x);return '<button class="row" data-c="'+i+'"><span>'+esc(c)+'</span><span>'+l+' of '+x.length+'</span><span class="bar"><i style="width:'+100*l/x.length+'%"></i></span></button>'}).join('')}
@@ -147,27 +165,74 @@ let backTo='home';const go=(sc,b)=>{scope=sc;backTo=b;Engine.start();const p=nex
 $('sCh').onclick=e=>{const b=e.target.closest('[data-c]');if(b)go({sid:openSet,c:+b.dataset.c},'set')};
 $('bSetTrain').onclick=()=>go({sid:openSet},'set');
 
-// ---------- motifs. Letter, name, group, words in a chapter or theme name that mean it ----------
-const MOT=[['f','Fork',0,/double attack|\bfork/i],['p','Pin',0,/\bpin(ned|s)?\b|crosspin|counterpin/i],['s','Skewer',0,/skewer/i],['d','Discovered attack',0,/discover/i],['D','Double check',0,/double check/i],['h','Hanging piece',0,/undefended|hanging|free (queen|rook|knight|bishop)/i],['t','Trapped piece',0,/trap|no escape|stuck/i],
- ['c','Remove the defender',1,/eliminat|remov.*defen|overload/i],['e','Deflection',1,/deflect|luring|\blure/i],['a','Attraction',1,/attract|magnet|decoy/i],['I','Interference',1,/interfer|interrupt/i],['i','In-between move',1,/intermed|in-between|zwischen/i],['l','Clearance',1,/clear/i],['x','X-ray',1,/x-?ray|windmill/i],['F','Sacrifice',1,/sacrific|greek gift/i],['q','Quiet move',1,/quiet|patience/i],['v','Defensive move',1,/defensive|\bdefend\b|prophyl/i],['w','Draw',1,/\bdraws?\b|stalemate/i],
- ['m','Checkmate',2,/mate\b|mating|king tactics/i],['b','Back rank mate',2,/back.?rank/i],['S','Smothered mate',2,/smother/i],['k','Attack on the king',2,/castled king|king attack|king.?side/i],['X','Exposed king',2,/(exposed|vulnerable|weak) king|king in the/i],
- ['P','Promotion',3,/promot|power of pawns/i],['A','Advanced pawn',3,/advanced pawn|passed pawn|push it|power of pawns/i],['o','Open file, 7th rank',3,/open files?\b|seventh rank/i],['E','Endgame',3,/endgame/i],['z','Zugzwang',3,/zugzwang/i]],GRP=['Win material','Tricks','Attack the king','Pawns and endgames'];
+// ---------- themes, grouped as on Lichess. Letter, name, group, words in a chapter or theme name that mean it, short text, icon ----------
+const MOT=[
+ ['O','Opening',0,/\bopening\b/i,'A tactic in the first moves','M5 20h14M7 16h10M12 16V5M8.500 8.500L12 5l3.500 3.500'],
+ ['M','Middlegame',0,/middle ?game/i,'Most pieces are still there','M4 4h16v16H4zM12 4v16M4 12h16'],
+ ['E','Endgame',0,/endgame/i,'Few pieces are left','M4 4h16v16H4zM9 15l3-6 3 6z'],
+ ['r','Rook endgame',0,/rook end/i,'Only rooks and pawns','M7 20h10M8.500 17V9.500h7V17M7 9.500V5h2.500v2h1.500V5h2v2h1.500V5H17v4.500z'],
+ ['B','Bishop endgame',0,/bishop end/i,'Only bishops and pawns','M7 20h10M12 4.500c3 2.500 4.500 5 4.500 7.500 0 2-1.500 4-4.500 4s-4.500-2-4.500-4c0-2.500 1.500-5 4.500-7.500zM12 8.500v4M10 10.500h4'],
+ ['n','Knight endgame',0,/knight end/i,'Only knights and pawns','M7 20h11M8.500 17h8.500c.8-6-.8-11-7-12.500L10 7l-4.500 5 1.500 2.500 3-1.500c1 0 1.800-.3 2.500-1-.3 2.300-3.500 3-4 5z'],
+ ['Q','Queen endgame',0,/queen end/i,'Only queens and pawns','M7 20h10M7 17l-2.500-9 4.500 4 3-7 3 7 4.500-4L17 17z'],
+ ['G','Queen and rook endgame',0,/queen and rook/i,'Queens, rooks and pawns','M4 20h16M5 17l-1.500-7 3 2.500L8.500 7l2 5.500 3-2.500L12 17zM15 17v-6h5v6M14.500 11V8h1.500v1.300h3V8h1.500v3'],
+ ['g','Pawn endgame',0,/pawn end/i,'Only pawns','M7.500 20h9M9 20c0-3 1.500-5 1.500-7.500h3C13.500 15 15 17 15 20M12 12.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7z'],
+ ['A','Advanced pawn',1,/advanced pawn|passed pawn|push it|power of pawns/i,'A pawn deep in enemy land','M12 20v-7M9 13h6M12 10V3M8.500 6.500L12 3l3.500 3.500M8 20h8'],
+ ['7','Attacking f2 or f7',1,/\bf2\b|\bf7\b/i,'The weak pawn next to the king','M12 12m-7.500 0a7.500 7.500 0 1015 0 7.500 7.500 0 10-15 0M12 12m-3 0a3 3 0 106 0 3 3 0 10-6 0M12 2.500v4M12 17.500v4M2.500 12h4M17.500 12h4'],
+ ['c','Capture the defender',1,/eliminat|remov.*defen|overload/i,'Take the piece that guards','M12 3.500l7 2.500v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6zM9 9l6 6M15 9l-6 6'],
+ ['d','Discovered attack',1,/discover/i,'Step away, another attacks','M4 20L20 4M15 4h5v5M5 9l5-5M9 4h1v1'],
+ ['D','Double check',1,/double check/i,'Two pieces give check at once','M4 4l6 6M20 4l-6 6M10 6v4H6M14 6v4h4M9 20h6M12 14v6'],
+ ['X','Exposed king',1,/(exposed|vulnerable|weak) king|king in the/i,'A king with few defenders','M12 3v4M10 5h4M7 20h10M8 17h8l1.500-6.500a3 3 0 00-5.500-1.800 3 3 0 00-5.500 1.800z'],
+ ['f','Fork',1,/double attack|\bfork/i,'One piece attacks two targets','M12 20v-7M12 13c-4 0-6-2-6-7M12 13c4 0 6-2 6-7M3.500 8.500L6 5.500l2.500 3M15.500 8.500l2.500-3 2.500 3'],
+ ['h','Hanging piece',1,/undefended|hanging|free (queen|rook|knight|bishop)/i,'A piece nobody guards','M12 3v6M7 13.500a5 5 0 1010 0 5 5 0 10-10 0'],
+ ['k','Kingside attack',1,/castled king|king attack|king.?side/i,'Against a king castled short','M4 12h13M12 7l5 5-5 5M20.500 5v14'],
+ ['p','Pin',1,/\bpin(ned|s)?\b|crosspin|counterpin/i,'A piece that must not move','M4 20l6-6M20 4l-6 6M12 12m-3 0a3 3 0 106 0 3 3 0 10-6 0M15 4h5v5'],
+ ['j','Queenside attack',1,/queen.?side/i,'Against a king castled long','M20 12H7M12 7l-5 5 5 5M3.500 5v14'],
+ ['F','Sacrifice',1,/sacrific|greek gift/i,'Give material to win more','M12 20V8M7 12l5-5 5 5M5 3.500h14'],
+ ['s','Skewer',1,/skewer/i,'The big piece must step aside','M3 21L21 3M9 15m-2.500 0a2.500 2.500 0 105 0 2.500 2.500 0 10-5 0M15.500 8.500m-2 0a2 2 0 104 0 2 2 0 10-4 0'],
+ ['t','Trapped piece',1,/trap|no escape|stuck/i,'A piece with no way out','M5 4v16M19 4v16M5 4h14M5 20h14M10 4v16M14.500 4v16'],
+ ['a','Attraction',2,/attract|magnet|decoy/i,'Pull a piece to a bad square','M6 4v8a6 6 0 1012 0V4h-4v8a2 2 0 11-4 0V4zM6 8h4M14 8h4'],
+ ['l','Clearance',2,/clear/i,'Empty a square or a line','M4 12h16M4 6h5M15 6h5M4 18h5M15 18h5'],
+ ['v','Defensive move',2,/defensive|\bdefend\b|prophyl/i,'Hold your position together','M12 3.500l7 2.500v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z'],
+ ['e','Deflection',2,/deflect|luring|\blure/i,'Pull a guard off its duty','M4 19l8-8M12 11h8M16 7l4 4-4 4M4 5h4'],
+ ['I','Interference',2,/interfer|interrupt/i,'Step between two pieces','M3 12h5M16 12h5M12 5v14M9.500 5h5M9.500 19h5'],
+ ['i','Intermezzo',2,/intermed|in-between|zwischen/i,'First a threat, then the move','M4 12h4M16 12h4M12 8v8M8.500 12a3.500 3.500 0 017 0 3.500 3.500 0 01-7 0'],
+ ['q','Quiet move',2,/quiet|patience/i,'No check, no capture, big threat','M19 14a7.500 7.500 0 01-9-9 7.500 7.500 0 109 9z'],
+ ['x','X-ray attack',2,/x-?ray|windmill/i,'Through an enemy piece','M3 12h4M17 12h4M9 8h6v8H9zM9.500 12h5'],
+ ['z','Zugzwang',2,/zugzwang/i,'Every move makes it worse','M12 4a8 8 0 108 8M12 8v4l3 2M16 4h4v4'],
+ ['m','Checkmate',3,/mate\b|mating|king tactics/i,'All mates, any length','M12 3v4M10 5h4M7 20h10M8 17h8l1.500-6.500a3 3 0 00-5.500-1.800 3 3 0 00-5.500 1.800zM9.500 13l5-2'],
+ ['b','Back rank mate',3,/back.?rank/i,'Stuck behind its own pawns','M4 20h16M4 16h16M12 4v9M8.500 9.500L12 13l3.500-3.500'],
+ ['S','Smothered mate',3,/smother/i,'A knight mates a boxed-in king','M4 4h16v16H4zM9 9h6v6H9zM4 4l5 5M20 4l-5 5M4 20l5-5M20 20l-5-5'],
+ ['y',"Anastasia's mate",3,/anastasia/i,'Knight and rook at the edge','M19.500 4v16M5 12h11M12.500 8.500L16 12l-3.500 3.500M5 5v3M5 16v3'],
+ ['u','Arabian mate',3,/arabian/i,'Knight and rook in the corner','M20 20V4H4M15.500 8.500L7 17M7 12v5h5'],
+ ['V','Dovetail mate',3,/dovetail|cozio/i,'Queen next to the king','M12 5v14M12 12L5 6M12 12l7-6M12 12l-5 7M12 12l5 7'],
+ ['H','Hook mate',3,/hook mate/i,'Rook, knight and pawn','M15 4v10a4.500 4.500 0 11-9 0v-2M15 4m-2 0h4M3.500 14L6 11.500 8.500 14'],
+ ['N','En passant',4,/en passant/i,'The special pawn capture','M6 20V8M18 4v5M18 12l-9-6M9 10V6h4'],
+ ['P','Promotion',4,/promot|power of pawns/i,'A pawn becomes a piece','M12 20v-6M8 20h8M6.500 11L5 4.500l4 3 3-4 3 4 4-3L17.500 11z'],
+ ['U','Underpromotion',4,/underpromot/i,'A knight, rook or bishop instead','M12 4v10M8 10l4 4 4-4M6 20h12'],
+ ['o','Open file, 7th rank',5,/open files?\b|seventh rank/i,'Rooks get inside','M8 4v16M16 4v16M12 19V6M9.800 8.200L12 6l2.200 2.200'],
+ ['w','Draw',5,/\bdraws?\b|stalemate/i,'Save half a point','M5 9.500h14M5 14.500h14']],GRP=['Phases','Motifs','Advanced','Mates','Special moves','More from your books'];
 const moName=c=>MOT.find(m=>m[0]===c)[1],moCache=new WeakMap();
 function motOf(p){let r=moCache.get(p);if(r===undefined){if(p.mo)r=p.mo;else{const s=SETS[p.sid],x=(s&&s.ch[p.c]||'')+' | '+(p.t||'');r=MOT.filter(m=>m[3].test(x)).map(m=>m[0]).join('')}moCache.set(p,r)}return r}
-const chips=(count,sel)=>GRP.map((g,i)=>{const l=MOT.filter(m=>m[2]===i&&count(m[0]));return l.length?'<h3>'+g+'</h3><div class="chips">'+l.map(m=>'<button class="chip" data-m="'+m[0]+'" aria-pressed="'+sel.includes(m[0])+'">'+m[1]+'</button>').join('')+'</div>':''}).join('');
+const ico=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
+// the theme menu: one row for everything, then the groups. count(letter) gives the number of puzzles, 0 hides the row
+function themeMenu(box,count,all,allTxt){const g=GRP.map((name,i)=>[name,MOT.filter(m=>m[2]===i&&count(m[0]))]).filter(x=>x[1].length),row=(k,n,t,d,c)=>'<button class="th" data-m="'+k+'"><span class="ti">'+ico(d)+'</span><span class="tn">'+n+'<small>'+t+'</small></span><span class="tc">'+(c||'')+'</span><span class="tk">'+ico('M5 12.500l4.500 4.500L19 7.500')+'</span></button>';
+ box.innerHTML='<div class="jump">'+g.map((x,i)=>'<button data-j="'+i+'">'+x[0]+'</button>').join('')+'</div>'+(all?'<h3>Recommended</h3><div class="g panel">'+row('',all,allTxt,'M4 7h3l9 10h4M4 17h3l3-3.500M13 10l3-3h4M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500')+'</div>':'')+g.map((x,i)=>'<h3 data-g="'+i+'">'+x[0]+'</h3><div class="g panel">'+x[1].map(m=>row(m[0],m[1],m[4],m[5],count(m[0]))).join('')+'</div>').join('')}
+const markThemes=(box,sel)=>box.querySelectorAll('.th').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m?sel.includes(b.dataset.m):!sel));
+const jumpTo=(box,e)=>{const b=e.target.closest('[data-j]');if(b)box.querySelector('h3[data-g="'+b.dataset.j+'"]').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return!!b};
 const flip=(str,c)=>str.includes(c)?str.replace(c,''):str+c;
+const moText=mo=>!mo?'Healthy mix':mo.length<3?[...mo].map(moName).join(' and '):mo.length+' themes';
 const saveSet=()=>{M.upd=Date.now();touch('meta')};
 
-// ---------- train: random or by motif ----------
-let ownMot='';
+// ---------- train: random or by theme ----------
+let ownMot={};
 function renderTrain(){const t=M.set.train,by=t.by==='m';for(const b of $('tBy').children)b.setAttribute('aria-pressed',b.dataset.b===t.by);$('tMot').hidden=!by;
- let k,n;if(by){$('tMot').innerHTML=chips(c=>ownMot.includes(c),t.mo);scope={mo:t.mo};k=t.mo?counts():{due:0,nw:0};n=t.mo&&nextPuzzle();scope=null;$('tTxt').textContent=!ownMot?'Your files have no motif names in them. Puzzle storm has motifs of its own.':!t.mo?'Choose one or more.':k.due+k.nw?(k.due?k.due+' to review, ':'')+k.nw+' new.':'Nothing left to review right now.'}
- else{k=counts();n=nextPuzzle();$('tTxt').textContent=n?'All your files mixed, so you never know which motif comes.':'Done for today. You can still train by motif.'}
- $('bTrGo').disabled=!n}
-$('bStart').onclick=()=>{ownMot=[...new Set(live().flatMap(s=>PZ[s.id].flatMap(p=>[...motOf(p)])))].join('');const t=M.set.train;M.set.train={by:t.by,mo:[...t.mo].filter(c=>ownMot.includes(c)).join('')};renderTrain();$('dTrain').showModal()};
+ let k,n,a,b='';if(by){markThemes($('tMot'),t.mo||' ');scope={mo:t.mo};k=t.mo?counts():{due:0,nw:0};n=t.mo&&nextPuzzle();scope=null;a=Object.keys(ownMot).length?t.mo?moText(t.mo):'Choose one or more':'Your files have no theme names';b=t.mo?k.due+k.nw?(k.due?k.due+' to review, ':'')+k.nw+' new':'Nothing left right now':''}
+ else{k=counts();n=nextPuzzle();a=n?'All your files mixed':'Done for today';b=''}
+ $('tRnd').hidden=by;if(!by)$('tNum').innerHTML=[['To review',k.due],['New',k.nw],['Time','about '+Math.max(1,Math.round((k.due+k.nw)*.7))+' min']].map(x=>'<div class="gb"><span>'+x[0]+'</span><i>'+x[1]+'</i></div>').join('');$('tSum').innerHTML='<span>'+esc(a)+'</span><span>'+esc(b)+'</span>';$('bTrGo').disabled=!n}
+$('bStart').onclick=()=>{ownMot={};for(const s of live())for(const p of PZ[s.id])for(const c of motOf(p))ownMot[c]=(ownMot[c]||0)+1;const t=M.set.train;M.set.train={by:t.by,mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};
 $('tBy').onclick=e=>{const b=e.target.closest('[data-b]');if(b){M.set.train={...M.set.train,by:b.dataset.b};saveSet();renderTrain()}};
-$('tMot').onclick=e=>{const b=e.target.closest('[data-m]');if(b){const y=$('dTrain').scrollTop;M.set.train={...M.set.train,mo:flip(M.set.train.mo,b.dataset.m)};saveSet();renderTrain();$('dTrain').scrollTop=y}};
-$('bTrGo').onclick=()=>{const t=M.set.train;$('dTrain').close();mixed=true;go(t.by==='m'?{mo:t.mo}:null,'home')};$('bTrX').onclick=()=>$('dTrain').close();
+$('tMot').onclick=e=>{if(jumpTo($('tMot'),e))return;const b=e.target.closest('.th');if(b){M.set.train={...M.set.train,mo:flip(M.set.train.mo,b.dataset.m)};saveSet();renderTrain()}};
+$('bTrGo').onclick=()=>{const t=M.set.train;mixed=true;go(t.by==='m'?{mo:t.mo}:null,'home')};$('bTrX').onclick=()=>show('home');
 $('bQuit').onclick=()=>show(backTo);$('bFlip').onclick=()=>board.flip();
 
 // ---------- play ----------
@@ -191,11 +256,11 @@ async function alsoWorks(u,fen){const alt=P.p.a&&P.p.a[P.ply];if(alt&&alt.split(
  const [b,m]=[r[0].v,r[1].v];return isM(b)&&b>0?isM(m)&&m>0:m>=b-40}
 async function onMove(m,my){if(my!==token||P.done)return;moveSfx();const u=m.from+m.to+(m.promotion||''),i=P.ply;
  if(u===P.u[i]||m.san.includes('#')){if(u!==P.u[i]){P.u=P.u.slice(0,i).concat(u);P.mv=P.mv.slice(0,i).concat(m);P.fens=P.fens.slice(0,i+1).concat(board.fen)}
-  P.ply++;if(P.ply>=P.u.length)return finish();$('pMsg').innerHTML='';board.lock();setTimeout(()=>{if(my===token)reply()},420);return}
+  P.ply++;board.tint('gd');if(P.ply>=P.u.length)return finish();$('pMsg').innerHTML='';board.lock();setTimeout(()=>{if(my===token)reply()},420);return}
  board.lock();$('bHint').disabled=$('bShow').disabled=true;const slow=setTimeout(()=>{if(my===token)msg('','Checking your move…')},500);
  const ok=await alsoWorks(u,board.fen);clearTimeout(slow);if(my!==token)return;
  if(ok)msg('alt',m.san+' also works','The file wants a different move. Look for it, no penalty.');
- else{P.miss++;if(!P.wrong.some(w=>w.i===i&&w.u===u))P.wrong.push({i,u,san:m.san});board.flash('no');sfx('no');msg('no','Not '+m.san,'Try again.')}
+ else{P.miss++;if(!P.wrong.some(w=>w.i===i&&w.u===u))P.wrong.push({i,u,san:m.san});board.flash('no');sfx('no');board.tint('bd');msg('no','Not '+m.san,'Try again.')}
  setTimeout(()=>{if(my!==token)return;setAt(i,{interactive:true});$('bHint').disabled=P.hint===i+'b';$('bShow').disabled=false},ok?900:650)}
 $('bHint').onclick=()=>{if(!P||P.done||!board.interactive)return;P.help++;const i=P.ply;if(P.hint!==i+'a'&&!P.h1){P.h1=true;P.hint=i+'a';const s=SETS[P.p.sid],ch=s.ch[P.p.c];const nt=i===P.k&&P.p.m&&P.p.m[0]||'';msg('',ch&&ch!=='All puzzles'?ch:P.p.t||'Look for checks and captures',nt||(ch!=='All puzzles'&&P.p.t!==ch?P.p.t:''))}
  else{P.hint=i+'b';board.hint(P.u[i].slice(0,2));$('bHint').disabled=true}};
@@ -214,7 +279,7 @@ const label=(i,san)=>{const f=P.p.f.split(' '),k=i+(f[1]==='b'?1:0);return (+f[5
 function renderAfter(){let h='';P.mv.forEach((m,i)=>{const b=(i+(P.p.f.split(' ')[1]==='b'?1:0))%2;if(!b||!i)h+='<span>'+label(i,'')+'</span>';h+='<button data-i="'+(i+1)+'"'+(P.view===i+1?' class="cur"':'')+'>'+esc(m.san)+'</button>'});$('pMoves').innerHTML=h;
  const n=P.p.m&&P.p.m[P.view];$('pNote').innerHTML=n?'<p>'+esc(n)+'</p>':'';$('bPrev').disabled=P.view<=0;$('bFwd').disabled=P.view>=P.u.length;
  const mine=P.view<P.u.length&&P.view%2===P.k;$('wTry').disabled=!Engine.ready||P.view<=P.k;$('wHow').textContent=!Engine.ready?'The engine is not available right now.':mine?'Play any move on the board to see the answer to it.':''}
-function viewAt(i){P.view=Math.max(0,Math.min(P.u.length,i));wTok++;const mine=P.view<P.u.length&&P.view%2===P.k&&Engine.ready;setAt(P.view,{interactive:mine});const my=token,at=P.view;board.onMove=mine?m=>{if(my===token)why(at,m)}:null;renderAfter()}
+function viewAt(i){P.view=Math.max(0,Math.min(P.u.length,i));wTok++;const mine=P.view<P.u.length&&P.view%2===P.k&&Engine.ready;setAt(P.view,{interactive:mine});if(P.view>P.k&&(P.view-1)%2===P.k)board.tint('gd');const my=token,at=P.view;board.onMove=mine?m=>{if(my===token)why(at,m)}:null;renderAfter()}
 $('pMoves').onclick=e=>{const b=e.target.closest('[data-i]');if(b&&P&&P.done){$('wOut').innerHTML='';viewAt(+b.dataset.i)}};
 $('bPrev').onclick=()=>{if(P&&P.done){$('wOut').innerHTML='';viewAt(P.view-1)}};$('bFwd').onclick=()=>{if(P&&P.done){$('wOut').innerHTML='';viewAt(P.view+1)}};
 
@@ -225,7 +290,7 @@ const mat=g=>{let m={w:0,b:0};for(const r of g.board())for(const q of r)if(q)m[q
 $('wTry').onclick=()=>{if(!P||!P.done)return;$('wOut').innerHTML='';let i=P.view;do i--;while(i>P.k&&i%2!==P.k);viewAt(i<P.k?P.k:i)};
 $('wChips').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||!P||!P.done)return;const w=P.wrong[+b.dataset.k];viewAt(w.i);board.play(w.u)};
 async function why(i,m){const t=++wTok,my=token,u=m.from+m.to+(m.promotion||''),me=P.me,op=me==='w'?'b':'w',fen=board.fen;moveSfx();board.lock();board.onMove=null;
- if(u===P.u[i]){$('wOut').innerHTML='<div class="msg gold"><b>'+esc(label(i,m.san))+' is the right move</b></div>';setTimeout(()=>{if(t===wTok&&my===token)viewAt(i+1)},700);return}
+ if(u===P.u[i]){board.tint('gd');$('wOut').innerHTML='<div class="msg right"><b>'+esc(label(i,m.san))+' is the right move</b></div>';setTimeout(()=>{if(t===wTok&&my===token)viewAt(i+1)},700);return}
  $('wOut').innerHTML='<div class="msg"><b>Looking at '+esc(m.san)+'…</b></div>';$('wOut').scrollIntoView({block:'nearest'});
  const [r,b]=await Promise.all([after(fen,15,2500),after(P.fens[i+1],13,1200)]);if(t!==wTok||my!==token)return;
  if(!r){$('wOut').innerHTML='<div class="msg"><b>The engine gave no answer.</b></div>';return}
@@ -286,16 +351,16 @@ const rBoard=Board($('rBoard'),Chess),vBoard=Board($('vBoard'),Chess);
 let ST=null,R=null,rIv=null;
 const loadStorm=async()=>{if(!ST)ST=(await(await fetch('storm.txt')).text()).trim().split('\n').map((l,i)=>{const [r,f,u,mo]=l.split('\t');return{i,r:+r,f:f+' 0 1',u,mo}});return ST};
 const stKey=()=>M.set.storm.t+'|'+([...M.set.storm.mo].sort().join('')||'all');
-const moText=mo=>!mo?'All motifs':mo.length<3?[...mo].map(moName).join(' and '):mo.length+' motifs';
+
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-function renderStorm(){const o=M.set.storm,b=M.best[stKey()];for(const x of $('stTime').children)x.setAttribute('aria-pressed',+x.dataset.t===o.t);$('stAll').setAttribute('aria-pressed',!o.mo);$('stMot').innerHTML=chips(c=>c!=='w'&&c!=='o',o.mo);$('stBest').innerHTML='<span>'+esc(moText(o.mo))+'</span><span>'+(o.t?b?'Best '+b:'No best score yet':'')+'</span>'}
-$('bStorm').onclick=()=>{show('storm');renderStorm();loadStorm().catch(()=>{})};$('bStBack').onclick=()=>show('home');
+function renderStorm(){const o=M.set.storm,b=M.best[stKey()];for(const x of $('stTime').children)x.setAttribute('aria-pressed',+x.dataset.t===o.t);markThemes($('stMot'),o.mo);$('stBest').innerHTML='<span>'+esc(moText(o.mo))+'</span><span>'+(o.t?b?'Best '+b:'No best score yet':'')+'</span>'}
+let stCnt=null;function openStorm(){show('storm');const fill=()=>{themeMenu($('stMot'),c=>stCnt?stCnt[c]||0:!'woU'.includes(c),'Healthy mix','A bit of everything');renderStorm()};if(!$('stMot').children.length)fill();renderStorm();loadStorm().then(()=>{if(stCnt)return;stCnt={};for(const p of ST)for(const c of p.mo)stCnt[c]=(stCnt[c]||0)+1;$('stMot').querySelectorAll('.th').forEach(b=>{if(b.dataset.m)b.querySelector('.tc').textContent=stCnt[b.dataset.m]||0})}).catch(()=>{})}
+$('bStorm').onclick=openStorm;$('bStBack').onclick=()=>show('home');
 $('stTime').onclick=e=>{const b=e.target.closest('[data-t]');if(b){M.set.storm={...M.set.storm,t:+b.dataset.t};saveSet();renderStorm()}};
-$('stAll').onclick=()=>{M.set.storm={...M.set.storm,mo:''};saveSet();renderStorm()};
-$('stMot').onclick=e=>{const b=e.target.closest('[data-m]');if(b){M.set.storm={...M.set.storm,mo:flip(M.set.storm.mo,b.dataset.m)};saveSet();renderStorm()}};
-$('bStGo').onclick=$('bAgain').onclick=startRun;$('bEndSet').onclick=()=>{show('storm');renderStorm()};$('bEndX').onclick=()=>show('home');
-$('bRunEnd').onclick=()=>{if(R&&R.list.length)endRun();else{show('storm');renderStorm()}};
-let seen=[];try{seen=JSON.parse(localStorage.getItem('pt-seen'))||[]}catch(e){}
+$('stMot').onclick=e=>{if(jumpTo($('stMot'),e))return;const b=e.target.closest('.th');if(b){M.set.storm={...M.set.storm,mo:b.dataset.m?flip(M.set.storm.mo,b.dataset.m):''};saveSet();renderStorm()}};
+$('bStGo').onclick=$('bAgain').onclick=startRun;$('bEndSet').onclick=openStorm;$('bEndX').onclick=()=>show('home');
+$('bRunEnd').onclick=()=>{if(R&&R.list.length)endRun();else openStorm()};
+let seen=[];try{seen=JSON.parse(localStorage.getItem('pt-seen2'))||[]}catch(e){}
 async function startRun(){try{await loadStorm()}catch(e){toast('The storm puzzles could not be loaded. Try again.');return}
  const o=M.set.storm,fit=ST.filter(p=>!o.mo||[...o.mo].some(c=>p.mo.includes(c))),me=Math.random()<.5?'w':'b',own=fit.filter(p=>p.f.split(' ')[1]!==me);
  show('run');R={t:o.t,mo:o.mo,key:stKey(),from:own.length>=120?own:fit,used:new Set(),list:[],combo:0,top:0,right:0,moves:0,score:0,left:o.t*MIN,on:0,done:false,lock:false};
@@ -311,18 +376,18 @@ function pickStorm(){const want=720+R.list.length*31,old=new Set(seen);let c=R.f
  return c.map(p=>[Math.abs(p.r-want),p]).sort((a,b)=>a[0]-b[0]).slice(0,16)[Math.random()*Math.min(16,c.length)|0][1]}
 function nextStorm(){const p=pickStorm(),run=R;if(!p)return endRun();R.used.add(p.i);seen.push(p.i);seen=seen.slice(-1500);
  const u=p.u.split(' '),me=p.f.split(' ')[1]==='w'?'b':'w';R.p={p,u,i:1,me};$('rTurn').querySelector('i').className=me==='b'?'b':'';$('rTurn').querySelector('span').textContent=sideName(me)+' to play';$('rTurn').querySelector('small').textContent=R.on?'Find the best move':R.t?'The clock starts with your first move':'Find the best move';
- rBoard.onMove=stormMove;rBoard.set(p.f,{orient:me});setTimeout(()=>{if(R===run&&!run.done)stormReply(u[0])},260)}
+ rBoard.onMove=stormMove;rBoard.set(p.f,{orient:me,fade:R.list.length>0});setTimeout(()=>{if(R===run&&!run.done)stormReply(u[0])},R.list.length?270:320)}
 function stormReply(u){const g=new Chess(rBoard.fen),m=uciMove(g,u);rBoard.set(g.fen(),{last:[m.from,m.to],interactive:true,anim:m});moveSfx();R.lock=false}
 function stormMove(m){const run=R;if(!R||R.done||R.lock)return;moveSfx();if(!R.on)R.on=performance.now();R.moves++;const q=R.p,u=m.from+m.to+(m.promotion||''),ok=u===q.u[q.i]||m.san.includes('#');R.lock=true;rBoard.lock();
- if(ok){R.right++;R.combo++;R.top=Math.max(R.top,R.combo);const [nx,s]=nextBonus(R.combo-1);if(R.combo===nx&&R.t){R.left+=s*1000;bump('+'+s+' s','up')}
-  q.i++;if(q.i>=q.u.length||m.san.includes('#')){R.score++;sfx('pt');logStorm(true);drawRun();setTimeout(()=>{if(R===run&&!run.done)nextStorm()},230);return}
+ rBoard.tint(ok?'gd':'bd');if(ok){R.right++;R.combo++;R.top=Math.max(R.top,R.combo);const [nx,s]=nextBonus(R.combo-1);if(R.combo===nx&&R.t){R.left+=s*1000;bump('+'+s+' s','up')}
+  q.i++;if(q.i>=q.u.length||m.san.includes('#')){R.score++;sfx('pt');logStorm(true);drawRun();setTimeout(()=>{if(R===run&&!run.done)nextStorm()},240);return}
   drawRun();setTimeout(()=>{if(R===run&&!run.done){q.i++;stormReply(q.u[q.i-1])}},190)}
- else{R.combo=0;if(R.t){R.left-=10000;bump('−10 s','down')}sfx('no');rBoard.flash('no');logStorm(false);drawRun();if(R&&!R.done)setTimeout(()=>{if(R===run&&!run.done)nextStorm()},520)}}
+ else{R.combo=0;if(R.t){R.left-=10000;bump('−10 s','down')}sfx('no');logStorm(false);drawRun();if(R&&!R.done)setTimeout(()=>{if(R===run&&!run.done)nextStorm()},520)}}
 function logStorm(ok){R.list.push({p:R.p.p,ok});$('rLog').insertAdjacentHTML('beforeend','<i class="'+(ok?'y':'n')+'"></i>')}
 function bump(t,c){const e=$('rClock');e.classList.remove('up','down');e.dataset.b=t;void e.offsetWidth;e.classList.add(c)}
 let last=null;
-function endRun(){if(!R||R.done)return;const r=R;r.done=true;clearInterval(rIv);r.ms=runTime();rBoard.lock();try{localStorage.setItem('pt-seen',JSON.stringify(seen))}catch(e){}
- const old=M.best[r.key]||0,nb=r.t&&r.score>old;if(nb){M.best[r.key]=r.score;touch('meta');sfx('win')}last=r;show('end');
+function endRun(){if(!R||R.done)return;const r=R;r.done=true;clearInterval(rIv);r.ms=runTime();rBoard.lock();try{localStorage.setItem('pt-seen2',JSON.stringify(seen))}catch(e){}
+ const old=M.best[r.key]||0,nb=r.t&&r.score>old;if(nb){M.best[r.key]=r.score;sfx('win')}if(r.t&&r.moves){M.runs=[...M.runs,{t:Date.now(),s:r.score,k:r.key}].slice(-100);touch('meta')}last=r;show('end');
  $('eScore').textContent=r.score;$('eWord').textContent=r.score===1?'puzzle solved':'puzzles solved';$('eBest').textContent=moText(r.mo)+(r.t?', '+r.t+' min. '+(nb?'New best score.':'Best '+old+'.'):'.');$('eBest').classList.toggle('new',!!nb);
  const hard=Math.max(0,...r.list.filter(x=>x.ok).map(x=>x.p.r));$('eStats').innerHTML=[[r.moves?Math.round(100*r.right/r.moves)+' %':'–','right moves'],[r.top,'best combo'],[r.moves?(r.ms/r.moves/1000).toFixed(1)+' s':'–','per move'],[hard||'–','hardest solved']].map(x=>'<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
  $('eList').innerHTML=r.list.map((x,i)=>'<button class="'+(x.ok?'y':'n')+'" data-i="'+i+'" aria-label="Puzzle '+(i+1)+(x.ok?', solved':', missed')+'">'+(x.ok?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>')+x.p.r+'</button>').join('');
@@ -335,7 +400,7 @@ const hash=t=>{let a=5381,b=52711;for(let i=0;i<t.length;i++){const c=t.charCode
 let V=null;
 $('eList').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const {p,ok}=last.list[+b.dataset.i],g=new Chess(p.f),fens=[g.fen()],mv=[];for(const u of p.u.split(' ')){mv.push(uciMove(g,u));fens.push(g.fen())}V={p,fens,mv,i:1,me:p.f.split(' ')[1]==='w'?'b':'w'};
  $('vT').textContent=sideName(V.me)+' to play';$('vM').textContent=(ok?'Solved. ':'Missed. ')+'Level '+p.r+'. '+[...p.mo].map(moName).join(', ')+'.';$('dRev').showModal();viewStorm(1)};
-function viewStorm(i){V.i=Math.max(0,Math.min(V.mv.length,i));const m=V.mv[V.i-1];vBoard.set(V.fens[V.i],{orient:V.me,last:m?[m.from,m.to]:null});const w=V.p.f.split(' ')[1]==='w';let n=1,h='';V.mv.forEach((m,k)=>{h+='<button data-i="'+(k+1)+'"'+(V.i===k+1?' class="cur"':'')+'>'+esc(m.san)+'</button>'});$('vMoves').innerHTML=h;$('vPrev').disabled=V.i<=0;$('vFwd').disabled=V.i>=V.mv.length}
+function viewStorm(i){V.i=Math.max(0,Math.min(V.mv.length,i));const m=V.mv[V.i-1];vBoard.set(V.fens[V.i],{orient:V.me,last:m?[m.from,m.to]:null});if(m&&V.i%2===0)vBoard.tint('gd');let h='';V.mv.forEach((m,k)=>{h+='<button data-i="'+(k+1)+'"'+(V.i===k+1?' class="cur"':'')+'>'+esc(m.san)+'</button>'});$('vMoves').innerHTML=h;$('vPrev').disabled=V.i<=0;$('vFwd').disabled=V.i>=V.mv.length}
 $('vPrev').onclick=()=>viewStorm(V.i-1);$('vFwd').onclick=()=>viewStorm(V.i+1);$('vMoves').onclick=e=>{const b=e.target.closest('[data-i]');if(b)viewStorm(+b.dataset.i)};$('vClose').onclick=()=>$('dRev').close();
 
 // ---------- knight dash ----------

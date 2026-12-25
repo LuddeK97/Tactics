@@ -23,13 +23,21 @@
  </div></div>
 </section>
 
+<!-- TRAIN: random or by theme -->
+<section id="vTrain" class="view" hidden>
+ <header><button class="icon g" id="bTrX" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Train</h1></header>
+ <div class="col top"><div class="pick" id="tBy"><button data-b="r">Random</button><button data-b="m">Theme</button></div></div>
+ <div class="scroll"><div class="col"><div id="tRnd"><div class="g panel" id="tNum"></div><p class="muted">Puzzles from all your files in mixed order. You never know which theme comes next.</p></div><div id="tMot" class="themes"></div></div></div>
+ <footer class="ln"><p class="sum" id="tSum"></p><button id="bTrGo" class="primary go"><span>Start</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></footer>
+</section>
+
 <!-- STORM: choose -->
 <section id="vStorm" class="view" hidden>
  <header><button class="icon g" id="bStBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Puzzle storm</h1></header>
  <div class="scroll"><div class="col"><p class="muted lead">Solve as many as you can. The puzzles get harder. A long row of right moves gives extra time, a wrong move costs 10 seconds.</p>
   <h2 class="sec">Clock</h2><div class="pick" id="stTime"><button data-t="3">3 min</button><button data-t="5">5 min</button><button data-t="0">No clock</button></div>
-  <h2 class="sec">Motifs</h2><button id="stAll" class="chip wide">All motifs</button><div id="stMot"></div></div></div>
- <footer><p id="stBest"></p><button id="bStGo" class="primary go"><span>Start</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></footer>
+  <h2 class="sec">Themes</h2><div id="stMot" class="themes"></div></div></div>
+ <footer class="ln"><p class="sum" id="stBest"></p><button id="bStGo" class="primary go"><span>Start</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></footer>
 </section>
 
 <!-- STORM: run -->
@@ -45,7 +53,7 @@
  <header><button class="icon g" id="bEndX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h1>Puzzle storm</h1></header>
  <div class="scroll"><div class="col"><div class="big"><b id="eScore"></b><div><span id="eWord"></span><small id="eBest"></small></div></div>
   <div class="stats" id="eStats"></div><h2 class="sec">Puzzles in this run</h2><div id="eList"></div><button id="bMiss"></button></div></div>
- <footer class="two"><button id="bEndSet">Change motifs</button><button id="bAgain" class="primary">Play again</button></footer>
+ <footer class="two"><button id="bEndSet">Change themes</button><button id="bAgain" class="primary">Play again</button></footer>
 </section>
 
 <!-- KNIGHT DASH -->
@@ -63,7 +71,12 @@
 
 <!-- PROGRESS -->
 <section id="vProg" class="view" hidden><header><h1>Progress</h1></header><div class="scroll"><div class="col">
- <div class="stats" id="hStats"></div><h2 class="sec">Reviews in the coming week</h2><div id="gWeek" class="g panel"></div><h2 class="sec">All puzzles</h2><div class="seg" id="gSeg"></div><div class="key3 g panel" id="gKey"></div></div></div></section>
+ <div class="stats" id="hStats"></div>
+ <h2 class="sec">Activity</h2><div class="g panel heat"><div id="gMon"></div><div class="hw"><div class="hd"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div><div id="gHeat"></div></div><p id="gDay"></p><div class="hk">Fewer<i class="q0"></i><i class="q1"></i><i class="q2"></i><i class="q3"></i><i class="q4"></i>More</div></div>
+ <h2 class="sec" id="gThT">Weakest themes</h2><p class="muted sub" id="gThS">Tap one to train it.</p><div class="g panel" id="gThemes"></div><button id="bThAll"></button>
+ <h2 class="sec">Reviews in the coming week</h2><div id="gWeek" class="g panel"></div>
+ <h2 class="sec">All puzzles</h2><div class="g panel ap"><div class="seg" id="gSeg"></div><div class="key3" id="gKey"></div></div>
+ <h2 class="sec">Games</h2><div class="g panel" id="gGames"></div></div></div></section>
 
 <!-- ONE FILE -->
 <section id="vSet" class="view" hidden>
@@ -89,9 +102,6 @@
 </section>
 
 <nav id="tabs" aria-label="Main"><button data-v="home"><svg viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="1"/><path fill="currentColor" stroke="none" d="M3.500 3.500h4.250v4.250H3.500zM12 3.500h4.250v4.250H12zM7.750 7.750H12V12H7.750zM16.250 7.750h4.250V12h-4.250zM3.500 12h4.250v4.250H3.500zM12 12h4.250v4.250H12zM7.750 16.250H12v4.250H7.750zM16.250 16.250h4.250v4.250h-4.250z"/></svg>Train</button><button data-v="files"><svg viewBox="0 0 24 24"><path d="M5 5.500a2 2 0 012-2h12v14H7a2 2 0 00-2 2zM5 19.500a2 2 0 002 1.500h12v-3.500"/></svg>Files</button><button data-v="prog"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Progress</button></nav>
-
-<!-- CHOOSE HOW TO TRAIN -->
-<dialog id="dTrain" aria-labelledby="tT"><h2 id="tT" tabindex="-1" autofocus>Train</h2><div class="pick" id="tBy"><button data-b="r">Random</button><button data-b="m">By motif</button></div><p id="tTxt" class="muted"></p><div id="tMot"></div><div class="stick"><button class="primary go" id="bTrGo"><span>Start</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="plain" id="bTrX">Cancel</button></div></dialog>
 
 <!-- ADD -->
 <dialog id="dAdd" aria-labelledby="aT"><h2 id="aT" tabindex="-1" autofocus>Add a PGN</h2>
