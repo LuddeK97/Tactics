@@ -8,6 +8,6 @@ Your files and progress stay on your device. Nothing is uploaded.
 
 - [Stockfish.js 10](https://github.com/nmrugg/stockfish.js), GPL-3.0, see `stockfish-license.txt`
 - [chess.js](https://github.com/jhlywa/chess.js), BSD-2-Clause
-- Chess pieces "Staunty" by sadsnake1 (from [lila](https://github.com/lichess-org/lila)), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), cropped and with a darker outline. `pieces.css` stays under that licence
+- Chess pieces "Staunty" by sadsnake1 (from [lila](https://github.com/lichess-org/lila)), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), cropped and with a darker outline. `pieces.css` stays under that licence. They are the reserve: the app gets the chess.com pieces from chess.com to your phone the first time it is online, they are not in this repository
 - Geist and Newsreader typefaces, SIL Open Font License 1.1
 - Puzzle storm uses puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles), CC0
