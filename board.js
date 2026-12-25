@@ -31,7 +31,7 @@ function Board(el,Chess){
   for(const m of B.dests)at(m.to).classList.add(m.captured?'cap':'dot')}
  // the move just played was wrong: B.tint('bd')
  B.tint=k=>{if(B.last)for(const n of B.last)at(n).classList.add(k)};
- B.set=(fen,o={})=>{B.fen=fen;B.game=new Chess(fen);if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();render(o.fade);if(o.anim)slide(o.anim)};
+ B.set=(fen,o={})=>{B.fen=fen;B.onBusy=null;B.game=new Chess(fen);if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();render(o.fade);if(o.anim)slide(o.anim)};
  B.flip=()=>{B.orient=B.orient==='w'?'b':'w';B.sel=null;B.dests=[];render()};
  B.lock=()=>{B.interactive=false;select(null)};
  B.hint=n=>{B.mark=n;render()};
@@ -50,7 +50,7 @@ function Board(el,Chess){
  let drag=null;function drop(){if(drag){drag.gh.remove();drag=null}}
  grid.addEventListener('contextmenu',e=>e.preventDefault());
  grid.addEventListener('touchstart',e=>{if(B.interactive)e.preventDefault()},{passive:false});
- grid.addEventListener('pointerdown',e=>{if(!B.interactive||e.button>0||!e.isPrimary)return;const n=sqAt(e.clientX,e.clientY);if(!n)return;
+ grid.addEventListener('pointerdown',e=>{if(!B.interactive&&B.onBusy)B.onBusy();if(!B.interactive||e.button>0||!e.isPrimary)return;const n=sqAt(e.clientX,e.clientY);if(!n)return;
   if(B.sel&&B.sel!==n&&tryMove(n,true))return;
   const p=B.game.get(n);if(!p||p.color!==B.game.turn()){select(null);return}
   const again=B.sel===n;select(n);const touch=e.pointerType==='touch',w=grid.getBoundingClientRect().width/8*(touch?1.7:1),gh=document.createElement('div');

@@ -86,7 +86,7 @@ function schedAll(old,now){const r=[1,2,3,4].map(G=>sched1(old,G,now)),rv=g=>r[g
 const fmtIvl=s=>{if(!s.ivl){const m=Math.max(1,Math.round((s.due-s.last)/MIN));return m+' min'}const f=x=>x.toFixed(1).replace('.0','');return s.ivl<30?s.ivl+' d':s.ivl<365?f(s.ivl/30)+' mo':f(s.ivl/365)+' y'};
 
 // ---------- queue ----------
-let scope=null,mixed=false; // {sid, c?} while training one file or chapter, {mo} for themes. mixed: new puzzles in random order
+let scope=null,mixed=false,free=false; // {sid, c?} while training one file or chapter, {mo} for themes. mixed: new puzzles in random order. free: goes on with extra puzzles when today's list is done
 const inScope=p=>!scope||(scope.sid?scope.c===undefined||p.c===scope.c:[...motOf(p)].some(c=>scope.mo.includes(c)));
 const scopeSets=()=>scope&&scope.sid?[SETS[scope.sid]]:live();
 const card=p=>C[p.sid][p.id];
@@ -99,7 +99,10 @@ function pickNew(){let best=null,bx=2;const mix=M.set.order==='mix'||mixed;for(c
   for(let i=0;i<a.length;i++){const p=a[i];if(card(p)||!inScope(p))continue;const x=mix?(Math.imul(i+1,2654435761)>>>0)/4294967296:(i+.5)/a.length;if(x<bx){bx=x;best=p}if(!mix)break}}return best}
 function nextPuzzle(avoid){const now=Date.now();let best=null,soon=null;
  for(const p of pool()){const c=card(p);if(!c)continue;if(c.due<=now){if(p!==avoid&&(!best||c.due<card(best).due))best=p}else if(!c.ivl&&c.due<=now+20*MIN&&(!soon||c.due<card(soon).due))soon=p}
- return best||((scope||newLeft()>0)&&pickNew())||soon||null}
+ return best||((scope||newLeft()>0)&&pickNew())||(free&&pickFree(avoid))||soon||null}
+// extra puzzles: any puzzle at random. First the ones not seen today, then the ones done today, last the ones that come back within minutes
+const played=new Set();
+function pickFree(avoid){const a=[[],[],[]],t0=dayStart(0);for(const p of pool()){const c=card(p);if(!c&&!scope&&SETS[p.sid].on===false)continue;a[p===avoid||c&&!c.ivl?2:played.has(p)||c&&c.last>=t0?1:0].push(p)}const x=a.find(x=>x.length);return x?x[Math.random()*x.length|0]:null}
 
 // ---------- sounds ----------
 let AC=null;const wake=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}};
@@ -118,7 +121,7 @@ const board=Board($('board'),Chess);
 const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,2800)};
 const VIEWS={home:'vHome',files:'vFiles',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight'},TABS=['home','files','prog'];
 function reveal(v){view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!TABS.includes(v);if(v==='home')Rook.run()}
-function show(v){token++;if(v!=='run')stopRun();if(v!=='knight')stopKnight();reveal(v);for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.v===v?'page':'false');if(v!=='play'){P=null;scope=null;mixed=false;Engine.clear()}refresh()}
+function show(v){token++;if(v!=='run')stopRun();if(v!=='knight')stopKnight();reveal(v);for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.v===v?'page':'false');if(v!=='play'){P=null;scope=null;mixed=free=false;Engine.clear()}refresh()}
 const refresh=()=>{if(view==='home')renderHome();else if(view==='files')renderFiles();else if(view==='prog')renderProg();else if(view==='set')renderSet()};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)};
 const learned=a=>a.filter(p=>(card(p)||{}).st==='review').length;
@@ -130,9 +133,15 @@ const dueNow=a=>a.filter(p=>card(p)&&card(p).due<=Date.now()).length;
 function renderHome(){const ls=live(),any=ls.length>0;$('hHero').hidden=$('bStart').hidden=$('hBooks').hidden=!any;$('hEmpty').hidden=$('hEmpty0').hidden=any;
  if(any){const k=counts(),n=nextPuzzle(),tot=k.due+k.nw,st=streak();$('hTotal').innerHTML=tot?pl(tot,'puzzle')+'<br>for today':n?'Almost<br>done':'Done<br>for today';
   $('hKey').textContent=tot?[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+'.':k.next?'Next review '+whenTxt(k.next)+'.':'Turn on a file to get new ones.';
-  $('hLater').textContent=tot?'About '+Math.max(1,Math.round(tot*.7))+' min.':'';$('hStreak').textContent=st>1?st+' days in a row.':''}
+  $('hLater').textContent=tot?'About '+Math.max(1,Math.round(tot*.7))+' min.':'Train goes on with extra puzzles.';$('hStreak').textContent=st>1?st+' days in a row.':''}
  const b=Object.entries(M.best).filter(([k])=>k.startsWith('3|')).map(e=>e[1]);$('hStorm').textContent=b.length?'Best '+Math.max(...b):'3 minutes';$('hKnight').textContent=M.best.knight?'Best '+M.best.knight.toFixed(1)+' s':'10 pawns';
- $('hSets').innerHTML=ls.map(s=>{const a=PZ[s.id],l=learned(a);return '<button class="row'+(s.on===false?' off':'')+'" data-s="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+l+' / '+a.length+'</span><span class="bar"><i style="width:'+100*l/a.length+'%"></i></span></button>'}).join('')}
+ homeRows=ls.map(s=>{const a=PZ[s.id],l=learned(a);return '<button class="row'+(s.on===false?' off':'')+'" data-s="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+l+' / '+a.length+'</span><span class="bar"><i style="width:'+100*l/a.length+'%"></i></span></button>'});fitHome()}
+// the start page never scrolls: it shows as many books as there is room for, the rest is one tap away in Files
+let homeRows=[];
+function fitHome(){const box=$('vHome').querySelector('.scroll'),H=box.clientHeight,n=homeRows.length,over=()=>box.scrollHeight>H+1;if(!H)return;box.classList.remove('sc');
+ for(let k=Math.min(n,6);k>=0;k--){$('hSets').innerHTML=homeRows.slice(0,k).join('')+(k<n?'<button class="row more" data-s=""><span>'+(k?pl(n-k,'more file'):pl(n,'file'))+'</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>':'');$('hBooks').hidden=!n;if(!over())return}
+ $('hBooks').hidden=true;if(over()){$('hBooks').hidden=!n;box.classList.add('sc')}}
+new ResizeObserver(()=>{if(view==='home')fitHome()}).observe($('vHome').querySelector('.scroll'));
 function renderFiles(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);$('fSets').innerHTML=live().map(s=>{const a=PZ[s.id],l=learned(a),d=dueNow(a);return '<button class="row'+(s.on===false?' off':'')+'" data-s="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+l+' of '+a.length+'</span><small>'+(s.on===false?'New puzzles are off':d?d+' to review now':'Nothing to review now')+'</small><span class="bar"><i style="width:'+100*l/a.length+'%"></i></span></button>'}).join('')||'<p class="muted">No files yet.</p>'}
 // one row per theme: how many of the puzzles seen so far were never missed
 const missed=c=>c.lapses>0||c.D>6.3;
@@ -156,12 +165,12 @@ function renderProg(){const ls=live();let ok=0,n=0,l=0,lr=0,all=0,w0=0,w1=0;cons
 $('gHeat').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=+b.dataset.o,v=M.days[dstr(o)]||{n:0,ok:0};$('gHeat').querySelectorAll('.at').forEach(x=>x.classList.remove('at'));b.classList.add('at');$('gDay').innerHTML='<b>'+(o?dayTxt(o):'Today')+'</b><span>'+(v.n?pl(v.n,'puzzle')+', '+Math.round(100*v.ok/v.n)+' % right':'No puzzles')+'</span>'};
 $('bThAll').onclick=()=>{allTh=!allTh;renderProg()};
 $('gThemes').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mixed=true;go({mo:b.dataset.m},'prog')}};
-let setFrom='home';for(const id of['hSets','fSets'])$(id).onclick=e=>{const b=e.target.closest('[data-s]');if(b){openSet=b.dataset.s;setFrom=view;show('set')}};
+let setFrom='home';for(const id of['hSets','fSets'])$(id).onclick=e=>{const b=e.target.closest('[data-s]');if(b){if(!b.dataset.s)return show('files');openSet=b.dataset.s;setFrom=view;show('set')}};
 function renderSet(){const s=SETS[openSet];if(!s||!PZ[openSet])return show('home');const a=PZ[openSet];$('sName').textContent=s.name;$('sSum').textContent=pl(a.length,'puzzle')+', '+learned(a)+' learned, '+a.filter(p=>!card(p)).length+' not started';$('sOn').checked=s.on!==false;
  $('sCh').innerHTML=s.ch.map((c,i)=>{const x=a.filter(p=>p.c===i);if(!x.length)return'';const l=learned(x);return '<button class="row" data-c="'+i+'"><span>'+esc(c)+'</span><span>'+l+' of '+x.length+'</span><span class="bar"><i style="width:'+100*l/x.length+'%"></i></span></button>'}).join('')}
 $('bSetBack').onclick=()=>show(setFrom);
 $('sOn').onchange=e=>{const s=SETS[openSet];s.on=e.target.checked;s.upd=Date.now();touch('set~'+s.id)};
-let backTo='home';const go=(sc,b)=>{scope=sc;backTo=b;Engine.start();const p=nextPuzzle();if(!p){scope=null;mixed=false;toast('Nothing left to train here right now.');return}reveal('play');startPuzzle(p)};
+let backTo='home';const go=(sc,b)=>{scope=sc;backTo=b;wasExtra=null;Engine.start();const p=nextPuzzle();if(!p){scope=null;mixed=free=false;toast('Nothing left to train here right now.');return}reveal('play');startPuzzle(p)};
 $('sCh').onclick=e=>{const b=e.target.closest('[data-c]');if(b)go({sid:openSet,c:+b.dataset.c},'set')};
 $('bSetTrain').onclick=()=>go({sid:openSet},'set');
 
@@ -226,34 +235,43 @@ const saveSet=()=>{M.upd=Date.now();touch('meta')};
 // ---------- train: random or by theme ----------
 let ownMot={};
 function renderTrain(){const t=M.set.train,by=t.by==='m';for(const b of $('tBy').children)b.setAttribute('aria-pressed',b.dataset.b===t.by);$('tMot').hidden=!by;
- let k,n,a,b='';if(by){markThemes($('tMot'),t.mo||' ');scope={mo:t.mo};k=t.mo?counts():{due:0,nw:0};n=t.mo&&nextPuzzle();scope=null;a=Object.keys(ownMot).length?t.mo?moText(t.mo):'Choose one or more':'Your files have no theme names';b=t.mo?k.due+k.nw?(k.due?k.due+' to review, ':'')+k.nw+' new':'Nothing left right now':''}
- else{k=counts();n=nextPuzzle();a=n?'All your files mixed':'Done for today';b=''}
- $('tRnd').hidden=by;if(!by)$('tNum').innerHTML=[['To review',k.due],['New',k.nw],['Time','about '+Math.max(1,Math.round((k.due+k.nw)*.7))+' min']].map(x=>'<div class="gb"><span>'+x[0]+'</span><i>'+x[1]+'</i></div>').join('');$('tSum').innerHTML='<span>'+esc(a)+'</span><span>'+esc(b)+'</span>';$('bTrGo').disabled=!n}
+ let k,n,a,b='';if(by){markThemes($('tMot'),t.mo||' ');scope={mo:t.mo};k=t.mo?counts():{due:0,nw:0};free=true;n=t.mo&&nextPuzzle();free=false;scope=null;a=Object.keys(ownMot).length?t.mo?moText(t.mo):'Choose one or more':'Your files have no theme names';b=t.mo?k.due+k.nw?(k.due?k.due+' to review, ':'')+k.nw+' new':n?'Extra puzzles':'Nothing left right now':''}
+ else{k=counts();free=true;n=nextPuzzle();free=false;a=k.due+k.nw||!n?'All your files mixed':'Extra puzzles';b=''}
+ $('tRnd').hidden=by;if(!by)$('tNum').innerHTML=[['To review',k.due],['New',k.nw],k.due+k.nw?['Time','about '+Math.max(1,Math.round((k.due+k.nw)*.7))+' min']:['Extra puzzles','No limit']].map(x=>'<div class="gb"><span>'+x[0]+'</span><i>'+x[1]+'</i></div>').join('');$('tSum').innerHTML='<span>'+esc(a)+'</span><span>'+esc(b)+'</span>';$('bTrGo').disabled=!n}
 $('bStart').onclick=()=>{ownMot={};for(const s of live())for(const p of PZ[s.id])for(const c of motOf(p))ownMot[c]=(ownMot[c]||0)+1;const t=M.set.train;M.set.train={by:t.by,mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};
 $('tBy').onclick=e=>{const b=e.target.closest('[data-b]');if(b){M.set.train={...M.set.train,by:b.dataset.b};saveSet();renderTrain()}};
 $('tMot').onclick=e=>{if(jumpTo($('tMot'),e))return;const b=e.target.closest('.th');if(b){M.set.train={...M.set.train,mo:flip(M.set.train.mo,b.dataset.m)};saveSet();renderTrain()}};
-$('bTrGo').onclick=()=>{const t=M.set.train;mixed=true;go(t.by==='m'?{mo:t.mo}:null,'home')};$('bTrX').onclick=()=>show('home');
+$('bTrGo').onclick=()=>{const t=M.set.train;mixed=free=true;go(t.by==='m'?{mo:t.mo}:null,'home')};$('bTrX').onclick=()=>show('home');
 $('bQuit').onclick=()=>show(backTo);$('bFlip').onclick=()=>board.flip();
 
 // ---------- play ----------
+// in the two books every other move that is just as good was worked out before (field a, and this list), so a wrong move needs no engine
+const ALSO={};for(const x of 'R3-3 4 b7c7|R4-11 4 c3e1|R4-43 10 g7b2 g7h6|R4-44 0 h6h4 a6a5 e8e7 b8a7 e6e7 b8a8 e6e4 b7b6 e6f6 c7c5 g6e4|R5-37 8 a1d1 a2a4|R7-19 6 h2h3 d2e4|R10-16 2 c3e4|R12-14 0 d2d1|R13-15 0 g6g1 c8c6 g6c6 g6e6 c8g8 g6d3|R15-6 2 d4d5|R15-7 2 g2f3|R16-17 2 f8f7|R17-8 4 d5e5 d5e6 d5c6 d5d6|R17-21 12 f2f1|R18-12 0 f5f2|R20-2 0 c1g5|R20-13 0 a8b8|R23-6 2 b1b2 b3b4 a2a3 f1f3 f1f2 c2c4 f1h1 f1e1 f1c1 f1d1|R23-8 0 h1c1|R24-4 2 h7h6 d8c7 e6e5|R24-6 2 g4f5|R24-7 2 f8c5|R24-11 2 a1a4 h2h3 e2c1 b2b4|R24-12 2 b2b4|R24-14 6 a3d6|R25-3 2 a2e2 a2a4 a2b2|R25-3 4 b1a1 a2a1 a2c2 a2b2 e3f1 e3g2 e3d1 e3c2|R25-4 0 b4b5 a2a4 h3h4 b2b3 b1d1|R25-4 2 b1c1|R25-7 0 e1f3 d1d3 a1a2 g2g1|R25-7 2 f1e1 h2h4 d1d2 d1c1 a1c1 f2f3 d1c2 h2h3 a1a2 a4a5 f1g1 d1b1 g2h1 g2g1|R25-9 2 c8b7 g7g5|R25-13 2 g2e3|R25-14 0 g1f1 e2e1 g2g3 g1h2 e2e3 c2c3|R25-15 0 f3d2 g2g3 f1e2 e1c1 e1b1 f3g1|R25-15 4 f1e1 f3h2 c2c4|R25-15 6 d2b1 d2f3 c2c3|R25-18 4 c2c4|R25-19 0 f8c8 a8c8|R25-21 0 h7h5 e6c8 d8g8|R25-21 2 d8f8|R25-21 4 g7g6 d8d7 e7f8|R25-21 6 g7g6 a8b8 d8d7 d8f8 f7f6 h7h5 d8b8 e7f8 d8h8 d8e8 d8g8 c6b8 e7e6 e7f6 e7e8 e7d7 c6a5|R25-22 4 e4e7|R25-24 4 a1d1|R26-6 0 g3g4|R27-3 6 h4h5|R27-13 2 c3a4|R28-7 0 g2d5|R28-10 8 d5c3|R28-12 0 e2c3|R28-13 0 b2b3|R28-14 2 d3d5 d3d4|R28-19 8 e3f5 e3f1|R28-21 6 g7h6|R28-24 0 d1g4|R28-28 12 g7c7 g7e7|R28-30 0 g3h4 a4a5|R28-33 2 e4d5|S12 4 c6b7 c6a8|S13 0 f4f5|S16 0 c6a5|S29 6 a7a6|S29 8 h7g8|S32 0 d1a4|S33 0 f3e1 g1h1 g1f2 c1e1 c1a3 c1b2 c1e3 b5f1 b5e2 b5d3|S33 4 c3c5 b5f1 b5e2|S33 6 c1a1 c1d2 c1e1 c1f1 c1b1 g2g3 f3e1 c1d1 g1f2 a4b5 g1f1|S50 4 g4g3 g4h5|S51 2 h5g6|S63 0 c4c5 d3d6|S68 0 b8c6 f8e8|S70 0 a8b8|S70 2 a8a7 a8b7 a8b8|S74 2 h5g5|S88 0 g1h1 f3e1 f3g5 b3c3|S90 4 g4g5 b4b3 b4a4 b4a3|S98 0 c7c8q|S112 0 g4f3|S118 0 f3h1|S126 2 a3h3 g4e6|S129 0 c1g1 c1c2 e2e1 c1e1 c1d1 c1a1|S129 2 e2h2 f7f8n e2a2 e2e1 e2d2 e2c2 c1d1 c1a1 c1e1|S130 4 c6d7|S134 0 g7h6 a6a5 c8c5 g8h8 g8f8 b7b6 g7h8 c8c6 c8f8 c8e8 f7f5 c8a8 c8b8 g6g5'.split('|')){const [id,i,...u]=x.split(' ');ALSO[id+' '+i]=u}
+const KNOWN=['ratsma','seirawan','storm'];
 function startPuzzle(p){const my=++token;Engine.clear();const all=p.u.split(' '),k=p.k?1:0;let n=all.length;if((n-1)%2!==k)n--; // end on my own move
  const g=new Chess(p.f),fens=[g.fen()],mv=[];for(const u of all.slice(0,Math.max(n,k+1))){mv.push(uciMove(g,u));fens.push(g.fen())}
- P={p,k,u:all.slice(0,mv.length),mv,fens,ply:0,miss:0,help:0,wrong:[],done:false,view:0,base:{},old:card(p)};
+ P={p,k,u:all.slice(0,mv.length),mv,fens,ply:0,miss:0,help:0,wrong:[],done:false,view:0,best:{},old:card(p)};
  const me=firstSide(p);P.me=me;$('pTurn').querySelector('i').className=me==='b'?'b':'';$('pTurn').querySelector('span').textContent=sideName(me)+' to play';
- const c=counts();$('pLeft').textContent=(c.due+c.nw||1)+' left';
+ const c=counts(),tot=c.due+c.nw,now=Date.now();P.extra=free&&!(P.old?P.old.due<=now:scope||newLeft()>0);$('pLeft').textContent=P.extra?'Extra puzzle':(tot||1)+' left';
+ if(P.extra&&wasExtra===false)toast("Today's list is done. These are extra.");wasExtra=P.extra;played.add(p);
  $('pMsg').innerHTML='';$('pAfter').hidden=true;$('fSolve').hidden=false;$('fDone').hidden=true;$('bHint').disabled=$('bShow').disabled=false;$('pInfo').scrollTop=0;$('wOut').innerHTML='';
- board.onMove=m=>onMove(m,my);board.set(p.f,{orient:me,interactive:!k});
+ $('board').classList.remove('flash-ok','flash-no','flash-win');board.onMove=m=>onMove(m,my);board.set(p.f,{orient:me,interactive:!k});
  if(k)setTimeout(()=>{if(my===token)reply()},600);else warm()}
 const setAt=(i,o={})=>board.set(P.fens[i],{last:i?[P.mv[i-1].from,P.mv[i-1].to]:null,...o});
 function reply(){P.ply++;setAt(P.ply,{interactive:true,anim:P.mv[P.ply-1]});moveSfx();warm()}
 const msg=(cls,t,b)=>{$('pMsg').innerHTML='<div class="msg '+cls+'"><b>'+esc(t)+'</b>'+(b?'<span>'+esc(b)+'</span>':'')+'</div>'};
 // engine score after a move, seen from the side that moved. Mate = 100000 - moves
 async function after(fen,depth,ms){const g=new Chess(fen);if(g.isCheckmate())return{v:1e5,pv:[]};if(g.isStalemate()||g.isInsufficientMaterial())return{v:0,pv:[]};const r=await Engine.eval(fen,depth,ms);if(!r)return null;return{v:r.mate!==undefined?(r.mate>0?-1e5+r.mate:1e5+r.mate):-r.cp,pv:r.pv}}
-function warm(){P.base[P.ply]=after(P.fens[P.ply+1],12,900)}
+// files of your own: look for all good moves while you think
+let wasExtra=null;
+function warm(){if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
 const isM=v=>Math.abs(v)>9e4;
-async function alsoWorks(u,fen){const alt=P.p.a&&P.p.a[P.ply];if(alt&&alt.split(' ').includes(u))return true;if(!Engine.ready)return false;
- const both=Promise.all([P.base[P.ply],after(fen,12,900)]),r=await Promise.race([both,new Promise(x=>setTimeout(x,2200))]);if(!r||!r[0]||!r[1])return false;
- const [b,m]=[r[0].v,r[1].v];return isM(b)&&b>0?isM(m)&&m>0:m>=b-40}
+async function alsoWorks(u,fen){const alt=P.p.a&&P.p.a[P.ply];if(alt&&alt.split(' ').includes(u)||(ALSO[P.p.id+' '+P.ply]||[]).includes(u))return true;const j=P.best[P.ply],want=P.u[P.ply];if(!j||!Engine.ready)return false;
+ for(let t=0;t<300&&!j.done&&j.at<8;t+=30)await new Promise(x=>setTimeout(x,30));
+ const val=x=>x.mate!==undefined?(x.mate>0?1e5-x.mate:-1e5-x.mate):x.cp,find=u=>j.top.find(x=>x.pv[0]===u),as=(b,m)=>isM(b)&&b>0?isM(m)&&m>0:m>=b-40,L=j.top;if(!L.length)return false;
+ const b=val(find(want)||L[L.length-1]),m=find(u);if(m)return as(b,val(m));if(!as(b,val(L[L.length-1]))||L.length<j.n)return false;
+ // more good moves than the engine listed: ask about this one
+ Engine.clear();const r=await after(fen,10,400);return!!r&&as(b,r.v)}
 async function onMove(m,my){if(my!==token||P.done)return;moveSfx();const u=m.from+m.to+(m.promotion||''),i=P.ply;
  if(u===P.u[i]||m.san.includes('#')){if(u!==P.u[i]){P.u=P.u.slice(0,i).concat(u);P.mv=P.mv.slice(0,i).concat(m);P.fens=P.fens.slice(0,i+1).concat(board.fen)}
   P.ply++;if(P.ply>=P.u.length)return finish();$('pMsg').innerHTML='';board.lock();setTimeout(()=>{if(my===token)reply()},420);return}
@@ -261,14 +279,15 @@ async function onMove(m,my){if(my!==token||P.done)return;moveSfx();const u=m.fro
  const ok=await alsoWorks(u,board.fen);clearTimeout(slow);if(my!==token)return;
  if(ok)msg('alt',m.san+' also works','The file wants a different move. Look for it, no penalty.');
  else{P.miss++;if(!P.wrong.some(w=>w.i===i&&w.u===u))P.wrong.push({i,u,san:m.san});board.flash('no');sfx('no');board.tint('bd');msg('no','Not '+m.san,'Try again.')}
- setTimeout(()=>{if(my!==token)return;setAt(i,{interactive:true});$('bHint').disabled=P.hint===i+'b';$('bShow').disabled=false},ok?900:650)}
+ // the piece goes back by itself, or at once when you touch the board
+ let back=false;const undo=()=>{if(back||my!==token||P.done)return;back=true;setAt(i,{interactive:true,anim:{from:m.to,to:m.from}});$('bHint').disabled=P.hint===i+'b';$('bShow').disabled=false};board.onBusy=undo;setTimeout(undo,ok?900:450)}
 $('bHint').onclick=()=>{if(!P||P.done||!board.interactive)return;P.help++;const i=P.ply;if(P.hint!==i+'a'&&!P.h1){P.h1=true;P.hint=i+'a';const s=SETS[P.p.sid],ch=s.ch[P.p.c];const nt=i===P.k&&P.p.m&&P.p.m[0]||'';msg('',ch&&ch!=='All puzzles'?ch:P.p.t||'Look for checks and captures',nt||(ch!=='All puzzles'&&P.p.t!==ch?P.p.t:''))}
  else{P.hint=i+'b';board.hint(P.u[i].slice(0,2));$('bHint').disabled=true}};
 $('bShow').onclick=()=>{if(!P||P.done||!board.interactive)return;P.help++;board.play(P.u[P.ply])};
 function finish(){const p=P.p,clean=!P.miss&&!P.help,mate=board.mate();if(mate&&M.set.fall)sfx('mate');P.done=true;P.now=Date.now();board.lock();board.onMove=null;Engine.clear();
  if(clean){board.flash('win');sfx('win');msg('win',mate?'Checkmate':'Solved','First try, no help.')}else{board.flash('ok');sfx('ok');msg('',mate?'Checkmate':'Line finished',[P.miss?pl(P.miss,'wrong move'):'',P.help?(P.miss?'used help':'Used help'):''].filter(Boolean).join(', ')+'. It comes back soon.')}
  // saved right away, so closing the app loses nothing; a different grade replaces it
- P.all=schedAll(P.old,P.now);setGrade(clean?3:1);const t=dstr();if(!P.old&&!scope){if(M.nd.d!==t)M.nd={d:t,n:0};M.nd.n++}const d=M.days[t]=M.days[t]||{n:0,ok:0};d.n++;if(clean)d.ok++;touch('meta');
+ P.all=schedAll(P.old,P.now);P.keep=P.extra&&!!P.old&&clean;$('pGrades').hidden=P.keep;if(P.keep)msg('win',mate?'Checkmate':'Solved','First try, no help. Next review still '+whenTxt(P.old.due)+'.');else setGrade(clean?3:1);const t=dstr();if(!P.old&&!scope){if(M.nd.d!==t)M.nd={d:t,n:0};M.nd.n++}const d=M.days[t]=M.days[t]||{n:0,ok:0};d.n++;if(clean)d.ok++;touch('meta');
  $('fSolve').hidden=true;$('fDone').hidden=false;$('pAfter').hidden=false;$('pInfo').scrollTop=0;
  const s=SETS[p.sid];$('pMeta').textContent=[s.name,s.ch[p.c]!=='All puzzles'?s.ch[p.c]:'',p.t!==s.ch[p.c]?p.t:''].filter(Boolean).join(' · ');
  $('wChips').innerHTML=P.wrong.map((w,k)=>'<button data-k="'+k+'">'+esc(label(w.i,w.san))+'?</button>').join('');$('pWhy').hidden=false;P.view=P.u.length;renderAfter()}
@@ -301,7 +320,7 @@ async function why(i,m){const t=++wTok,my=token,u=m.from+m.to+(m.promotion||''),
  $('wOut').innerHTML='<div class="msg'+(good?' alt':' no')+'"><b>'+esc(label(i,m.san))+(good?' also works':'')+'</b>'+esc((good?'':s.join(' ')+' ')+'After it: '+words(r.v,sideName(me),sideName(op))+'.')+'</div>'+(sans.length?'<p class="pv">'+esc([m.san,...sans].map((x,k)=>(i+k+(P.p.f.split(' ')[1]==='b'?1:0))%2===0||k===0?label(i+k,x):x).join(' '))+'</p>':'')+(b?'<p>Right move '+esc(label(i,P.mv[i].san))+': '+esc(words(b.v,sideName(me),sideName(op)))+'.</p>':'')+'<div class="two"><button id="wBack">Try another</button><button id="wPlay">Replay</button></div>';
  const run=k=>{const z=++wTok;const step=()=>{if(z!==wTok||my!==token)return;const x=st[k];board.set(x.fen,{last:[x.mv.from,x.mv.to],anim:x.mv});moveSfx();if(board.mate()&&M.set.fall)sfx('mate');if(++k<st.length)setTimeout(step,800)};setTimeout(step,k?500:50)};
  $('wOut').scrollIntoView({block:'start'});if(st.length>1)run(1);$('wPlay').onclick=()=>run(0);$('wBack').onclick=()=>{$('wOut').innerHTML='';viewAt(i)}}
-document.addEventListener('keydown',e=>{if(view!=='play'||!P||!P.done||document.querySelector('dialog[open]'))return;if(e.key==='Enter'&&e.target.tagName!=='BUTTON')$('bNext').click();else if(/^[1-4]$/.test(e.key))setGrade(+e.key);else if(e.key==='ArrowLeft')$('bPrev').click();else if(e.key==='ArrowRight')$('bFwd').click()});
+document.addEventListener('keydown',e=>{if(view!=='play'||!P||!P.done||document.querySelector('dialog[open]'))return;if(e.key==='Enter'&&e.target.tagName!=='BUTTON')$('bNext').click();else if(/^[1-4]$/.test(e.key)&&!P.keep)setGrade(+e.key);else if(e.key==='ArrowLeft')$('bPrev').click();else if(e.key==='ArrowRight')$('bFwd').click()});
 
 // ---------- add a PGN ----------
 let draft=null;
@@ -447,8 +466,10 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='25 December 2026, 21:52';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='25 December 2026, 22:47';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
+// if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
+if(navigator.standalone)setTimeout(()=>{const e=document.documentElement;if(e.scrollHeight>innerHeight+1){e.classList.add('short');scrollTo(0,0)}},3000);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }

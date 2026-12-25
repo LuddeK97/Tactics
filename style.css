@@ -6,7 +6,7 @@
 [hidden]{display:none!important}
 html,body{height:100%;height:100dvh}html{background:#050505}
 /* Home screen app: iOS starts it one status bar too short, and only a page of the full 100vh makes it grow to the bottom edge */
-@media(display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}html.app,html.app body{height:100vh}
+@media(display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}html.app,html.app body{height:100vh}html.short,html.short body{height:100dvh!important}
 body{margin:0;background:radial-gradient(120% 46% at 78% 4%,#34373b 0,#191b1d 42%,rgba(5,5,5,0) 100%) #050505;color:var(--ink);font:16px/1.45 Geist,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 .g{position:relative;background:linear-gradient(150deg,rgba(255,255,255,.115),rgba(255,255,255,.035) 48%,rgba(255,255,255,.06));border:0;border-radius:4px}
 .g::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(255,255,255,.4),rgba(255,255,255,.08) 38%,rgba(255,255,255,.05) 65%,rgba(255,255,255,.2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
@@ -32,9 +32,11 @@ button:active:not(:disabled){background:rgba(255,255,255,.17)}button:disabled{op
 footer{flex:none;width:100%;max-width:620px;margin:0 auto;padding:10px 20px max(12px,var(--sb));display:grid;gap:8px}
 footer button,#bStart,.stick .primary{min-height:56px;font-size:17px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-/* home */
-.home{min-height:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;padding-bottom:18px}
-.hero{position:relative;flex:1 0 clamp(250px,42vh,420px)}.hero canvas{position:absolute;left:0;top:0;touch-action:pan-y}
+/* home: fits the screen, only .sc (very low screens) scrolls */
+#vHome .scroll{overflow:hidden}#vHome .scroll.sc{overflow-y:auto}.sc .home{height:auto;min-height:100%}
+.home{height:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;padding-bottom:18px}
+.hero{position:relative;flex:1 0 clamp(215px,30vh,290px)}.hero:has(#hEmpty0:not([hidden])){flex-basis:150px}.hero canvas{position:absolute;left:0;top:0;touch-action:none}.sc canvas{touch-action:pan-y}
+.row.more{grid-template-columns:minmax(0,1fr) 20px;align-items:center;min-height:46px;padding:0;color:var(--muted);font-weight:400;font-size:15px}.more svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tx{position:relative;z-index:2;padding:6px 20px 0;pointer-events:none}.tx h2{font-size:43px;line-height:1.02;letter-spacing:-.024em;margin-bottom:9px}.tx p{margin:0;color:#c4c6c8;font-size:15px;line-height:1.42}
 .home>:not(.hero){flex:none;margin-left:20px;margin-right:20px}
 .games{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.games button{display:flex;align-items:center;gap:12px;min-height:66px;padding:8px 14px;text-align:left;font-size:16px;line-height:1.25}.games small{display:block;color:var(--muted);font-weight:400;font-size:14px;font-variant-numeric:tabular-nums}.games svg{flex:none;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -131,13 +133,14 @@ footer button,#bStart,.stick .primary{min-height:56px;font-size:17px}
 .pc{position:absolute;inset:3%;background-size:100% 100%;pointer-events:none}
 .ghostpc{position:fixed;inset:auto;left:0;top:0;z-index:50}.sq.drag .pc{opacity:0}
 .promo{position:absolute;inset:0;background:#000a;display:grid;place-items:center;z-index:5}.promo div{display:flex;gap:6px;background:var(--card);padding:8px;border-radius:8px}.promo button{width:66px;height:66px;padding:0;position:relative;background:#cdb58c}
-@keyframes ok{0%,100%{box-shadow:0 0 0 0 #22c55e00}20%,40%{box-shadow:0 0 0 4px #22c55e,0 0 30px 8px #22c55e59}}
-@keyframes no{0%,100%{box-shadow:0 0 0 0 #f43f5e00}10%,30%{box-shadow:0 0 0 4px #f43f5e,0 0 26px 6px #f43f5e59}}
-@keyframes win{0%,100%{box-shadow:0 0 0 0 #22c55e00}10%,45%{box-shadow:0 0 0 4px #22c55e,0 0 44px 14px #22c55e73}}
+@keyframes ok{0%,100%{opacity:0}20%,40%{opacity:1}}
+@keyframes no{0%,100%{opacity:0}4%,30%{opacity:1}}
+.flash-ok::after,.flash-no::after,.flash-win::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;will-change:opacity}
+.flash-ok::after{box-shadow:0 0 0 4px #22c55e,0 0 30px 8px #22c55e59;animation:ok 1.6s both}.flash-no::after{box-shadow:0 0 0 4px #f43f5e,0 0 26px 6px #f43f5e59;animation:no 1.1s both}.flash-win::after{box-shadow:0 0 0 4px #22c55e,0 0 44px 14px #22c55e73;animation:winin 2.2s both}
 @keyframes winin{0%,100%{opacity:0}10%,45%{opacity:1}}
 .flash-win .board::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 0 3px #22c55e,inset 0 0 44px 6px #22c55e8c;animation:winin 2.2s both}
-.flash-ok,.flash-no,.flash-win{z-index:3}.flash-ok .board{animation:ok 1.6s both}.flash-no .board{animation:no 1.1s both}.flash-win .board{animation:win 2.2s both}
-@media(prefers-reduced-motion:reduce){.flash-ok .board,.flash-no .board,.flash-win .board,.flash-win .board::after{animation-timing-function:step-end}}
+.flash-ok,.flash-no,.flash-win{z-index:3}
+@media(prefers-reduced-motion:reduce){.flash-ok::after,.flash-no::after,.flash-win::after,.flash-win .board::after{animation-timing-function:step-end}}
 /* checkmate; .nofall and .noslide are the switches in Settings */
 .sq.mated{background-color:#e37668;z-index:4}.sq.d.mated{background-color:#cf6155}
 .sq.mated .pc{transform:translateY(10%) rotate(90deg)}
