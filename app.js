@@ -170,7 +170,7 @@ function renderProg(){const ls=live();let ok=0,n=0,l=0,lr=0,all=0,w0=0,w1=0;cons
 $('gHeat').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=+b.dataset.o,v=M.days[dstr(o)]||{n:0,ok:0};$('gHeat').querySelectorAll('.at').forEach(x=>x.classList.remove('at'));b.classList.add('at');$('gDay').innerHTML='<b>'+(o?dayTxt(o):'Today')+'</b><span>'+(v.n?pl(v.n,'puzzle')+', '+Math.round(100*v.ok/v.n)+' % right':'No puzzles')+'</span>'};
 $('bThAll').onclick=()=>{allTh=!allTh;renderProg()};
 $('gThemes').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mixed=true;go({mo:b.dataset.m},'prog')}};
-let setFrom='home';for(const id of['hSets','fSets'])$(id).onclick=e=>{const b=e.target.closest('[data-s]');if(b){if(!b.dataset.s)return show('files');openSet=b.dataset.s;setFrom=view;mapAt=null;show('map')}};
+let setFrom='home';for(const id of['hSets','fSets'])$(id).onclick=e=>{const b=e.target.closest('[data-s]');if(b){if(!b.dataset.s)return show('files');openSet=b.dataset.s;setFrom=view;mapAt=mapMe=null;show('map')}};
 function renderSet(){const s=SETS[openSet];if(!s||!PZ[openSet])return show('home');const a=PZ[openSet];$('sName').textContent=s.name;$('sSum').textContent=pl(a.length,'puzzle')+', '+learned(a)+' learned, '+a.filter(p=>!card(p)).length+' not started';$('sOn').checked=s.on!==false;
  $('sCh').innerHTML=s.ch.map((c,i)=>{const x=a.filter(p=>p.c===i);if(!x.length)return'';const l=learned(x);return '<button class="row" data-c="'+i+'"><span>'+esc(c)+'</span><span>'+l+' of '+x.length+'</span><span class="bar"><i style="width:'+100*l/x.length+'%"></i></span></button>'}).join('')}
 $('bSetBack').onclick=()=>show('map');
@@ -180,36 +180,42 @@ $('sCh').onclick=e=>{const b=e.target.closest('[data-c]');if(b){mapAt={c:+b.data
 $('bSetTrain').onclick=()=>go({sid:openSet},'set');
 
 // ---------- the map of a book ----------
-const PER=5;let mapAt=null,mapM=null; // mapAt: the chosen stop {k, i}, or {c} for a chapter
+const PER=5;let mapAt=null,mapMe=null,mapM=null; // mapAt: the chosen stop {k, i}, or {c} for a chapter. mapMe: where the figure stands
 const testKey=(sid,c)=>'t|'+sid+'|'+c,need=n=>Math.ceil(n*.8);
 function mapModel(){const s=SETS[openSet],a=PZ[openSet];const lands=s.ch.map((name,c)=>({name:name==='All puzzles'?s.name:name,c,pz:a.filter(p=>p.c===c)})).filter(l=>l.pz.length);
- for(const l of lands){l.stops=[];for(let i=0;i<l.pz.length;i+=PER){const x=l.pz.slice(i,i+PER);l.stops.push({pz:x,n:x.length,on:x.filter(p=>solved(p)&&!isDue(p)).length,due:x.every(p=>card(p))&&x.some(isDue)})}
+ for(const l of lands){l.stops=[];for(let i=0;i<l.pz.length;i+=PER){const x=l.pz.slice(i,i+PER);l.stops.push({pz:x,n:x.length,fin:x.every(solved),on:x.filter(p=>solved(p)&&!isDue(p)).length,due:x.every(p=>card(p))&&x.some(isDue)})}
   l.tn=Math.min(10,l.pz.length);l.best=M.best[testKey(openSet,l.c)]||0;l.won=l.best>=need(l.tn);l.ok=l.pz.filter(solved).length;l.lit=l.best>0||l.pz.some(p=>card(p))}
  return{id:openSet,lands}}
-// the first stop that is not finished; the king comes when every stop of the chapter is
-const mapNext=m=>{for(let k=0;k<m.lands.length;k++){const l=m.lands[k],i=l.stops.findIndex(x=>x.on<x.n);if(i>=0)return{k,i};if(!l.won)return{k,i:l.stops.length}}return{k:m.lands.length-1,i:m.lands[m.lands.length-1].stops.length}};
+// the newest stop, where the figure stands: after the last one that was finished here, or the first that was never solved. Reviews do not call it back
+const mapStops=m=>m.lands.flatMap((l,k)=>[...l.stops,0].map((s,i)=>({k,i}))),sameStop=(a,b)=>a.k===b.k&&a.i===b.i,passed=(m,{k,i})=>{const l=m.lands[k];return l.stops[i]?l.stops[i].fin:l.won};
+function mapFront(m){const T=mapStops(m),end=T.length-1,f=T.findIndex(q=>!passed(m,q));let p=Math.min(end,Math.max(f<0?end:f,M.best[testKey(m.id,'at')]||0));while(p<end&&passed(m,T[p]))p++;return T[p]}
 function mapSel(){const m=mapM,l=m.lands[mapAt.k],st=l.stops[mapAt.i];if(!st){$('mStop').textContent='Chapter test';$('mInfo').textContent=l.won?'The king has fallen. Best '+l.best+' of '+l.tn+'.':(l.best?'Best '+l.best+' of '+l.tn+'. ':'')+need(l.tn)+(l.best?'':' of '+l.tn+' right')+' beats the king.';$('bMapGo').firstChild.textContent=l.best?'Take the test again':'Start the test'}
  else{const due=st.pz.filter(isDue).length,fin=st.on===st.n,nx=fin?Math.min(...st.pz.map(p=>card(p).due)):0;$('mStop').innerHTML='Stop '+(mapAt.i+1)+' of '+l.stops.length;$('mInfo').textContent=st.due?due+' to review':fin?'All solved. Next review '+whenTxt(nx)+'.':st.on?st.on+' of '+st.n+' solved':pl(st.n,'puzzle');$('bMapGo').firstChild.textContent=st.due?'Review':fin?'Train again':'Train'}
  $('bMapP').disabled=!mapAt.k&&!mapAt.i;$('bMapN').disabled=mapAt.k===m.lands.length-1&&!st}
 const mapLand=k=>{const l=mapM.lands[k];$('mLand').innerHTML=esc(l.name)+'<small>'+(mapM.lands.length>1?'Chapter '+(k+1)+' of '+mapM.lands.length+', ':'')+l.ok+' of '+l.pz.length+' solved</small>';$('vMap').style.setProperty('--deep',BookMap.LANDS[k%BookMap.LANDS.length].deep);$('bMapMe').hidden=BookMap.seen()};
 function renderMap(){if(!SETS[openSet]||!PZ[openSet])return show('home');const m=mapM=mapModel();
  if(mapAt&&mapAt.c!==undefined){const k=Math.max(0,m.lands.findIndex(l=>l.c===mapAt.c)),i=m.lands[k].stops.findIndex(x=>x.on<x.n);mapAt={k,i:i<0?m.lands[k].stops.length:i}}
- if(!mapAt||!m.lands[mapAt.k])mapAt=mapNext(m);m.lands[mapAt.k].lit=true;BookMap.set(m,Hero.get());BookMap.place(mapAt.k,mapAt.i);mapSel()}
-function mapGo(k,i){const l=mapM.lands[k];if(!l)return;mapAt={k,i};l.lit=true;$('bMapMe').hidden=true;mapSel();BookMap.go(k,i)}
-BookMap.init({pick:mapGo,land:mapLand});
+ const f=mapFront(m),my=token;if(!mapMe||!m.lands[mapMe.k])mapMe=f;if(!mapAt||!m.lands[mapAt.k])mapAt=f;m.lands[mapAt.k].lit=m.lands[mapMe.k].lit=true;BookMap.set(m,Hero.get());BookMap.place(mapMe,mapAt);mapSel();
+ // after a new stop is finished the figure jumps on
+ setTimeout(()=>{if(my!==token||view!=='map'||mapM!==m)return;const n=mapFront(m);if(sameStop(n,mapMe))return;mapMe=n;m.lands[n.k].lit=true;BookMap.go(n.k,n.i,sameStop(n,mapAt))},600)}
+// look at a stop: only the picture moves
+function mapGo(k,i){const l=mapM.lands[k];if(!l)return;mapAt={k,i};l.lit=true;mapSel();BookMap.look(k,i);$('bMapMe').hidden=BookMap.seen()}
+// a tap on a stone starts it at once
+BookMap.init({pick:(k,i)=>{mapAt={k,i};mapPlay()},land:mapLand});
 $('mapS').addEventListener('scroll',()=>{if(mapM)$('bMapMe').hidden=BookMap.seen()},{passive:true});
-$('bMapX').onclick=()=>show(setFrom);$('bMapL').onclick=()=>show('set');$('bMapMe').onclick=()=>{BookMap.place(mapAt.k,mapAt.i);$('bMapMe').hidden=true};
+$('bMapX').onclick=()=>show(setFrom);$('bMapL').onclick=()=>show('set');$('bMapMe').onclick=()=>mapGo(mapMe.k,mapMe.i);
 $('bMapP').onclick=()=>{let {k,i}=mapAt;if(--i<0){k--;i=mapM.lands[k].stops.length}mapGo(k,i)};
 $('bMapN').onclick=()=>{let {k,i}=mapAt;if(++i>mapM.lands[k].stops.length){k++;i=0}mapGo(k,i)};
-$('bMapGo').onclick=()=>{const l=mapM.lands[mapAt.k],st=l.stops[mapAt.i];let list,sc;
+function mapPlay(){const l=mapM.lands[mapAt.k],st=l.stops[mapAt.i];let list,sc;
  if(st){const fin=st.on===st.n&&!st.due;list=st.pz;sc={kind:'stop',again:fin}}
  else{const x=l.pz.slice();for(let j=x.length-1;j>0;j--){const r=Math.random()*(j+1)|0;[x[j],x[r]]=[x[r],x[j]]}list=x.slice(0,l.tn);sc={kind:'test'}}
- go({...sc,sid:openSet,c:l.c,list,ids:new Set(list.map(p=>p.id)),at:0,got:0},'map')};
-// back on the map after a finished stop or test: the slab turns, then the character walks on
-function mapBack(sc){const l=mapM.lands[mapAt.k];
- if(sc.kind==='test'){const win=sc.got>=need(sc.list.length);toast(sc.got+' of '+sc.list.length+(win?' right. The king falls!':' right. The king needs '+need(sc.list.length)+'.'));if(win){BookMap.cheer();sfx('mate')}if(!win)return}
- else BookMap.cheer();
- const n=mapNext(mapM),my=token;if(n.k!==mapAt.k||n.i!==mapAt.i)setTimeout(()=>{if(my===token&&view==='map')mapGo(n.k,n.i)},900)}
+ go({...sc,sid:openSet,c:l.c,list,ids:new Set(list.map(p=>p.id)),at:0,got:0},'map')}
+$('bMapGo').onclick=mapPlay;
+// back on the map after a finished stop or test: the slab turns, and the next stop is ready if this was a new one
+function mapBack(sc){
+ if(sc.kind==='test'){const win=sc.got>=need(sc.list.length);toast(sc.got+' of '+sc.list.length+(win?' right. The king falls!':' right. The king needs '+need(sc.list.length)+'.'));if(!win)return;sfx('mate')}
+ BookMap.cheer();const k=testKey(sc.sid,'at'),p=mapStops(mapM).findIndex(q=>sameStop(q,mapAt))+1;if(p>(M.best[k]||0)){M.best[k]=p;touch('meta')}
+ const n=mapFront(mapM);if(!sameStop(n,mapMe)){mapAt=n;mapSel()}}
 
 // ---------- themes, grouped as on Lichess. Letter, name, group, words in a chapter or theme name that mean it, short text, icon ----------
 const MOT=[
@@ -524,7 +530,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='26 December 2026, 10:02';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='26 December 2026, 10:42';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip

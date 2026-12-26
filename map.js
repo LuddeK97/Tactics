@@ -59,7 +59,7 @@ function stone(q,x,y,num=1){const S=M.lands[q.k],L=LANDS[q.k%LANDS.length];if(q.
  if(num<=0)return;c.globalAlpha=num;if(due){oval(x-2,y+5,10,5,SHADE);pic('pawnD',x,y+7)}else if(done)tick(x,y);else label(q.i+1,x,y+1,24);c.globalAlpha=1}
 let live=new Set();
 // which stones move by themselves: the one below the figure and the ones it will jump to. They are drawn in every frame, not on the sheet
-function still(){const cam=camNow(),was=CAM;live=new Set([road.sel,tileAt(me)]);let top=cam-PAD;if(walk){const w=walk;for(const q of[w.from,w.to,...w.route])live.add(q);const g=w.goal-cam;top=Math.abs(g)<2*PAD-20?cam+g/2-PAD:g>0?cam-12:cam-2*PAD+12}live.delete(undefined);live.delete(null);CAM=TOPB=Math.round(top*D)/D;c=bx;c.setTransform(D*K,0,0,D*K,0,0);c.imageSmoothingQuality='high';const vw=W/K,vh=(H+2*PAD)/K,E=road.edges,st=CAM/K,n=M.lands.length;
+function still(){const cam=camNow(),was=CAM;live=new Set([road.sel,tileAt(me)]);let top=cam-PAD;if(walk)for(const q of[walk.from,walk.to,...walk.route])live.add(q);if(walk&&!walk.free||pan){const g=(pan?pan.to:walk.goal)-cam;top=Math.abs(g)<2*PAD-20?cam+g/2-PAD:g>0?cam-12:cam-2*PAD+12}live.delete(undefined);live.delete(null);CAM=TOPB=Math.round(top*D)/D;c=bx;c.setTransform(D*K,0,0,D*K,0,0);c.imageSmoothingQuality='high';const vw=W/K,vh=(H+2*PAD)/K,E=road.edges,st=CAM/K,n=M.lands.length;
  const hi=road.max+Math.ceil((TOP-st+80)/DY)+1,lo=road.max+Math.floor((TOP-st-vh-60)/DY),m=Math.ceil(vw/2/DX)+2;
  for(let s=hi;s>=lo;s--)for(let d=2-m;d<=2+m;d++){if((s+d)&1)continue;const a=(s+d)/2,b=(s-d)/2,[x,y0]=pos(a,b),y=y0+GZ,k=Math.min(landAt(a),n-1),L=LANDS[k%LANDS.length],f=L.g[((a%2)+2)%2===((b%2)+2)%2?0:1];poly(dia(x,y,DX+.7,DY+.7),f);
   // a few pen marks in the grass
@@ -79,7 +79,9 @@ function wind(d){if(calm||land<0||!M.lands[land].lit){air=[];return}const kind=L
 const litAt=(x,y)=>{const wx=x-W/K/2,wy=y-GZ-TOP-road.max*DY+CAM/K,a=(wx/DX-wy/DY+2)/2;return lit(Math.min(landAt(a),M.lands.length-1))};
 function floats(){for(const o of air){const f=AIR[o.k][o.c],e=Math.min(1,o.l,(o.y-84)/30,(H/K-190-o.y)/30);if(e<=0||!litAt(o.x,o.y))continue;c.save();c.translate(o.x,o.y);c.globalAlpha=e*.9;if(o.k==='leaf'||o.k==='petal'){c.rotate(o.p);c.scale(1,.35+.65*Math.abs(Math.cos(o.p*1.2)));c.beginPath();c.moveTo(-5*o.s,0);c.quadraticCurveTo(0,-4.500*o.s,5*o.s,0);c.quadraticCurveTo(0,4.500*o.s,-5*o.s,0);c.fillStyle=f;c.fill()}else if(o.k==='flake'){c.beginPath();c.arc(0,0,2.1*o.s,0,7);c.fillStyle=f;c.fill()}else if(o.k==='fire'){const k=.35+.65*Math.abs(Math.sin(o.p*.8));glow(0,0,9*o.s,'255,226,130,'+(.6*k).toFixed(2),1);c.globalAlpha=e*k;c.beginPath();c.arc(0,0,1.7*o.s,0,7);c.fillStyle=f;c.fill()}else if(o.k==='bubble'){c.beginPath();c.arc(0,0,3.6*o.s,0,7);c.fillStyle='rgba(200,250,255,.16)';c.fill();c.strokeStyle=f;c.lineWidth=.9;c.stroke();c.beginPath();c.arc(-1.2*o.s,-1.3*o.s,.8*o.s,0,7);c.fillStyle='#fff';c.fill()}else{const w=Math.abs(Math.sin(o.p*5));c.fillStyle=f;for(const m of[-1,1]){c.beginPath();c.ellipse(m*2.6*w*o.s,-.6,2.8*w*o.s+.3,3.4*o.s,m*.5,0,7);c.fill()}c.fillStyle='#2a2018';c.fillRect(-.5,-3*o.s,1,6*o.s)}c.restore()}}
 const hop=k=>Math.sin(Math.min(1,Math.max(0,k))*Math.PI),tileAt=p=>road.tiles.find(q=>q.p===p),spotAt=q=>{const [x,y]=pos(q.a,q.b),[u,v]=spotOf(q);return[x+u,y+v]};
-const camNow=()=>walk&&!walk.free?walk.cam:box.scrollTop;
+const camNow=()=>walk&&!walk.free?walk.cam:pan?pan.cam:box.scrollTop;
+// the chosen stone is not always the one with the figure. pan: the picture on its way to it, chosen: the time since it was picked
+let pan=null,chosen=9;const target=()=>walk?walk.next||walk.route[walk.route.length-1]||walk.to:tileAt(me),own=()=>road.sel===target();
 // the sign over the figure: a black plate with sharp edges, like the rest of the app, the count and one bar for every puzzle of the stop
 function bubble(o,x,y,k=1){if(k<=0)return;const g=D*K,px=v=>Math.round(v*g)/g,F=(w,z)=>c.font=w+' '+z+'px Geist,system-ui,sans-serif';c.save();c.textAlign='left';c.textBaseline='alphabetic';F(650,16);const a=o.n?String(o.on):o.t,b=o.n?' / '+o.n:'',wa=c.measureText(a).width;F(500,16);const wb=b?c.measureText(b).width:0,w=px(Math.max(o.n?62:0,wa+wb+26)),h=px(o.n?35:29);
  const x0=px(x-w/2),y1=px(y),y0=px(y1-h),r=3;if(k!==1){c.translate(x,y1+6);c.scale(k,k);c.translate(-x,-y1-6)}
@@ -101,7 +103,7 @@ function step(d){const w=walk;w.u+=d;
  // the picture follows calmly and never stops between two jumps
  if(w.big&&w.ph==='air')w.cam=w.c0+(w.goal-w.c0)*ease(Math.min(1,w.u/w.d));else{const o=5.200,x=w.cam-w.goal,e=Math.exp(-o*d),k=(w.v+o*x)*d;w.v=(w.v-o*k)*e;w.cam=w.goal+(x+k)*e}
  if(w.ph==='ready'&&w.u>=.15)leave();else if(w.ph==='air'&&w.u>=w.d){me=w.to.p;dips.set(w.to,{t:0,a:w.big?12:8.500});puff(w.to,w.big?14:9,w.big?62:44);w.u=0;if(w.big)w.v=0;if(w.next){const q=w.next;w.next=null;if(q!==w.to){plan(q);still()}else{w.route=[];w.goal=goal(q)}}w.ph=w.route.length?'touch':'land';if(w.ph==='land')rest=0}
- else if(w.ph==='touch'&&w.u>=.1)leave();else if(w.ph==='land'){if(w.next){const q=w.next;w.next=null;if(q!==w.to){plan(q);w.from=w.to;w.to=null;w.ph='ready';w.u=0;still();return}}if(w.u>=.5&&Math.abs(w.cam-w.goal)<.6){const f=w.free;w.free=false;walk=null;if(!f)box.scrollTop=w.goal;land>=0&&onLand(land);w.done&&w.done()}}}
+ else if(w.ph==='touch'&&w.u>=.1)leave();else if(w.ph==='land'){if(w.next){const q=w.next;w.next=null;if(q!==w.to){plan(q);w.from=w.to;w.to=null;w.ph='ready';w.u=0;still();return}}if(w.u>=.5&&Math.abs(w.cam-w.goal)<.6){const f=w.free;w.free=false;walk=null;if(!f)box.scrollTop=w.goal;land>=0&&onLand(land);}}}
 // where the figure is, how it is stretched and which drawing it needs
 function now(){const w=walk,q=tileAt(me);if(!w){const [x,y]=spotAt(q);return{x,y:y+sink(q),z:0,s:rest<.6?.4+.6*Hero.spring(rest):1,r:0,a:Hero.land(rest)}}
  const f=w.from;if(w.ph==='ready'){const [x,y]=spotAt(f);way=spotAt(w.route[0])[0]>x?1:-1;return{x,y:y+sink(f),z:0,s:1-.04*Hero.soft(w.u/.15),r:0,a:Hero.bend(w.u/.15)}}way=w.side;
@@ -109,21 +111,23 @@ function now(){const w=walk,q=tileAt(me);if(!w){const [x,y]=spotAt(q);return{x,y
  const [x,y]=spotAt(w.to);if(w.ph==='touch')return{x,y:y+sink(w.to),z:0,s:1-.06*Math.sin(w.u/.1*Math.PI),r:0,a:{down:1-Hero.soft(w.u/.05),duck:Hero.soft(w.u/.05)}};
  return{x,y:y+sink(w.to),z:0,s:.4+.6*Hero.spring(w.u),r:0,a:Hero.land(w.u)}}
 // how much of a stone's number shows: the figure hides it while it stands there
-const num=q=>{const w=walk;if(!w)return q===road.sel?0:1;const k=w.ph==='air'?w.u/w.d:0;return q===w.from?w.ph==='air'?Math.min(1,k*2.500):w.ph==='ready'?0:1:q===w.to?w.ph==='air'?Math.min(1,Math.max(0,(1-k)*3-.3)):0:1};
-function paint(all){if(!W||!M)return;c=ctx;const cam=camNow();if(cam<TOPB-.5||cam>TOPB+2*PAD+.5){still();c=ctx;all=true}CAM=Math.round(cam*D)/D;const P=now(),{x:X,y:Y,z:up}=P,q=road.sel,busy=walk||dips.size||dust.length||gone;c.setTransform(1,0,0,1,0,0);c.save();
- if(!all&&!busy){c.beginPath();c.rect((X-80)*D*K,(Y-172)*D*K,160*D*K,225*D*K);for(const o of air)c.rect((o.x-16)*D*K,(o.y-16)*D*K,32*D*K,32*D*K);c.clip()}c.drawImage(buf,0,-Math.round((CAM-TOPB)*D));c.setTransform(D*K,0,0,D*K,0,0);c.imageSmoothingQuality='high';
+const num=q=>{const w=walk;if(!w)return q.p===me?0:1;const k=w.ph==='air'?w.u/w.d:0;return q===w.from?w.ph==='air'?Math.min(1,k*2.500):w.ph==='ready'?0:1:q===w.to?w.ph==='air'?Math.min(1,Math.max(0,(1-k)*3-.3)):0:1};
+function paint(all){if(!W||!M)return;c=ctx;const cam=camNow();if(cam<TOPB-.5||cam>TOPB+2*PAD+.5){still();c=ctx;all=true}CAM=Math.round(cam*D)/D;const P=now(),{x:X,y:Y,z:up}=P,q=road.sel,mine=own(),busy=walk||dips.size||dust.length||gone||pan;c.setTransform(1,0,0,1,0,0);c.save();
+ if(!all&&!busy){c.beginPath();c.rect((X-80)*D*K,(Y-172)*D*K,160*D*K,225*D*K);if(q&&!mine){const [x0,y0]=pos(q.a,q.b);c.rect((x0-85)*D*K,(y0-165)*D*K,170*D*K,225*D*K)}for(const o of air)c.rect((o.x-16)*D*K,(o.y-16)*D*K,32*D*K,32*D*K);c.clip()}c.drawImage(buf,0,-Math.round((CAM-TOPB)*D));c.setTransform(D*K,0,0,D*K,0,0);c.imageSmoothingQuality='high';
  for(const s of[...live].sort((p,q)=>p.a+p.b<q.a+q.b?1:-1)){const [x,y]=pos(s.a,s.b);if(y>-110&&y<H/K+60)stone(s,x,y+sink(s),num(s))}
  if(gone)fog(gone.k,Math.ceil(W/K/2/DX)+2,W/K,H/K,CAM/K,gone.t);
  const a={t,breathe:calm||walk?0:Math.sin(t*2.100)*Math.min(1,rest),...P.a};let s=P.s;const idle=!walk||walk.ph==='land'&&rest>.3;
- if(idle){if(happy>0){a.wave=Hero.soft(happy/.2)*Hero.soft((1.600-happy)/.2);a.mood='joy'}else if(blink<.13)a.blink=1;if(!calm&&q&&rest>.25&&Y>70&&Y<H/K-190){const p=((rest-.25)*.75)%1,[x0,y0]=pos(q.a,q.b),w=(q.test?62:44)*(1.040+.26*p);poly(dia(x0,y0+1,w,w*.615),null,'rgba(255,255,255,'+(.9*(1-p)).toFixed(3)+')',2.400)}}
+ if(idle){if(happy>0){a.wave=Hero.soft(happy/.2)*Hero.soft((1.600-happy)/.2);a.mood='joy'}else if(blink<.13)a.blink=1}
+ const [qx,qy]=q?pos(q.a,q.b):[0,-1e9],since=mine?idle?rest-.25:-1:chosen;if(!calm&&since>=0&&qy>70&&qy<H/K-190){const p=(since*.75)%1,w=(q.test?62:44)*(1.040+.26*p);poly(dia(qx,qy+1,w,w*.615),null,'rgba(255,255,255,'+(.9*(1-p)).toFixed(3)+')',2.400)}
  puffs(true);const hi=up+(!walk&&happy>1.1?hop((1.600-happy)/.5)*16:0);if(Y>40&&Y<H/K+40){const k=1/(1+hi*.011);c.globalAlpha=.35+.65*k;oval(X-3*k,Y,17*k,8.500*k,SHADE);c.globalAlpha=1;const wait=!walk&&!happy&&rest>.8&&Math.abs(face)===1;if(wait)Hero.stand(c,look,X,Y,UC,D*K,a,face<0);else Hero.put(c,look,X,Y-hi,UC,a,{sx:(2-s)*Math.max(.08,Math.abs(face)),sy:s,rot:P.r,flip:face<0})}
- puffs(false);const T=idle&&!happy&&says();if(T)bubble(T,X,Y-tall*UC-9,calm||rest>.75?1:Math.max(0,Math.min(1,(rest-.45)*5)));
- floats();for(const p of sp)Hero.star(c,p.x,p.y-CAM/K,p.r*hop(p.l/p.m),p.c);c.restore()}
-function frame(n){raf=0;if(document.hidden||!cv.offsetParent)return;const d=Math.min(.05,(n-last)/1000);last=n;t+=d;rest+=d;blink-=d;if(blink<0)blink=2.2+Math.random()*3;happy=Math.max(0,happy-d);wind(d);face=way>0?Math.min(1,face+d*16):Math.max(-1,face-d*16);let all=sp.length>0||face!==way;for(const p of sp){p.l-=d;p.y-=d*16}sp=sp.filter(p=>p.l>0);
+ puffs(false);floats();const T=(!mine||idle&&!happy)&&says();if(T&&mine)bubble(T,X,Y-tall*UC-9,calm||rest>.75?1:Math.max(0,Math.min(1,(rest-.45)*5)));else if(T)bubble(T,qx,qy-(q.test?112:27),calm?1:Math.min(1,.4+chosen*6));
+ for(const p of sp)Hero.star(c,p.x,p.y-CAM/K,p.r*hop(p.l/p.m),p.c);c.restore()}
+function frame(n){raf=0;if(document.hidden||!cv.offsetParent)return;const d=Math.min(.05,(n-last)/1000);last=n;t+=d;rest+=d;chosen+=d;blink-=d;if(blink<0)blink=2.2+Math.random()*3;happy=Math.max(0,happy-d);wind(d);face=way>0?Math.min(1,face+d*16):Math.max(-1,face-d*16);let all=sp.length>0||face!==way;for(const p of sp){p.l-=d;p.y-=d*16}sp=sp.filter(p=>p.l>0);
  for(const [q,v] of dips){v.t+=d;if(v.t>.8)dips.delete(q)}for(const p of dust){p.l-=d;p.x+=p.vx*d;p.y+=p.vy*d;p.vx*=1-3.500*d;p.vy*=1-2*d}dust=dust.filter(p=>p.l>0);
  if(gone&&(!walk||walk.ph!=='ready')){gone.t+=d/1.200;if(gone.t>=1)gone=null;all=true}
  const was=walk?walk.cam:0,busy=walk||dips.size||dust.length||gone;if(walk){step(d);const m=(walk?walk.cam:box.scrollTop)-was;for(const o of air)o.y-=m/K;all=true;tellLand()}else if(busy)all=true;
- paint(all||wasBusy);wasBusy=!!busy;if(!calm||walk||happy||sp.length)raf=requestAnimationFrame(frame)}
+ if(pan){pan.u+=d/.32;pan.cam=pan.from+(pan.to-pan.from)*soft(Math.min(1,pan.u));if(pan.u>=1){pan.cam=pan.to;box.scrollTop=pan.to;pan=null}all=true;tellLand()}
+ paint(all||wasBusy);wasBusy=!!busy;if(!calm||walk||happy||sp.length||pan)raf=requestAnimationFrame(frame)}
 let wasBusy=false;
 function run(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}
 function size(){const b=box.getBoundingClientRect();if(!b.width||!M)return false;W=b.width;H=b.height;K=Math.min(1.3,W/W0);D=Math.min(3,devicePixelRatio||1);for(const x of[cv,buf]){x.width=Math.round(W*D);x.height=Math.round((x===buf?H+2*PAD:H)*D)}TOPB=-1e9;cv.style.height=H+'px';$('mapH').style.height=Math.max(0,Math.round(road.h*K)-H)+'px';return true}
@@ -132,22 +136,28 @@ const goal=q=>Math.round(Math.max(0,Math.min(road.h*K-H,(TOP+(road.max-q.a-q.b)*
 function tellLand(){const y=(H/K)*.52,q=road.tiles.reduce((m,q)=>{const d=Math.abs(pos(q.a,q.b)[1]-y);return d<m[0]?[d,q]:m},[1e9,null])[1];if(q&&q.k!==land){land=q.k;onLand(land)}}
 function redraw(){if(!W||!M)return;CAM=camNow();still();paint(true);tellLand()}
 // while the map is scrolled the sheet is moved; it is drawn again near its end
-function slide(){if(!M||!W||walk&&!walk.free)return;paint(true);tellLand()}
+function slide(){if(!M||!W||pan||walk&&!walk.free)return;paint(true);tellLand()}
 const burst=q=>{for(let i=0;i<14;i++){const a=Math.random()*6.28,m=.6+Math.random()*.7,[x,y]=pos(q.a,q.b);sp.push({x:x+Math.cos(a)*(22+Math.random()*28),y:y+CAM/K-34+Math.sin(a)*36,r:4+Math.random()*5,c:Math.random()<.6?'#ffd873':'#ffffff',l:m,m})}};
 // the clouds over a land drift apart the first time you go there
-let gone=null,open=new Set();const opened=()=>{M.lands.forEach((l,k)=>{if(l.lit&&!open.has(k)){open.add(k);if(walk&&!calm)gone={k,t:0}}})};
+let gone=null,open=new Set();const opened=show=>{M.lands.forEach((l,k)=>{if(l.lit&&!open.has(k)){open.add(k);if((walk||show)&&!calm)gone={k,t:0}}})};
+// from here on the picture stands still or is moved by hand, also while the figure jumps
+function loose(){if(pan){box.scrollTop=pan.cam;pan=null}if(walk&&!walk.free){box.scrollTop=walk.cam;walk.free=true}}
 function init(o){onPick=o.pick;onLand=o.land;box=$('mapS');cv=$('mapC');ctx=cv.getContext('2d');buf=document.createElement('canvas');bx=buf.getContext('2d');
- box.addEventListener('scroll',slide,{passive:true});box.addEventListener('pointerdown',()=>{if(walk&&!walk.free){box.scrollTop=walk.cam;walk.free=true}});
+ box.addEventListener('scroll',slide,{passive:true});box.addEventListener('pointerdown',loose);
  box.addEventListener('click',e=>{if(!M)return;const r=box.getBoundingClientRect(),x=(e.clientX-r.left)/K,y=(e.clientY-r.top)/K;let b=null,bd=1.300;for(const q of road.tiles){const [X,Y]=pos(q.a,q.b),dy=y-Y-3,d=Math.abs(x-X)/(q.test?58:44)+Math.abs(q.test&&dy<0?Math.max(0,-dy-55):dy)/(q.test?40:32);if(d<bd){bd=d;b=q}}if(b)onPick(b.k,b.i)});
  new ResizeObserver(()=>{if(M&&cv.offsetParent){size();if(road.sel)box.scrollTop=goal(road.sel);redraw();run()}}).observe(box);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&M)run()});document.fonts&&document.fonts.ready.then(()=>redraw())}
 return{init,run,
  // m: {id, lands:[{name, lit, won, stops:[{n, on, due}]}]}
- set(m,lk){const same=M&&M.id===m.id&&road.n===m.lands.map(l=>l.stops.length).join();M=m;if(JSON.stringify(lk)!==JSON.stringify(look)){look=lk;tall=Hero.tall(lk)}if(!same){road=build(m.lands.map(l=>l.stops.length));road.n=m.lands.map(l=>l.stops.length).join();furnish();me=0;W=0;open=new Set()}land=-1;walk=null;gone=null;dips=new Map();dust=[];opened()},
- place(k,i,keep){const q=at(k,i);if(!q)return;road.sel=q;me=q.p;walk=null;gone=null;dips=new Map();rest=calm?9:.6;if(!size())return;if(!keep)box.scrollTop=goal(q);redraw();run()},
- // jump there, stone by stone; a new wish in the middle of a jump is taken up at the landing
- go(k,i,done){const q=at(k,i);if(!q)return;if(calm||!W){this.place(k,i,!calm);done&&done();return}happy=0;if(walk){road.sel=q;walk.next=q;if(!(walk.big&&walk.ph==='air'))walk.goal=goal(q);walk.done=done;opened();still();run();return}if(q.p===me){this.place(k,i,true);done&&done();return}
-  road.sel=q;walk={from:tileAt(me),to:null,route:[],ph:'ready',u:0,cam:box.scrollTop,v:0,goal:0,done};plan(q);opened();still();run()},
+ set(m,lk){const same=M&&M.id===m.id&&road.n===m.lands.map(l=>l.stops.length).join();M=m;if(JSON.stringify(lk)!==JSON.stringify(look)){look=lk;tall=Hero.tall(lk)}if(!same){road=build(m.lands.map(l=>l.stops.length));road.n=m.lands.map(l=>l.stops.length).join();furnish();me=0;W=0;open=new Set()}land=-1;walk=pan=gone=null;dips=new Map();dust=[];opened()},
+ // f: the stop where the figure stands, q: the chosen one, in the middle of the screen
+ place(f,q){me=at(f.k,f.i).p;road.sel=at(q.k,q.i);walk=pan=gone=null;dips=new Map();rest=calm?9:.6;chosen=0;if(!size())return;box.scrollTop=goal(road.sel);redraw();run()},
+ // another stop is chosen: the picture glides there, the figure stays where it is
+ look(k,i){const q=at(k,i);if(!q||!W)return;loose();road.sel=q;chosen=0;opened(true);const g=goal(q),y=box.scrollTop;if(calm||Math.abs(g-y)<1)box.scrollTop=g;else{const far=H*1.2,from=Math.abs(g-y)>far?g-Math.sign(g-y)*far:y;pan={from,to:g,cam:from,u:0}}redraw();run()},
+ // the figure jumps on, stone by stone. follow: the picture comes along and the stop is chosen
+ go(k,i,follow){const q=at(k,i);if(!q)return;if(follow){road.sel=q;chosen=0}if(calm||!W){me=q.p;if(follow&&W)box.scrollTop=goal(q);opened();redraw();run();return}happy=0;pan=null;walk={from:tileAt(me),to:null,route:[],ph:'ready',u:0,cam:box.scrollTop,v:0,goal:0,free:!follow};plan(q);opened();still();run()},
+ // for the tests: where a stop is on the screen, and where the figure stands
+ me:()=>{const q=tileAt(me);return q.k+','+q.i},
  where(k,i){const q=at(k,i),[x,y]=pos(q.a,q.b);return[x*K,y*K]},
  busy:()=>!!walk,
- cheer(){happy=1.6;if(!calm&&road.sel)burst(road.sel);run()},
+ cheer(){if(own())happy=1.6;if(!calm&&road.sel)burst(road.sel);run()},
  seen(){if(!road||!road.sel||!W||walk&&!walk.free)return true;const y=spotAt(tileAt(me))[1];return y>130&&y<H/K-190},LANDS}})();
