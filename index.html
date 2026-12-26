@@ -13,7 +13,7 @@
 <section id="vHome" class="view">
  <header><h1>Tactics</h1><button id="bSet" class="icon g" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button></header>
  <div class="scroll"><div class="home">
-  <div class="hero"><canvas id="cv" role="img" aria-label="Your character floats over a small board. Drag to turn it, tap to make it hop."></canvas><button class="icon g" id="bChar" aria-label="Change character"><svg viewBox="0 0 24 24"><path d="M8.500 4L3 7.500 5 12l2.500-1V20h9v-9l2.500 1 2-4.500L15.500 4c-.6 1.700-1.900 2.600-3.500 2.600S9.100 5.700 8.500 4z"/></svg></button>
+  <div class="hero"><canvas id="cv" role="img" aria-label="Your character on a small board. Drag to turn it, tap to make it wave."></canvas><button class="icon g" id="bChar" aria-label="Change character"><svg viewBox="0 0 24 24"><path d="M8.500 4L3 7.500 5 12l2.500-1V20h9v-9l2.500 1 2-4.500L15.500 4c-.6 1.700-1.900 2.600-3.500 2.600S9.100 5.700 8.500 4z"/></svg></button>
    <div class="tx" id="hHero"><h2 id="hTotal"></h2><p id="hKey"></p><p id="hLater"></p><p id="hStreak"></p></div>
    <div class="tx" id="hEmpty0" hidden><h2>Add your<br>first puzzles</h2></div></div>
   <button id="bStart" class="primary go"><span id="hGo">Train</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
@@ -35,8 +35,8 @@
 <!-- the character on the start page -->
 <section id="vChar" class="view" hidden>
  <header><button class="icon g" id="bChX" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Your character</h1><button class="icon g" id="bChMix" aria-label="Surprise me"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01" stroke-width="2.4"/></svg></button></header>
- <div class="hero ch"><canvas id="cv2" role="img" aria-label="Your character. Drag to turn it, tap to make it hop."></canvas></div>
- <div class="col top"><div class="pick" id="chTab"></div></div>
+ <div class="hero ch"><canvas id="cv2" role="img" aria-label="Your character. Drag to turn it, tap to make it wave."></canvas></div>
+ <div id="chTab" role="group" aria-label="What to change"></div>
  <div class="scroll"><div class="col" id="chOpt"></div></div>
  <footer class="ln"><button id="bChOk" class="primary go"><span>Done</span><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></button></footer>
 </section>
@@ -156,5 +156,5 @@
  <button class="primary" id="bSetClose">Done</button></dialog>
 <dialog id="dBooks" aria-labelledby="bkT"><h2 id="bkT" tabindex="-1" autofocus>Add my two books</h2><p class="muted">Beginner's Guide to Chess Tactics and Winning Chess Tactics, 731 puzzles.</p><label for="bkCode">Your code</label><input id="bkCode" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"><p id="bkErr" role="alert"></p><button class="primary" id="bkGo">Add books</button><button class="plain" id="bkClose">Close</button></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="hero.js"></script><script src="map.js"></script><script src="app.js"></script>
+<script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="ink.js"></script><script src="hero.js"></script><script src="map.js"></script><script src="app.js"></script>
 </body></html>
