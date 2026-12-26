@@ -123,7 +123,7 @@ function moveSfx(){if(!M.set.sound||!AC)return;if(!mBuf){const sr=AC.sampleRate,
 let view='home',P=null,token=0,openSet=null,tT=null;
 const board=Board($('board'),Chess);
 const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,2800)};
-const hero1=Hero.live($('cv'),true);
+const hero1=Hero.live($('cv'));try{localStorage.removeItem('pocket-tactics-figure')}catch(e){}
 const VIEWS={home:'vHome',files:'vFiles',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight',char:'vChar',map:'vMap'},TABS=['home','files','prog'];
 function reveal(v){view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!TABS.includes(v);if(v==='home')hero1.run()}
 function show(v){token++;if(v!=='run')stopRun();if(v!=='knight')stopKnight();reveal(v);for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.v===v?'page':'false');if(v!=='play'){P=null;scope=null;mixed=free=false;Engine.clear()}refresh()}
@@ -389,17 +389,16 @@ arm('bDelSet','Delete file and progress',()=>{const s=SETS[openSet],ks=keysOf(s)
 let hero2=null,chTab='set';const CHT=[['set','Characters'],['h','Hat'],['r','Hair'],['f','Face'],['u','Top'],['l','Legs'],['x','Extras'],['b','Floor']],
  CHG={h:[['h',''],['hc','Color']],r:[['r',''],['rc','Color'],['m','Beard']],f:[['f',''],['s','Skin']],u:[['u',''],['uc','Color'],['t','Second color']],l:[['l',''],['lc','Color'],['q','Shoes']],x:[['x','Worn'],['i','In the hand'],['z','Size']],b:[['b','']]},SW=new Set(['hc','rc','s','uc','t','lc','q']);
 // what a small picture shows: dots per unit, and how high up the middle is
-const CUT={set:[.8,48],h:[1.050,76],r:[1.450,59],m:[1.450,53],f:[1.700,56],u:[1.450,31],l:[1.450,14],x:[.92,40],i:[.86,42],z:[.86,44],b:[.8,20]};
+const CUT={set:[.78,49],h:[1.020,75],r:[1.300,57],m:[1.450,53],f:[1.700,56],u:[1.400,33],l:[1.500,17],x:[.9,41],i:[.86,42],z:[.8,49],b:[.8,20]};
 $('chTab').innerHTML=CHT.map(([k,n])=>'<button data-t="'+k+'">'+n+'</button>').join('');
 function paintChar(){if($('vChar').hidden)return;const d=Math.min(3,devicePixelRatio||1),me=Hero.get();for(const b of $('chOpt').querySelectorAll('button')){const c=b.querySelector('canvas');if(!c||b.done)continue;const w=c.clientWidth,h=Math.round(w*(b.dataset.g==='set'?1.120:.96)),x=c.getContext('2d'),[u0,my]=CUT[b.dataset.g],u=u0*w/80;c.width=w*d;c.height=h*d;c.style.height=h+'px';x.scale(d,d);
-  const o=b.dataset.g==='set'?{...Hero.SETS[+b.dataset.o][1],b:me.b}:{...wear(me,b.dataset.g,b.dataset.o),...('rmf'.includes(b.dataset.g)?{h:'none'}:{})},y=h/2+my*u;if(b.dataset.g==='b'){b.done=Hero.put(x,me,w/2,h*.6,u,d,{board:b.dataset.o,dir:1});continue}
-  Hero.shadow(x,w/2+u,y-u,20*u,.34);b.done=Hero.put(x,o,w/2,y,u,d,{dir:Hero.FRONT})}}
+  const o=b.dataset.g==='set'?{...Hero.SETS[+b.dataset.o][1],b:me.b}:{...wear(me,b.dataset.g,b.dataset.o),...('rmf'.includes(b.dataset.g)?{h:'none'}:{})},y=h/2+my*u;if(b.dataset.g==='b'){Hero.floor(x,b.dataset.o,w/2,h*.46,u);b.done=true;continue}
+  Hero.shadow(x,w/2+u,y-u,20*u,.34);Hero.put(x,o,w/2,y,u);b.done=true}}
 function renderChar(){const me=Hero.get();for(const b of $('chTab').children)b.setAttribute('aria-pressed',b.dataset.t===chTab);const same=i=>JSON.stringify({...Hero.clean(Hero.SETS[i][1]),b:0})===JSON.stringify({...me,b:0});
  $('chOpt').innerHTML=chTab==='set'?'<div class="chg w3">'+Hero.SETS.map(([n],i)=>'<button data-g="set" data-o="'+i+'" aria-pressed="'+same(i)+'"><canvas></canvas>'+n+'</button>').join('')+'</div>'
   :CHG[chTab].map(([g,t])=>(t?'<h3>'+t+'</h3>':'')+(SW.has(g)?'<div class="sws">'+Hero.OPT[g].map(([id,n,c])=>'<button data-g="'+g+'" data-o="'+id+'" aria-pressed="'+(me[g]===id)+'" aria-label="'+n+'" style="--c:'+c+'"></button>').join('')+'</div>':'<div class="chg'+(Hero.OPT[g].length%3===0?' w3':Hero.OPT[g].length===2?' w3':'')+'">'+Hero.OPT[g].map(([id,n])=>'<button data-g="'+g+'" data-o="'+id+'" aria-pressed="'+(me[g]===id)+'"><canvas></canvas>'+n+'</button>').join('')+'</div>')).join('');paintChar()}
 // a new hat comes in its own colour, unless you chose another one
 const wear=(me,g,o)=>({...me,[g]:o,...(g==='h'&&o!==me.h&&me.hc===Hero.HATC[me.h]?{hc:Hero.HATC[o]}:{})});
-let paintSoon=0;Hero.on(()=>{if(!$('vChar').hidden&&!paintSoon)paintSoon=requestAnimationFrame(()=>{paintSoon=0;paintChar()})});
 function setChar(o){M.set.me=Hero.clean(o);Hero.set(M.set.me);saveSet();renderChar()}
 $('bChar').onclick=()=>{chTab='set';show('char');hero2=hero2||Hero.live($('cv2'));hero2.run();renderChar();$('chTab').scrollLeft=0};
 $('chTab').onclick=e=>{const b=e.target.closest('[data-t]');if(b){chTab=b.dataset.t;renderChar();$('chOpt').parentElement.scrollTop=0;b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})}};
@@ -525,7 +524,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='26 December 2026, 09:46';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='26 December 2026, 10:02';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
