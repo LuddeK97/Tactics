@@ -128,19 +128,24 @@ const learned=a=>a.filter(p=>(card(p)||{}).st==='review').length;
 const whenTxt=t=>{const m=Math.round((t-Date.now())/MIN);return m<60?'in '+Math.max(1,m)+' min':t<dayStart(1)?'later today':t<dayStart(2)?'tomorrow':'in '+Math.round((t-dayStart(0))/DAY)+' days'};
 const firstSide=p=>{const s=p.f.split(' ')[1];return p.k?(s==='w'?'b':'w'):s};
 const streak=()=>{let st=0;for(let i=M.days[dstr()]?0:1;M.days[dstr(-i)];i++)st++;return st};
+const bestStreak=()=>{let b=0,n=0,last=0;for(const d of Object.keys(M.days).sort()){const t=Date.parse(d);n=t-last===DAY?n+1:1;last=t;b=Math.max(b,n)}return b};
+// the week on the start page, Monday first: one stroke for each day, filled when you have trained that day
+function renderWeek(){const st=streak(),b=bestStreak(),t=(new Date().getDay()+6)%7,on=[0,1,2,3,4,5,6].map(i=>i<=t&&!!M.days[dstr(i-t)]);$('hStreak').textContent=st?pl(st,'day')+' in a row':'Start a streak today';$('hBest').textContent=b?'Best '+b:'';
+ $('hDays').innerHTML=[...'MTWTFSS'].map((d,i)=>'<span class="'+(on[i]?'on':'')+(i===t?' now':'')+'"><i></i>'+d+'</span>').join('');$('hDays').setAttribute('aria-label','Trained on '+on.filter(Boolean).length+' days this week. '+(on[t]?'Today is done.':'Not yet today.'))}
 const seg=(id,parts)=>{const t=parts.reduce((x,p)=>x+p[0],0);$(id).hidden=!t;$(id).innerHTML=parts.filter(p=>p[0]).map(([n,c])=>'<i class="'+c+'" style="flex:'+n+'"></i>').join('')};
 const dueNow=a=>a.filter(p=>card(p)&&card(p).due<=Date.now()).length;
-function renderHome(){const ls=live(),any=ls.length>0;$('hHero').hidden=$('bStart').hidden=$('hBooks').hidden=!any;$('hEmpty').hidden=$('hEmpty0').hidden=any;
- if(any){const k=counts(),n=nextPuzzle(),tot=k.due+k.nw,st=streak();$('hTotal').innerHTML=tot?pl(tot,'puzzle')+'<br>for today':n?'Almost<br>done':'Done<br>for today';
+function renderHome(){const ls=live(),any=ls.length>0;$('hWeek').hidden=$('hHero').hidden=$('bStart').hidden=$('hBooks').hidden=!any;$('hEmpty').hidden=$('hEmpty0').hidden=any;
+ if(any){const k=counts(),n=nextPuzzle(),tot=k.due+k.nw;renderWeek();$('hTotal').innerHTML=tot?pl(tot,'puzzle')+'<br>for today':n?'Almost<br>done':'Done<br>for today';
   $('hKey').textContent=tot?[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+'.':k.next?'Next review '+whenTxt(k.next)+'.':'Turn on a file to get new ones.';
-  $('hLater').textContent=tot?'About '+Math.max(1,Math.round(tot*.7))+' min.':'Train goes on with extra puzzles.';$('hStreak').textContent=st>1?st+' days in a row.':''}
+  $('hLater').textContent=tot?'About '+Math.max(1,Math.round(tot*.7))+' min.':'Train goes on with extra puzzles.'}
  const b=Object.entries(M.best).filter(([k])=>k.startsWith('3|')).map(e=>e[1]);$('hStorm').textContent=b.length?'Best '+Math.max(...b):'3 minutes';$('hKnight').textContent=M.best.knight?'Best '+M.best.knight.toFixed(1)+' s':'10 pawns';
  homeRows=ls.map(s=>{const a=PZ[s.id],l=learned(a);return '<button class="row'+(s.on===false?' off':'')+'" data-s="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+l+' / '+a.length+'</span><span class="bar"><i style="width:'+100*l/a.length+'%"></i></span></button>'});fitHome()}
 // the start page never scrolls: it shows as many books as there is room for, the rest is one tap away in Files
 let homeRows=[];
-function fitHome(){const box=$('vHome').querySelector('.scroll'),H=box.clientHeight,n=homeRows.length,over=()=>box.scrollHeight>H+1;if(!H)return;box.classList.remove('sc');
+function fitHome(){const box=$('vHome').querySelector('.scroll'),H=box.clientHeight,n=homeRows.length,over=()=>box.scrollHeight>H+1;if(!H)return;box.classList.remove('sc');$('hWeek').hidden=!n;
  for(let k=Math.min(n,6);k>=0;k--){$('hSets').innerHTML=homeRows.slice(0,k).join('')+(k<n?'<button class="row more" data-s=""><span>'+(k?pl(n-k,'more file'):pl(n,'file'))+'</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>':'');$('hBooks').hidden=!n;if(!over())return}
- $('hBooks').hidden=true;if(over()){$('hBooks').hidden=!n;box.classList.add('sc')}}
+ // a very low screen: the week goes first, then the books
+ if(n){$('hWeek').hidden=true;if(!over())return}$('hBooks').hidden=true;if(over()){$('hBooks').hidden=!n;box.classList.add('sc')}}
 new ResizeObserver(()=>{if(view==='home')fitHome()}).observe($('vHome').querySelector('.scroll'));
 function renderFiles(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);$('fSets').innerHTML=live().map(s=>{const a=PZ[s.id],l=learned(a),d=dueNow(a);return '<button class="row'+(s.on===false?' off':'')+'" data-s="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+l+' of '+a.length+'</span><small>'+(s.on===false?'New puzzles are off':d?d+' to review now':'Nothing to review now')+'</small><span class="bar"><i style="width:'+100*l/a.length+'%"></i></span></button>'}).join('')||'<p class="muted">No files yet.</p>'}
 // one row per theme: how many of the puzzles seen so far were never missed
@@ -467,7 +472,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='26 December 2026, 21:15';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='27 December 2026, 00:31';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
