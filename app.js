@@ -161,7 +161,7 @@ function renderProg(){const ls=live();let ok=0,n=0,l=0,lr=0,all=0,w0=0,w1=0;cons
   for(let r=0;r<7;r++){const o=first+r,v=o<=0&&M.days[dstr(o)]||{n:0,ok:0};cell.push(o>0?'<i class="f"></i>':'<button class="q'+(v.n?v.n<5?1:v.n<12?2:v.n<25?3:4:0)+'" data-o="'+o+'" aria-label="'+dayTxt(o)+', '+pl(v.n,'puzzle')+'"></button>')}}
  $('gMon').innerHTML=mon;$('gHeat').innerHTML=cell.join('');$('gDay').innerHTML='<b>Last 7 days: '+w0+'</b><span>'+(w1?'Week before: '+w1:'')+'</span>';
  // themes, weakest first
- const th=themeStats();$('gThemes').innerHTML=(allTh?th:th.slice(0,5)).map(x=>{const q=Math.round(100*x.ok/x.n);return '<button class="tr" data-m="'+x.k+'"><span class="ti">'+ico(MOT.find(m=>m[0]===x.k)[5])+'</span><span class="tn">'+moName(x.k)+'<small>'+x.ok+' of '+x.n+' never missed</small></span><span class="tp">'+q+' %</span><span class="bar"><i style="width:'+q+'%"></i></span></button>'}).join('')||'<p class="muted">Solve at least three puzzles with the same theme and it shows up here, weakest first.</p>';$('bThAll').hidden=th.length<6;$('bThAll').textContent=allTh?'Show the weakest five':'Show all '+th.length+' themes';$('gThS').hidden=!th.length;$('gThT').textContent=th.length?'Weakest themes':'Themes';
+ const th=themeStats();$('gThemes').innerHTML=(allTh?th:th.slice(0,5)).map(x=>{const q=Math.round(100*x.ok/x.n);return '<button class="tr" data-m="'+x.k+'"><span class="ti">'+sign(x.k)+'</span><span class="tn">'+moName(x.k)+'<small>'+x.ok+' of '+x.n+' never missed</small></span><span class="tp">'+q+' %</span><span class="bar"><i style="width:'+q+'%"></i></span></button>'}).join('')||'<p class="muted">Solve at least three puzzles with the same theme and it shows up here, weakest first.</p>';$('bThAll').hidden=th.length<6;$('bThAll').textContent=allTh?'Show the weakest five':'Show all '+th.length+' themes';$('gThS').hidden=!th.length;$('gThT').textContent=th.length?'Weakest themes':'Themes';
  const mx=Math.max(1,...wk);$('gWeek').innerHTML=wk.map((x,i)=>'<div'+(i?'':' class="on"')+'><small>'+x+'</small><i style="height:'+Math.round(2+88*x/mx)+'px"></i><span>'+(i?dayTxt(i,{weekday:'short'}):'Today')+'</span></div>').join('');
  seg('gSeg',[[l,''],[lr,'n'],[all-l-lr,'z']]);$('gKey').innerHTML=[['',l,'Learned'],['n',lr,'Learning'],['z',all-l-lr,'Not started']].map(x=>'<span><i class="'+x[0]+'"></i>'+x[2]+'<b>'+x[1]+'</b></span>').join('');
  // games
@@ -179,58 +179,118 @@ let backTo='home';const go=(sc,b)=>{scope=sc;backTo=b;wasExtra=null;Engine.start
 $('sCh').onclick=e=>{const b=e.target.closest('[data-c]');if(b)go({sid:openSet,c:+b.dataset.c},'set')};
 $('bSetTrain').onclick=()=>go({sid:openSet},'set');
 
-// ---------- themes, grouped as on Lichess. Letter, name, group, words in a chapter or theme name that mean it, short text, icon ----------
+// ---------- theme icons: solid signs on a 32 grid. White = me and the idea, dimmed (class d) = the opponent or the background ----------
+const sign=(()=>{
+const PC={
+P:'M12 2.900a3.900 3.900 0 012.750 6.660H16.700v1.900h-2.200c.3 2.700 1.500 4.700 3.600 6.200v1.200H5.900v-1.200c2.100-1.500 3.300-3.500 3.600-6.200H7.300V9.560h1.950A3.900 3.900 0 0112 2.900zM4.900 19.900h14.200v2.100H4.900z',
+R:'M5.300 3h3.200v2.300h1.900V3h3.200v2.300h1.900V3h3.200v5.400l-2.500 1.900.9 7.300 1.100 1.300H5.800l1.100-1.300.9-7.300-2.500-1.900zM4.300 19.900h15.400v2.100H4.300z',
+N:'M9.700 1.900l2.100 2.500c5 .5 7.700 4.200 7.700 9.600 0 1.700-.2 3.300-.5 4.900H7.100c.1-3.200 1.500-5 3.500-6.700.7-.6 1.100-1.200 1.200-2-1.100.9-2.400 1.300-3.800 1.400l-1.500 1.700-2.500-1.200-.7-2.500 3.400-4.700c.3-1.300 1.200-2.200 2.300-2.600zM5.500 19.900h14.700v2.100H5.500zM9.600 6.300a.95.95 0 100 1.900.95.95 0 000-1.900z',
+B:'M12 1.500a1.700 1.700 0 011.150 2.950c2.900 1.900 4.450 4.250 4.450 6.950 0 1.700-.7 3.100-1.900 4.200H8.300c-1.200-1.100-1.900-2.500-1.900-4.200 0-2.700 1.550-5.050 4.450-6.950A1.700 1.700 0 0112 1.500zM12.500 10.900l1.150 1.050 2.550-3.050-.95-1.300zM8 16.700h8l1.500 2.200h-11zM4.600 19.900h14.800v2.100H4.600z',
+Q:'M12 1.700a1.700 1.700 0 01.95 3.110l2.550 5.390 2.350-4.350a1.600 1.600 0 111.750.25L17.500 15.500h-11L4.400 6.100a1.600 1.600 0 111.750-.25L8.500 10.200l2.550-5.390A1.700 1.700 0 0112 1.700zM6.800 16.600h10.400l.9 2.300H5.900zM4.300 19.900h15.400v2.100H4.300z',
+K:'M11 .8h2v1.800h1.900v1.900H13v2.100l-.3 1.500C13.600 7 15 6.400 16.500 6.400c2.700 0 4.700 1.900 4.700 4.400 0 1.900-1 3.300-3.100 4.900H5.900c-2.100-1.600-3.100-3-3.100-4.900 0-2.500 2-4.400 4.700-4.400 1.500 0 2.900.6 3.800 1.700L11 6.600V4.500H9.100V2.600H11zM6.300 16.700h11.400l.7 2.200H5.600zM4.300 19.900h15.400v2.100H4.300z'};
+const TOP={P:2.9,R:3,N:1.9,B:1.5,Q:1.7,K:.8},n2=v=>+v.toFixed(2);
+// piece p: middle cx, foot line by, height h
+const pb=(p,cx,by,h,dim,extra)=>{const z=h/(22-TOP[p]);return '<path'+(dim?' class="d"':'')+(extra||'')+' transform="translate('+n2(cx-12*z)+' '+n2(by-22*z)+') scale('+n2(z*100)/100+')" d="'+PC[p]+'"/>'};
+const li=(d,w,dim)=>'<path class="l'+(dim?' d':'')+'"'+(w&&w!==2.4?' stroke-width="'+w+'"':'')+' d="'+d+'"/>',fi=(d,dim)=>'<path'+(dim?' class="d"':'')+' d="'+d+'"/>';
+const ar=(x1,y1,x2,y2,dim)=>{const L=Math.hypot(x2-x1,y2-y1),u=(x2-x1)/L,v=(y2-y1)/L,h=6.4,w=4.5,bx=x2-u*h,by=y2-v*h;const s=li('M'+n2(x1)+' '+n2(y1)+'L'+n2(bx+u)+' '+n2(by+v))+fi('M'+n2(x2)+' '+n2(y2)+'L'+n2(bx-v*w)+' '+n2(by+u*w)+'L'+n2(bx+v*w)+' '+n2(by-u*w)+'z');return dim?'<g class="d">'+s+'</g>':s};
+const crn='M3 9V3h6M23 3h6v6M29 23v6h-6M9 29H3v-6',cut=' stroke="#131416" stroke-width="3" paint-order="stroke"';
+const SG={
+O:pb('P',16,27,23)+pb('P',4.7,29,14,1)+pb('P',27.3,29,14,1),
+M:pb('N',8.4,25,18)+pb('B',24.3,25,18,1),
+E:pb('K',11.5,28,25)+pb('P',27,28,12,1),
+r:pb('R',16,29,26),B:pb('B',16,30,28),n:pb('N',16,29.500,27),Q:pb('Q',16,29,26),
+G:pb('Q',9,25,17)+pb('R',25,25,17,1),
+g:pb('P',16,29,26),
+A:pb('P',16,30.500,19)+li('M9.500 8.300L16 2.600l6.500 5.700',2.8),
+7:li('M16 4.200a11.800 11.800 0 100 23.600 11.800 11.800 0 000-23.600z',2.2)+li('M16 .5v7M16 24.500v7M.5 16h7M24.500 16h7',2.4)+pb('P',16,22.300,13),
+c:fi('M16 1.500l12 4.200v9c0 7.500-4.800 12.800-12 15.800C8.800 27.500 4 22.200 4 14.700v-9zM10.900 9L9 10.900l5.100 5.100L9 21.100l1.900 1.900 5.100-5.100 5.100 5.100 1.900-1.900-5.100-5.100 5.100-5.100L21.100 9 16 14.100z'),
+d:pb('N',8,29.500,16,1)+pb('B',23,29.500,16)+ar(20.500,11,30,1.500),
+D:pb('K',16,18.500,17,1)+ar(3,30,11,21)+ar(29,30,21,21),
+X:pb('K',16,24,17)+li(crn,2.4,1),
+f:pb('N',16,30.500,16)+ar(12.500,13,4,3)+ar(19.500,13,28,3),
+h:pb('N',16,24,16,1)+li(crn,2.4),
+k:pb('K',21.600,25.500,19)+ar(.5,16.500,10,16.500),
+j:pb('K',10.400,25.500,19)+ar(31.500,16.500,22,16.500),
+p:fi('M19.500 2.500l10 10-2.200 2.200-1.700-.4-5.200 5.200.3 4.700-2.300 2.300-5.700-5.700L4.500 29l-1.500.1.100-1.600 8.200-8.200-5.700-5.700 2.300-2.300 4.700.3 5.200-5.200-.4-1.700z'),
+F:pb('Q',16,20,18.500,1)+'<g'+cut+'>'+fi('M14.700 11h2.600v11H24L16 31l-8-9h6.700z')+'</g>',
+s:pb('K',9.800,30.500,17,1)+pb('Q',22,16.800,15,1)+'<g'+cut.replace('"3"','"2.200"')+'>'+fi('M1.200 32L0 30.800 24.600 6.200 25.800 7.400z')+'</g>'+ar(20,12,31.500,.5),
+t:pb('N',16,25,18,1)+li('M4 3v26M12 3v26M20 3v26M28 3v26M2.500 4h27M2.500 28h27',2.2),
+a:pb('K',16,12.500,12,1)+fi('M5 14.500h7v3H5zM20 14.500h7v3h-7zM5 19h7a4 4 0 008 0h7a11 11 0 01-22 0z'),
+l:li('M2 13V9.500h4M10 9.500h3.500M17.500 9.500h4V13M21.500 17v5M21.500 26v3.500h-4M13.500 29.500H10M6 29.500H2V26M2 22v-5',2.2)+pb('B',11.700,27,14.500,1)+ar(17,13,30.500,1.500),
+v:fi('M16 1.500l12 4.200v9c0 7.500-4.800 12.800-12 15.800C8.800 27.500 4 22.200 4 14.700v-9zM14.800 6.500v2h-2v2.300h2v1.900c-1-.9-2.200-1.300-3.400-1.300-2.300 0-4 1.600-4 3.800 0 1.700 1 3 2.700 4.400h11.800c1.700-1.400 2.700-2.700 2.700-4.400 0-2.200-1.700-3.800-4-3.800-1.200 0-2.400.4-3.400 1.300v-1.900h2V8.500h-2v-2zM10.300 21v2.300h11.400V21z'),
+e:pb('R',9,30,17)+li('M9 10.500C9 4.500 13 2.700 17 2.700c6 0 8.700 3.500 8.700 9V21',2.4)+fi('M20.700 19.500h10L25.700 27z'),
+I:pb('N',16,25.500,18.500)+fi('M2.900 13.100a2.900 2.900 0 012.600 1.600h1.700v2.600H5.500a2.900 2.900 0 11-2.600-4.200zM29.100 13.100a2.900 2.900 0 11-2.600 4.200h-1.700v-2.600h1.700a2.900 2.900 0 012.600-1.600z',1),
+i:fi('M13.400 3h5.200l-.9 17h-3.400zM16 23a3.100 3.100 0 110 6.200 3.100 3.100 0 010-6.200z')+li('M2.500 9L8 16l-5.500 7M24 9l5.500 7-5.500 7',2.8,1),
+q:fi('M12.500 2A14 14 0 1029.500 20.500 12.500 12.500 0 0112.500 2z')+pb('P',23.500,15.500,12.500,1),
+x:pb('R',16,27.500,23,1)+li('M0 15.500h9M12 15.500h2.500M17.500 15.500H20',2.4)+ar(22.500,15.500,32,15.500),
+z:fi('M6 1.500h20v3.200h-2.200c0 5-2.400 8.200-5.900 11.300 3.500 3.100 5.900 6.300 5.900 11.300H26v3.200H6v-3.200h2.200c0-5 2.400-8.200 5.900-11.300C10.600 12.900 8.200 9.700 8.200 4.700H6zM11.200 7.500h9.600c-.6 2-2.300 4.200-4.800 6.300-2.500-2.100-4.200-4.300-4.800-6.300z'),
+m:'<g transform="translate(0 2.200) rotate(-80 16 16)">'+pb('K',16,28,24)+'</g>'+li('M2 30h28',2.4,1),
+b:li('M0 1.700h32',2.4,1)+pb('K',19.500,18.500,14)+ar(0,11.500,9.800,11.500)+pb('P',5.500,31,10.500,1)+pb('P',16,31,10.500,1)+pb('P',26.500,31,10.500,1),
+S:li('M12.700 14.700h17.600v15.600H12.700z',2.4,1)+pb('K',21.500,27.500,10.500,1)+pb('N',9,17,16,0,cut),
+y:fi('M29.300 1h2.700v30h-2.700z',1)+pb('R',20.500,31,14)+ar(20.500,14.500,20.500,2)+pb('N',7,22,13.500),
+u:fi('M6 1h26v25h-2.700V3.700H6z',1)+pb('R',21.500,20.500,14)+pb('N',8.500,31,14),
+V:pb('K',8.500,15,14,1)+pb('Q',21.500,31,18),
+H:li('M21 9v10.500a7.500 7.500 0 01-15 0V17',3)+li('M21 2.300a3.100 3.100 0 110 6.200 3.100 3.100 0 010-6.200z',2.4)+fi('M7.500 11.500v9.500L.8 18z'),
+N:pb('P',8.500,31,17,1)+pb('P',23.500,31,17)+ar(20.500,10.500,8,3),
+P:pb('P',5.500,30,12,1)+ar(5.500,15,5.500,4.500,1)+pb('Q',20.700,30,22),
+U:pb('P',5.500,30,12,1)+ar(5.500,15,5.500,4.500,1)+pb('N',21.200,30,22),
+o:fi('M3 1h2.700v30H3zM26.300 1H29v30h-2.700z',1)+pb('R',16,31,14)+ar(16,14.500,16,1.500),
+w:pb('K',8,30,16)+pb('K',24,30,16,1)+li('M10.500 3.500h11M10.500 9h11',2.6),
+'':pb('N',7.700,14.500,13)+pb('B',24,14.500,13,1)+pb('R',7.700,30.500,13,1)+pb('Q',24,30.500,13)};
+return k=>'<svg viewBox="0 0 32 32" aria-hidden="true">'+SG[k]+'</svg>'})();
+
+// ---------- themes, grouped as on Lichess. Letter, name, group, words in a chapter or theme name that mean it, short text ----------
 const MOT=[
- ['O','Opening',0,/\bopening\b/i,'A tactic in the first moves','M5 20h14M7 16h10M12 16V5M8.500 8.500L12 5l3.500 3.500'],
- ['M','Middlegame',0,/middle ?game/i,'Most pieces are still there','M4 4h16v16H4zM12 4v16M4 12h16'],
- ['E','Endgame',0,/endgame/i,'Few pieces are left','M4 4h16v16H4zM9 15l3-6 3 6z'],
- ['r','Rook endgame',0,/rook end/i,'Only rooks and pawns','M7 20h10M8.500 17V9.500h7V17M7 9.500V5h2.500v2h1.500V5h2v2h1.500V5H17v4.500z'],
- ['B','Bishop endgame',0,/bishop end/i,'Only bishops and pawns','M7 20h10M12 4.500c3 2.500 4.500 5 4.500 7.500 0 2-1.500 4-4.500 4s-4.500-2-4.500-4c0-2.500 1.500-5 4.500-7.500zM12 8.500v4M10 10.500h4'],
- ['n','Knight endgame',0,/knight end/i,'Only knights and pawns','M7 20h11M8.500 17h8.500c.8-6-.8-11-7-12.500L10 7l-4.500 5 1.500 2.500 3-1.500c1 0 1.800-.3 2.500-1-.3 2.300-3.500 3-4 5z'],
- ['Q','Queen endgame',0,/queen end/i,'Only queens and pawns','M7 20h10M7 17l-2.500-9 4.500 4 3-7 3 7 4.500-4L17 17z'],
- ['G','Queen and rook endgame',0,/queen and rook/i,'Queens, rooks and pawns','M4 20h16M5 17l-1.500-7 3 2.500L8.500 7l2 5.500 3-2.500L12 17zM15 17v-6h5v6M14.500 11V8h1.500v1.300h3V8h1.500v3'],
- ['g','Pawn endgame',0,/pawn end/i,'Only pawns','M7.500 20h9M9 20c0-3 1.500-5 1.500-7.500h3C13.500 15 15 17 15 20M12 12.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7z'],
- ['A','Advanced pawn',1,/advanced pawn|passed pawn|push it|power of pawns/i,'A pawn deep in enemy land','M12 20v-7M9 13h6M12 10V3M8.500 6.500L12 3l3.500 3.500M8 20h8'],
- ['7','Attacking f2 or f7',1,/\bf2\b|\bf7\b/i,'The weak pawn next to the king','M12 12m-7.500 0a7.500 7.500 0 1015 0 7.500 7.500 0 10-15 0M12 12m-3 0a3 3 0 106 0 3 3 0 10-6 0M12 2.500v4M12 17.500v4M2.500 12h4M17.500 12h4'],
- ['c','Capture the defender',1,/eliminat|remov.*defen|overload/i,'Take the piece that guards','M12 3.500l7 2.500v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6zM9 9l6 6M15 9l-6 6'],
- ['d','Discovered attack',1,/discover/i,'Step away, another attacks','M4 20L20 4M15 4h5v5M5 9l5-5M9 4h1v1'],
- ['D','Double check',1,/double check/i,'Two pieces give check at once','M4 4l6 6M20 4l-6 6M10 6v4H6M14 6v4h4M9 20h6M12 14v6'],
- ['X','Exposed king',1,/(exposed|vulnerable|weak) king|king in the/i,'A king with few defenders','M12 3v4M10 5h4M7 20h10M8 17h8l1.500-6.500a3 3 0 00-5.500-1.800 3 3 0 00-5.500 1.800z'],
- ['f','Fork',1,/double attack|\bfork/i,'One piece attacks two targets','M12 20v-7M12 13c-4 0-6-2-6-7M12 13c4 0 6-2 6-7M3.500 8.500L6 5.500l2.500 3M15.500 8.500l2.500-3 2.500 3'],
- ['h','Hanging piece',1,/undefended|hanging|free (queen|rook|knight|bishop)/i,'A piece nobody guards','M12 3v6M7 13.500a5 5 0 1010 0 5 5 0 10-10 0'],
- ['k','Kingside attack',1,/castled king|king attack|king.?side/i,'Against a king castled short','M4 12h13M12 7l5 5-5 5M20.500 5v14'],
- ['p','Pin',1,/\bpin(ned|s)?\b|crosspin|counterpin/i,'A piece that must not move','M4 20l6-6M20 4l-6 6M12 12m-3 0a3 3 0 106 0 3 3 0 10-6 0M15 4h5v5'],
- ['j','Queenside attack',1,/queen.?side/i,'Against a king castled long','M20 12H7M12 7l-5 5 5 5M3.500 5v14'],
- ['F','Sacrifice',1,/sacrific|greek gift/i,'Give material to win more','M12 20V8M7 12l5-5 5 5M5 3.500h14'],
- ['s','Skewer',1,/skewer/i,'The big piece must step aside','M3 21L21 3M9 15m-2.500 0a2.500 2.500 0 105 0 2.500 2.500 0 10-5 0M15.500 8.500m-2 0a2 2 0 104 0 2 2 0 10-4 0'],
- ['t','Trapped piece',1,/trap|no escape|stuck/i,'A piece with no way out','M5 4v16M19 4v16M5 4h14M5 20h14M10 4v16M14.500 4v16'],
- ['a','Attraction',2,/attract|magnet|decoy/i,'Pull a piece to a bad square','M6 4v8a6 6 0 1012 0V4h-4v8a2 2 0 11-4 0V4zM6 8h4M14 8h4'],
- ['l','Clearance',2,/clear/i,'Empty a square or a line','M4 12h16M4 6h5M15 6h5M4 18h5M15 18h5'],
- ['v','Defensive move',2,/defensive|\bdefend\b|prophyl/i,'Hold your position together','M12 3.500l7 2.500v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z'],
- ['e','Deflection',2,/deflect|luring|\blure/i,'Pull a guard off its duty','M4 19l8-8M12 11h8M16 7l4 4-4 4M4 5h4'],
- ['I','Interference',2,/interfer|interrupt/i,'Step between two pieces','M3 12h5M16 12h5M12 5v14M9.500 5h5M9.500 19h5'],
- ['i','Intermezzo',2,/intermed|in-between|zwischen/i,'First a threat, then the move','M4 12h4M16 12h4M12 8v8M8.500 12a3.500 3.500 0 017 0 3.500 3.500 0 01-7 0'],
- ['q','Quiet move',2,/quiet|patience/i,'No check, no capture, big threat','M19 14a7.500 7.500 0 01-9-9 7.500 7.500 0 109 9z'],
- ['x','X-ray attack',2,/x-?ray|windmill/i,'Through an enemy piece','M3 12h4M17 12h4M9 8h6v8H9zM9.500 12h5'],
- ['z','Zugzwang',2,/zugzwang/i,'Every move makes it worse','M12 4a8 8 0 108 8M12 8v4l3 2M16 4h4v4'],
- ['m','Checkmate',3,/mate\b|mating|king tactics/i,'All mates, any length','M12 3v4M10 5h4M7 20h10M8 17h8l1.500-6.500a3 3 0 00-5.500-1.800 3 3 0 00-5.500 1.800zM9.500 13l5-2'],
- ['b','Back rank mate',3,/back.?rank/i,'Stuck behind its own pawns','M4 20h16M4 16h16M12 4v9M8.500 9.500L12 13l3.500-3.500'],
- ['S','Smothered mate',3,/smother/i,'A knight mates a boxed-in king','M4 4h16v16H4zM9 9h6v6H9zM4 4l5 5M20 4l-5 5M4 20l5-5M20 20l-5-5'],
- ['y',"Anastasia's mate",3,/anastasia/i,'Knight and rook at the edge','M19.500 4v16M5 12h11M12.500 8.500L16 12l-3.500 3.500M5 5v3M5 16v3'],
- ['u','Arabian mate',3,/arabian/i,'Knight and rook in the corner','M20 20V4H4M15.500 8.500L7 17M7 12v5h5'],
- ['V','Dovetail mate',3,/dovetail|cozio/i,'Queen next to the king','M12 5v14M12 12L5 6M12 12l7-6M12 12l-5 7M12 12l5 7'],
- ['H','Hook mate',3,/hook mate/i,'Rook, knight and pawn','M15 4v10a4.500 4.500 0 11-9 0v-2M15 4m-2 0h4M3.500 14L6 11.500 8.500 14'],
- ['N','En passant',4,/en passant/i,'The special pawn capture','M6 20V8M18 4v5M18 12l-9-6M9 10V6h4'],
- ['P','Promotion',4,/promot|power of pawns/i,'A pawn becomes a piece','M12 20v-6M8 20h8M6.500 11L5 4.500l4 3 3-4 3 4 4-3L17.500 11z'],
- ['U','Underpromotion',4,/underpromot/i,'A knight, rook or bishop instead','M12 4v10M8 10l4 4 4-4M6 20h12'],
- ['o','Open file, 7th rank',5,/open files?\b|seventh rank/i,'Rooks get inside','M8 4v16M16 4v16M12 19V6M9.800 8.200L12 6l2.200 2.200'],
- ['w','Draw',5,/\bdraws?\b|stalemate/i,'Save half a point','M5 9.500h14M5 14.500h14']],GRP=['Phases','Motifs','Advanced','Mates','Special moves','More from your books'];
+ ['O','Opening',0,/\bopening\b/i,'A tactic in the first moves'],
+ ['M','Middlegame',0,/middle ?game/i,'Most pieces are still there'],
+ ['E','Endgame',0,/endgame/i,'Few pieces are left'],
+ ['r','Rook endgame',0,/rook end/i,'Only rooks and pawns'],
+ ['B','Bishop endgame',0,/bishop end/i,'Only bishops and pawns'],
+ ['n','Knight endgame',0,/knight end/i,'Only knights and pawns'],
+ ['Q','Queen endgame',0,/queen end/i,'Only queens and pawns'],
+ ['G','Queen and rook endgame',0,/queen and rook/i,'Queens, rooks and pawns'],
+ ['g','Pawn endgame',0,/pawn end/i,'Only pawns'],
+ ['A','Advanced pawn',1,/advanced pawn|passed pawn|push it|power of pawns/i,'A pawn deep in enemy land'],
+ ['7','Attacking f2 or f7',1,/\bf2\b|\bf7\b/i,'The weak pawn next to the king'],
+ ['c','Capture the defender',1,/eliminat|remov.*defen|overload/i,'Take the piece that guards'],
+ ['d','Discovered attack',1,/discover/i,'Step away, another attacks'],
+ ['D','Double check',1,/double check/i,'Two pieces give check at once'],
+ ['X','Exposed king',1,/(exposed|vulnerable|weak) king|king in the/i,'A king with few defenders'],
+ ['f','Fork',1,/double attack|\bfork/i,'One piece attacks two targets'],
+ ['h','Hanging piece',1,/undefended|hanging|free (queen|rook|knight|bishop)/i,'A piece nobody guards'],
+ ['k','Kingside attack',1,/castled king|king attack|king.?side/i,'Against a king castled short'],
+ ['p','Pin',1,/\bpin(ned|s)?\b|crosspin|counterpin/i,'A piece that must not move'],
+ ['j','Queenside attack',1,/queen.?side/i,'Against a king castled long'],
+ ['F','Sacrifice',1,/sacrific|greek gift/i,'Give material to win more'],
+ ['s','Skewer',1,/skewer/i,'The big piece must step aside'],
+ ['t','Trapped piece',1,/trap|no escape|stuck/i,'A piece with no way out'],
+ ['a','Attraction',2,/attract|magnet|decoy/i,'Pull a piece to a bad square'],
+ ['l','Clearance',2,/clear/i,'Empty a square or a line'],
+ ['v','Defensive move',2,/defensive|\bdefend\b|prophyl/i,'Hold your position together'],
+ ['e','Deflection',2,/deflect|luring|\blure/i,'Pull a guard off its duty'],
+ ['I','Interference',2,/interfer|interrupt/i,'Step between two pieces'],
+ ['i','Intermezzo',2,/intermed|in-between|zwischen/i,'First a threat, then the move'],
+ ['q','Quiet move',2,/quiet|patience/i,'No check, no capture, big threat'],
+ ['x','X-ray attack',2,/x-?ray|windmill/i,'Through an enemy piece'],
+ ['z','Zugzwang',2,/zugzwang/i,'Every move makes it worse'],
+ ['m','Checkmate',3,/mate\b|mating|king tactics/i,'All mates, any length'],
+ ['b','Back rank mate',3,/back.?rank/i,'Stuck behind its own pawns'],
+ ['S','Smothered mate',3,/smother/i,'A knight mates a boxed-in king'],
+ ['y',"Anastasia's mate",3,/anastasia/i,'Knight and rook at the edge'],
+ ['u','Arabian mate',3,/arabian/i,'Knight and rook in the corner'],
+ ['V','Dovetail mate',3,/dovetail|cozio/i,'Queen next to the king'],
+ ['H','Hook mate',3,/hook mate/i,'Rook, knight and pawn'],
+ ['N','En passant',4,/en passant/i,'The special pawn capture'],
+ ['P','Promotion',4,/promot|power of pawns/i,'A pawn becomes a piece'],
+ ['U','Underpromotion',4,/underpromot/i,'A knight, rook or bishop instead'],
+ ['o','Open file, 7th rank',5,/open files?\b|seventh rank/i,'Rooks get inside'],
+ ['w','Draw',5,/\bdraws?\b|stalemate/i,'Save half a point']],GRP=['Phases','Motifs','Advanced','Mates','Special moves','More from your books'];
 const moName=c=>MOT.find(m=>m[0]===c)[1],moCache=new WeakMap();
 function motOf(p){let r=moCache.get(p);if(r===undefined){if(p.mo)r=p.mo;else{const s=SETS[p.sid],x=(s&&s.ch[p.c]||'')+' | '+(p.t||'');r=MOT.filter(m=>m[3].test(x)).map(m=>m[0]).join('')}moCache.set(p,r)}return r}
 const ico=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
 // the theme menu: one row for everything, then the groups. count(letter) gives the number of puzzles, 0 hides the row
-function themeMenu(box,count,all,allTxt){const g=GRP.map((name,i)=>[name,MOT.filter(m=>m[2]===i&&count(m[0]))]).filter(x=>x[1].length),row=(k,n,t,d,c)=>'<button class="th" data-m="'+k+'"><span class="ti">'+ico(d)+'</span><span class="tn">'+n+'<small>'+t+'</small></span><span class="tc">'+(c||'')+'</span><span class="tk">'+ico('M5 12.500l4.500 4.500L19 7.500')+'</span></button>';
- box.innerHTML='<div class="jump">'+g.map((x,i)=>'<button data-j="'+i+'">'+x[0]+'</button>').join('')+'</div>'+(all?'<h3>Recommended</h3><div class="g panel">'+row('',all,allTxt,'M4 7h3l9 10h4M4 17h3l3-3.500M13 10l3-3h4M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500')+'</div>':'')+g.map((x,i)=>'<h3 data-g="'+i+'">'+x[0]+'</h3><div class="g panel">'+x[1].map(m=>row(m[0],m[1],m[4],m[5],count(m[0]))).join('')+'</div>').join('')}
+function themeMenu(box,count,all,allTxt){const g=GRP.map((name,i)=>[name,MOT.filter(m=>m[2]===i&&count(m[0]))]).filter(x=>x[1].length),row=(k,n,t,c)=>'<button class="th" data-m="'+k+'"><span class="ti">'+sign(k)+'</span><span class="tn">'+n+'<small>'+t+'</small></span><span class="tc">'+(c||'')+'</span><span class="tk">'+ico('M5 12.500l4.500 4.500L19 7.500')+'</span></button>';
+ box.innerHTML='<div class="jump">'+g.map((x,i)=>'<button data-j="'+i+'">'+x[0]+'</button>').join('')+'</div>'+(all?'<h3>Recommended</h3><div class="g panel">'+row('',all,allTxt)+'</div>':'')+g.map((x,i)=>'<h3 data-g="'+i+'">'+x[0]+'</h3><div class="g panel">'+x[1].map(m=>row(m[0],m[1],m[4],count(m[0]))).join('')+'</div>').join('')}
 const markThemes=(box,sel)=>box.querySelectorAll('.th').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m?sel.includes(b.dataset.m):!sel));
 const jumpTo=(box,e)=>{const b=e.target.closest('[data-j]');if(b)box.querySelector('h3[data-g="'+b.dataset.j+'"]').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return!!b};
 const flip=(str,c)=>str.includes(c)?str.replace(c,''):str+c;
@@ -472,7 +532,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='27 December 2026, 00:31';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='27 December 2026, 09:47';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
