@@ -218,7 +218,7 @@ const X0=201,xy=(c,r,y0)=>[X0+c*SX,y0-r*SY];
 const tri=[-2,-1,0,1,2,1,0,-1];
 function wave(x,y,c,k=1){return st(`M${x-13*k} ${y}q${3.3*k} ${-4.2*k} ${6.6*k} 0t${6.6*k} 0t${6.6*k} 0t${6.6*k} 0`,c,2)}
 function shore(d,c){return st(d,c.s1,46)+st(d,c.s2,25)+st(d,c.foam,7)}
-function pier(cells,y0,c,water){ // cells: [col,row] in road order, one full square each
+function pier(cells,y0,c,water,i0=0){ // cells: [col,row] in road order, one full square each. i0: the place of the first one in the whole road
  const key=q=>q.join(),set=new Set(cells.map(key));let post='',side='',top='';const H=11;
  cells.forEach(([a,r],i)=>{const[x,y]=xy(a,r,y0),L=[x-SX,y],B=[x,y+SY],R=[x+SX,y],T=[x,y-SY];
   const bl=!set.has(key([a-1,r-1])),br=!set.has(key([a+1,r-1]));
@@ -229,7 +229,7 @@ function pier(cells,y0,c,water){ // cells: [col,row] in road order, one full squ
   if(bl&&br)post+=ring([B[0],B[1]])+leg([B[0],B[1]]);
   // planks lie across the walking direction
   const nx=cells[i+1]||cells[i-1],up=(nx[0]-a)*(nx[1]-r)>0,n=5,U=up?[[L,B],[T,R]]:[[R,B],[T,L]],lerp=(p0,p1,t)=>[p0[0]+(p1[0]-p0[0])*t,p0[1]+(p1[1]-p0[1])*t];
-  for(let k=0;k<n;k++){const a0=k/n,a1=(k+1)/n;const E1=up?[L,T]:[R,T],E2=up?[B,R]:[B,L];const q=[lerp(...E1,a0),lerp(...E1,a1),lerp(...E2,a1),lerp(...E2,a0)];top+=p(poly(q),c.pl[(k+i*2)%c.pl.length],`stroke="${c.pl[(k+i*2)%c.pl.length]}" stroke-width=".5"`)+st('M'+q[0].map(f).join(' ')+'L'+q[3].map(f).join(' '),c.gap,1.5,'stroke-linecap="butt"')}
+  for(let k=0;k<n;k++){const a0=k/n,a1=(k+1)/n;const E1=up?[L,T]:[R,T],E2=up?[B,R]:[B,L];const q=[lerp(...E1,a0),lerp(...E1,a1),lerp(...E2,a1),lerp(...E2,a0)];top+=p(poly(q),c.pl[(k+(i+i0)*2)%c.pl.length],`stroke="${c.pl[(k+(i+i0)*2)%c.pl.length]}" stroke-width=".5"`)+st('M'+q[0].map(f).join(' ')+'L'+q[3].map(f).join(' '),c.gap,1.5,'stroke-linecap="butt"')}
   if(bl)side+=st(`M${f(L[0])} ${f(L[1]+.8)}L${f(B[0])} ${f(B[1]+.8)}`,c.edge,1.6);if(br)side+=st(`M${f(B[0])} ${f(B[1]+.8)}L${f(R[0])} ${f(R[1]+.8)}`,c.edge,1.6)});
  return{post,s:side+top}}
 function road(o){let S=[];const{y0,from,to,lit,dim,ink,sh}=o,FX=o.fx||{},P=o.pawn;

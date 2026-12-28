@@ -130,16 +130,17 @@ function moveSfx(){if(!M.set.sound||!AC)return;if(!mBuf){const sr=AC.sampleRate,
 // ---------- views ----------
 let view='home',P=null,token=0,openSet=null,tT=null;
 const board=Board($('board'),Chess);
-const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,2800)};
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.remove('bye');e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{e.classList.add('bye');tT=setTimeout(()=>e.hidden=true,220)},2700)};
 const VIEWS={home:'vHome',open:'vOpen',acc:'vAcc',tac:'vTac',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight'},TABS=['home','tac','prog'];
 // how many pages deep a page lies; the map keeps the tab bar
 const DEEP={set:1,train:1,storm:1,knight:1,open:2,acc:2,play:3,run:4,end:4},depth=v=>DEEP[v]||0,hasBar=v=>TABS.includes(v)||v==='open';
-function reveal(v){view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!hasBar(v)}
-function show(v){token++;const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();if(v!=='run')stopRun();if(v!=='knight')stopKnight();if(v!=='acc')acStop();reveal(v);const tab=v==='open'?'tac':v;
+// stay: the page that is left goes on being shown, because it slides away. It must never be hidden in between, or its own animations start again
+function reveal(v,stay){if(stay&&v!==view)$(VIEWS[view]).classList.add('gl');view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!hasBar(v)}
+function show(v){token++;const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();if(v!=='run')stopRun();if(v!=='knight')stopKnight();if(v!=='acc')acStop();const slide=a!==v&&!calm();reveal(v,slide);const tab=v==='open'?'tac':v;
  for(const b of $('tabs').children){const on=b.dataset.v===tab;b.classList.toggle('pop',on&&a!==v&&TABS.includes(a)&&TABS.includes(v));b.setAttribute('aria-current',on?'page':'false')}
  if(v!=='play'){P=null;scope=null;RN=null;mixed=free=false;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
- const slide=a!==v&&!calm();if(slide&&v==='open'&&oAnim)oLate=430;refresh();if(v==='open'&&a!=='open'&&!oBusy)place(a==='play');
- if(slide)a==='run'||v==='run'||v==='end'?0:TABS.includes(a)&&TABS.includes(v)||[a,v].sort().join()==='home,open'?glide(a,v):depth(a)!==depth(v)&&push(a,v);if(v!=='play')look()}
+ if(slide&&v==='open'&&oAnim)oLate=430;refresh();if(v==='open'&&a!=='open'&&!oBusy)place(a==='play');
+ if(slide){if(a==='run'||v==='run'||v==='end')soft(v);else if(TABS.includes(a)&&TABS.includes(v)||[a,v].sort().join()==='home,open')glide(a,v);else if(depth(a)!==depth(v))push(a,v);else soft(v);if(!gl||gl.soft)$(VIEWS[a]).classList.remove('gl')}if(v!=='play')look()}
 const refresh=()=>{if(view==='home')renderHome();else if(view==='open'){if(oAnim){const a=oAnim;oAnim=null;celebrate(a)}else renderOpen()}else if(view==='tac')renderTac();else if(view==='prog')renderProg();else if(view==='set')renderSet()};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.dataset.v!==view)show(b.dataset.v)};
 const learned=a=>a.filter(p=>(card(p)||{}).st==='review').length;
@@ -185,7 +186,7 @@ $('bSetBack').onclick=()=>show('tac');$('sMap').onclick=()=>openMap(openSet,'set
 $('sOn').onchange=e=>{const s=SETS[openSet];s.on=e.target.checked;s.upd=Date.now();touch('set~'+s.id)};
 let backTo='home';const go=(sc,b)=>{scope=sc;backTo=b;wasExtra=null;Engine.start();let p=nextPuzzle();if(!p&&sc&&sc.sid){free=true;p=nextPuzzle()}if(!p){scope=null;mixed=free=false;toast('Nothing left to train here right now.');return}enter(p)};
 // from any page to the board
-function enter(p){const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();reveal('play');startPuzzle(p);if(a!=='play'&&!calm())push(a,'play')}
+function enter(p){const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();reveal('play',!calm());startPuzzle(p);if(a!=='play'&&!calm())push(a,'play')}
 $('sCh').onclick=e=>{const b=e.target.closest('[data-c]');if(b)openMap(openSet,'set',+b.dataset.c)};
 $('bSetTrain').onclick=()=>go({sid:openSet},'set');
 
@@ -322,14 +323,15 @@ $('bQuit').onclick=()=>{if(RN&&RN.done)return toMap();show(backTo);if(backTo==='
 // in the two books every other move that is just as good was worked out before (field a, and this list), so a wrong move needs no engine
 const ALSO={};for(const x of 'R3-3 4 b7c7|R4-11 4 c3e1|R4-43 10 g7b2 g7h6|R4-44 0 h6h4 a6a5 e8e7 b8a7 e6e7 b8a8 e6e4 b7b6 e6f6 c7c5 g6e4|R5-37 8 a1d1 a2a4|R7-19 6 h2h3 d2e4|R10-16 2 c3e4|R12-14 0 d2d1|R13-15 0 g6g1 c8c6 g6c6 g6e6 c8g8 g6d3|R15-6 2 d4d5|R15-7 2 g2f3|R16-17 2 f8f7|R17-8 4 d5e5 d5e6 d5c6 d5d6|R17-21 12 f2f1|R18-12 0 f5f2|R20-2 0 c1g5|R20-13 0 a8b8|R23-6 2 b1b2 b3b4 a2a3 f1f3 f1f2 c2c4 f1h1 f1e1 f1c1 f1d1|R23-8 0 h1c1|R24-4 2 h7h6 d8c7 e6e5|R24-6 2 g4f5|R24-7 2 f8c5|R24-11 2 a1a4 h2h3 e2c1 b2b4|R24-12 2 b2b4|R24-14 6 a3d6|R25-3 2 a2e2 a2a4 a2b2|R25-3 4 b1a1 a2a1 a2c2 a2b2 e3f1 e3g2 e3d1 e3c2|R25-4 0 b4b5 a2a4 h3h4 b2b3 b1d1|R25-4 2 b1c1|R25-7 0 e1f3 d1d3 a1a2 g2g1|R25-7 2 f1e1 h2h4 d1d2 d1c1 a1c1 f2f3 d1c2 h2h3 a1a2 a4a5 f1g1 d1b1 g2h1 g2g1|R25-9 2 c8b7 g7g5|R25-13 2 g2e3|R25-14 0 g1f1 e2e1 g2g3 g1h2 e2e3 c2c3|R25-15 0 f3d2 g2g3 f1e2 e1c1 e1b1 f3g1|R25-15 4 f1e1 f3h2 c2c4|R25-15 6 d2b1 d2f3 c2c3|R25-18 4 c2c4|R25-19 0 f8c8 a8c8|R25-21 0 h7h5 e6c8 d8g8|R25-21 2 d8f8|R25-21 4 g7g6 d8d7 e7f8|R25-21 6 g7g6 a8b8 d8d7 d8f8 f7f6 h7h5 d8b8 e7f8 d8h8 d8e8 d8g8 c6b8 e7e6 e7f6 e7e8 e7d7 c6a5|R25-22 4 e4e7|R25-24 4 a1d1|R26-6 0 g3g4|R27-3 6 h4h5|R27-13 2 c3a4|R28-7 0 g2d5|R28-10 8 d5c3|R28-12 0 e2c3|R28-13 0 b2b3|R28-14 2 d3d5 d3d4|R28-19 8 e3f5 e3f1|R28-21 6 g7h6|R28-24 0 d1g4|R28-28 12 g7c7 g7e7|R28-30 0 g3h4 a4a5|R28-33 2 e4d5|S12 4 c6b7 c6a8|S13 0 f4f5|S16 0 c6a5|S29 6 a7a6|S29 8 h7g8|S32 0 d1a4|S33 0 f3e1 g1h1 g1f2 c1e1 c1a3 c1b2 c1e3 b5f1 b5e2 b5d3|S33 4 c3c5 b5f1 b5e2|S33 6 c1a1 c1d2 c1e1 c1f1 c1b1 g2g3 f3e1 c1d1 g1f2 a4b5 g1f1|S50 4 g4g3 g4h5|S51 2 h5g6|S63 0 c4c5 d3d6|S68 0 b8c6 f8e8|S70 0 a8b8|S70 2 a8a7 a8b7 a8b8|S74 2 h5g5|S88 0 g1h1 f3e1 f3g5 b3c3|S90 4 g4g5 b4b3 b4a4 b4a3|S98 0 c7c8q|S112 0 g4f3|S118 0 f3h1|S126 2 a3h3 g4e6|S129 0 c1g1 c1c2 e2e1 c1e1 c1d1 c1a1|S129 2 e2h2 f7f8n e2a2 e2e1 e2d2 e2c2 c1d1 c1a1 c1e1|S130 4 c6d7|S134 0 g7h6 a6a5 c8c5 g8h8 g8f8 b7b6 g7h8 c8c6 c8f8 c8e8 f7f5 c8a8 c8b8 g6g5'.split('|')){const [id,i,...u]=x.split(' ');ALSO[id+' '+i]=u}
 const KNOWN=['ratsma','seirawan','storm','mine'];
-function startPuzzle(p){const my=++token;Engine.clear();const all=p.u.split(' '),k=p.k?1:0;let n=all.length;if((n-1)%2!==k)n--; // end on my own move
+// go: the next puzzle of the same list, its pieces fade in over the old ones
+function startPuzzle(p,go){const my=++token;born=performance.now();Engine.clear();const all=p.u.split(' '),k=p.k?1:0;let n=all.length;if((n-1)%2!==k)n--; // end on my own move
  const g=new Chess(p.f),fens=[g.fen()],mv=[];for(const u of all.slice(0,Math.max(n,k+1))){mv.push(uciMove(g,u));fens.push(g.fen())}
  P={p,k,u:all.slice(0,mv.length),mv,fens,ply:0,miss:0,help:0,wrong:[],done:false,view:0,best:{},old:card(p)};
  const me=firstSide(p);P.me=me;$('pTurn').querySelector('i').className=me==='b'?'b':'';$('pTurn').querySelector('span').textContent=sideName(me)+' to play';
  const c=counts(),tot=c.due+c.nw,now=Date.now();P.extra=RN?!!P.old&&P.old.due>now:free&&!(P.old?P.old.due<=now:scope||newLeft()>0);$('pLeft').textContent=RN?RN.l.length-RN.i+' left':P.extra?'Extra puzzle':(tot||1)+' left';
  if(!RN&&P.extra&&wasExtra===false)toast("Today's list is done. These are extra.");wasExtra=P.extra;played.add(p);$('bNext').textContent='Next puzzle';
  $('pMsg').innerHTML='';$('pAfter').hidden=true;$('fSolve').hidden=false;$('fDone').hidden=true;$('bHint').disabled=$('bShow').disabled=false;$('pInfo').scrollTop=0;$('wOut').innerHTML='';
- $('board').classList.remove('flash-ok','flash-no','flash-win');board.onMove=m=>onMove(m,my);board.set(p.f,{orient:me,interactive:!k});
+ $('board').classList.remove('flash-ok','flash-no','flash-win');board.onMove=m=>onMove(m,my);board.set(p.f,{orient:me,interactive:!k,fade:go});if(go&&!calm())for(const[e,y]of[[$('pTurn'),6],[$('fSolve'),0]])e.animate([{opacity:0,transform:'translateY('+y+'px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
  if(k)setTimeout(()=>{if(my===token)reply()},600);else warm()}
 const setAt=(i,o={})=>board.set(P.fens[i],{last:i?[P.mv[i-1].from,P.mv[i-1].to]:null,...o});
 function reply(){P.ply++;setAt(P.ply,{interactive:true,anim:P.mv[P.ply-1]});moveSfx();warm()}
@@ -337,7 +339,9 @@ const msg=(cls,t,b)=>{$('pMsg').innerHTML='<div class="msg '+cls+'"><b>'+esc(t)+
 // engine score after a move, seen from the side that moved. Mate = 100000 - moves
 async function after(fen,depth,ms){const g=new Chess(fen);if(g.isCheckmate())return{v:1e5,pv:[]};if(g.isStalemate()||g.isInsufficientMaterial())return{v:0,pv:[]};const r=await Engine.eval(fen,depth,ms);if(!r)return null;return{v:r.mate!==undefined?(r.mate>0?-1e5+r.mate:1e5+r.mate):-r.cp,pv:r.pv}}
 // files of your own: look for all good moves while you think
-let wasExtra=null;
+let wasExtra=null,born=0;
+// a double tap on "Next puzzle" must not land on Hint or Show move, which come to the same place
+const tooSoon=()=>performance.now()-born<350;
 function warm(){if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
 const isM=v=>Math.abs(v)>9e4;
 async function alsoWorks(u,fen){const alt=P.p.a&&P.p.a[P.ply];if(alt&&alt.split(' ').includes(u)||(ALSO[P.p.id+' '+P.ply]||[]).includes(u))return true;const j=P.best[P.ply],want=P.u[P.ply];if(!j||!Engine.ready)return false;
@@ -357,20 +361,20 @@ async function onMove(m,my){if(my!==token||P.done)return;moveSfx();const u=m.fro
  // the piece goes back by itself, or at once when you touch the board
  let back=false;const undo=()=>{if(back||my!==token||P.done)return;back=true;setAt(i,{interactive:true,anim:{from:m.to,to:m.from}});if($('bHint').disabled=P.hint===i)board.hint(P.u[i].slice(0,2));$('bShow').disabled=false};board.onBusy=undo;setTimeout(undo,ok?900:450)}
 // one tap marks the piece that has to move, and names the theme below the board
-$('bHint').onclick=()=>{if(!P||P.done||!board.interactive)return;P.help++;const i=P.ply;P.hint=i;board.hint(P.u[i].slice(0,2));$('bHint').disabled=true;
+$('bHint').onclick=()=>{if(!P||P.done||!board.interactive||tooSoon())return;P.help++;const i=P.ply;P.hint=i;board.hint(P.u[i].slice(0,2));$('bHint').disabled=true;
  const ch=SETS[P.p.sid].ch[P.p.c],nt=i===P.k&&P.p.m&&P.p.m[0]||'';msg('',ch&&ch!=='All puzzles'?ch:P.p.t||'Look for checks and captures',nt||(ch!=='All puzzles'&&P.p.t!==ch?P.p.t:''))};
-$('bShow').onclick=()=>{if(!P||P.done||!board.interactive)return;P.help++;board.play(P.u[P.ply])};
+$('bShow').onclick=()=>{if(!P||P.done||!board.interactive||tooSoon())return;P.help++;board.play(P.u[P.ply])};
 function finish(){const p=P.p,clean=!P.miss&&!P.help,mate=board.mate();if(mate&&M.set.fall)sfx('mate');P.done=true;P.now=Date.now();board.lock();board.onMove=null;Engine.clear();
  if(clean){board.flash('win');sfx('win');msg('win',mate?'Checkmate':'Solved','First try, no help.')}else{board.flash('ok');sfx('ok');msg('',mate?'Checkmate':'Line finished',[P.miss?pl(P.miss,'wrong move'):'',P.help?(P.miss?'used help':'Used help'):''].filter(Boolean).join(', ')+'. It comes back soon.')}
  // saved right away, so closing the app loses nothing; a different grade replaces it
  P.all=schedAll(P.old,P.now);P.keep=P.extra&&!!P.old&&clean;$('pGrades').hidden=P.keep;if(P.keep)msg('win',mate?'Checkmate':'Solved','First try, no help. Next review still '+whenTxt(P.old.due)+'.');else setGrade(clean?3:1);const t=dstr();if(!P.old&&(!scope||RN)){if(M.nd.d!==t)M.nd={d:t,n:0};M.nd.n++}const d=M.days[t]=M.days[t]||{n:0,ok:0};d.n++;if(clean)d.ok++;touch('meta');if(RN){if(!clean)RN.bad++;if(RN.i+1>=RN.l.length)endRow()}else if(!P.old)closeRow(p);
- $('fSolve').hidden=true;$('fDone').hidden=false;$('pAfter').hidden=false;$('pInfo').scrollTop=0;
+ $('fSolve').hidden=true;$('fDone').hidden=false;$('pAfter').hidden=false;$('pInfo').scrollTop=0;if(!calm())for(const[e,d]of[[$('pAfter'),90],[$('fDone'),0]])e.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260,delay:d,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'});
  const s=SETS[p.sid];$('pMeta').textContent=[s.name,s.ch[p.c]!=='All puzzles'?s.ch[p.c]:'',p.t!==s.ch[p.c]?p.t:''].filter(Boolean).join(' · ');
  // what was played in the game can be tried on the board too
  if(p.y&&!P.wrong.some(w=>!w.i&&w.u===p.y.u))P.wrong=[{i:0,u:p.y.u,san:p.y.s},...P.wrong];$('wChips').innerHTML=P.wrong.map((w,k)=>'<button data-k="'+k+'">'+esc(label(w.i,w.san))+'?</button>').join('');$('pWhy').hidden=false;P.view=P.u.length;renderAfter()}
 function setGrade(G){P.grade=G;C[P.p.sid][P.p.id]=P.all[G-1];touch('pr~'+P.p.sid+'~'+Math.floor(P.p.i/CH));$('pGrades').innerHTML=['Again','Hard','Good','Easy'].map((l,k)=>'<button data-g="'+(k+1)+'" aria-pressed="'+(G===k+1)+'">'+l+'<small>'+fmtIvl(P.all[k])+'</small></button>').join('')}
 $('pGrades').onclick=e=>{const b=e.target.closest('[data-g]');if(b)setGrade(+b.dataset.g)};
-$('bNext').onclick=()=>{if(RN){if(RN.done)return toMap();RN.i++;return startPuzzle(RN.l[RN.i])}const n=nextPuzzle(P&&P.p);if(n)startPuzzle(n);else{const b=backTo;show(b);if(b==='train')renderTrain();toast('All done here for now.')}};
+$('bNext').onclick=()=>{if(RN){if(RN.done)return toMap();RN.i++;return startPuzzle(RN.l[RN.i],true)}const n=nextPuzzle(P&&P.p);if(n)startPuzzle(n,true);else{const b=backTo;show(b);if(b==='train')renderTrain();toast('All done here for now.')}};
 // your own games: what you played, and where
 const SITE={l:'Lichess',c:'Chess.com',f:''},cap=t=>t?t[0].toUpperCase()+t.slice(1):'';
 function gameNote(p){const y=p.y,d=y.t?new Date(y.t*1000):null,day=d?d.toLocaleDateString('en-GB',{day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})}):'';
@@ -406,7 +410,7 @@ document.addEventListener('keydown',e=>{if(view!=='play'||!P||!P.done||document.
 // ---------- add a PGN ----------
 let draft=null;
 const addMode=m=>{for(const [k,id] of [['pick','aPick'],['busy','aBusy'],['prev','aPrev']])$(id).hidden=k!==m};
-function openAdd(){draft=null;$('aErr').textContent='';addMode('pick');$('aT').textContent='Add a PGN';if(!$('dAdd').open)$('dAdd').showModal()}
+function openAdd(){draft=null;$('aErr').textContent='';addMode('pick');$('aT').textContent='Add a PGN';$('dAdd').showModal()}
 $('bAdd0').onclick=$('bAddH').onclick=openAdd;$('bAddClose').onclick=()=>$('dAdd').close();$('bFile').onclick=()=>$('fPgn').click();
 try{$('aText').value=sessionStorage.getItem('pt-draft')||''}catch(e){}$('aText').oninput=e=>{try{sessionStorage.setItem('pt-draft',e.target.value)}catch(x){}};
 $('fPgn').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;const txt=[];try{for(const f of fs)txt.push(PGN.decode(await f.arrayBuffer()))}catch(x){$('aErr').textContent='That file could not be opened.';return}e.target.value='';read(txt.join('\n\n'),fs[0].name.replace(/\.[a-z0-9]+$/i,'').replace(/[_]+/g,' ').trim()+(fs.length>1?' +'+(fs.length-1):''))};
@@ -595,30 +599,45 @@ const subTxt=(b,k=0)=>solved(b.a)-k+' of '+pl(b.a.length,'puzzle');
 const oRow=()=>oGeo.b.rows[oSel],viewRow=(q,done,now)=>({n:q.n,piece:q.piece,done,now});
 const mapW=()=>$('vOpen').clientWidth||innerWidth,mapKey=(b,z)=>b.sid+b.k+'|'+z.d.map(x=>x[1]||'-').join('')+mapW();
 function drawMap(b,was){ // was: {r, pawn} = show the stone r as it was before its last puzzle
- const land=landFor(b.sid),z=state(b,was?was.r:-1),pr=was?was.pawn:z.pr,R=b.rows,w=mapW(),v=R.map((q,r)=>q.gap?q:viewRow(q,z.d[r],r===pr));oKey=mapKey(b,z);
+ const land=landFor(b.sid),z=state(b,was?was.r:-1),pr=was?was.pawn:z.pr,w=mapW(),v=b.rows.map((q,r)=>q.gap?q:viewRow(q,z.d[r],r===pr));oKey=mapKey(b,z);
  // the road is there already: only stones that look different are drawn again
  if(oGeo&&oGeo.b===b&&oGeo.w===w){v.forEach((q,r)=>drawStone(r,q));Object.assign(oGeo,{N:z.N,pr});putPawn(pr);putBub(z.N);return oGeo}
- const L=MAPS.landOf(land),m=MAPS.build(land,v,[]),OX=(w-402)/2+210,OY=160,box='left:0;top:0;width:'+(w+420)+'px;height:'+(m.H+320)+'px" viewBox="'+-OX+' -160 '+(w+420)+' '+(m.H+320)+'"',px=(x,y)=>'left:'+(OX+x)+'px;top:'+(OY+y)+'px;';
- $('oMap').style.height=m.H+320+'px';
- $('oMap').innerHTML='<svg class="base" style="'+box+'>'+m.still+'</svg><svg class="base" id="oRoad" style="'+box+'>'+m.road+'</svg>'
-  +m.live.map((l,i)=>{const[bx,by,bw,bh]=l.box,k=l.mv.replace(/\d/,''),n=+(l.mv.match(/\d/)||[0])[0];return '<svg class="mv '+k+'" style="'+px(l.x+bx,l.y+by)+'width:'+bw+'px;height:'+bh+'px;transform-origin:'+-bx+'px '+-by+'px;animation-delay:'+-(n*1.7+i*.6)+'s" viewBox="'+l.box.join(' ')+'">'+l.s+'</svg>'}).join('')
-  +'<svg id="oRing" width="120" height="110" viewBox="-60 -55 120 110"></svg><svg id="oPawn" width="140" height="230" viewBox="-70 -180 140 230"></svg><div id="oBub"><svg class="nxt" width="60" height="44" viewBox="-30 -32 60 44">'+MAPS.bubble(L)+'</svg></div>';
- const mv=[...$('oMap').querySelectorAll('.mv')].map((e,i)=>[e,m.live[i].y+m.live[i].box[1],m.live[i].box[3]]);
- oGeo={...m,b,L,OX,OY,N:z.N,pr,w,v:v.map(q=>JSON.stringify([q.done,q.now])),mv,at:-1e9};putPawn(pr);putBub(z.N);near();return oGeo}
-function drawStone(r,q){if(q.gap)return;const k=JSON.stringify([q.done,q.now]),o=$('oRoad').querySelector('[data-r="'+r+'"]');if(oGeo.v[r]!==k||o.style.visibility){oGeo.v[r]=k;o.innerHTML=MAPS.stone(oGeo.L,q,r);o.style.visibility=''}}
-// trees and boats move only near the window: a long road has dozens of them
-function near(){if(!oGeo)return;const t=$('oScroll').scrollTop;if(Math.abs(t-oGeo.at)<260)return;oGeo.at=t;const a=t-900,b=t+$('vOpen').clientHeight+900;for(const[e,y,h]of oGeo.mv)e.style.display=y+h>a&&y<b?'':'none'}
+ const L=MAPS.landOf(land),m=MAPS.build(land,v),OX=(w-402)/2+210,OY=OVER;
+ $('oMap').style.height=m.H+2*OVER+'px';
+ $('oMap').innerHTML='<div id="oBase"></div><div id="oRoad"></div><div id="oLive"></div><svg id="oRing" width="120" height="110" viewBox="-60 -55 120 110"></svg><svg id="oShade" width="80" height="60" viewBox="-40 -30 80 60">'+MAPS.pawnShade()+'</svg><svg id="oPawn" width="140" height="230" viewBox="-70 -180 140 230">'+MAPS.pawnBody()+'</svg><div id="oBub"><div><svg class="nxt" width="60" height="44" viewBox="-30 -32 60 44">'+MAPS.bubble(L)+'</svg></div></div>';
+ // the parts lie from y0 to y1 on the map; e = their elements, once they have been near the window
+ const parts=[];for(let y=-OVER;y<m.H+OVER;y+=PART)parts.push({y0:y,y1:Math.min(y+PART,Math.ceil(m.H)+OVER),e:null,on:false});
+ oGeo={...m,b,L,OX,OY,N:z.N,pr,w,v,parts,at:-1e9};putPawn(pr);putBub(z.N);return oGeo}
+const looks=q=>q.done+'|'+!!q.now;
+function drawStone(r,q){if(q.gap)return;const o=$('oRoad').querySelector('[data-r="'+r+'"]'),same=looks(oGeo.v[r])===looks(q);oGeo.v[r]=q;if(o&&(!same||o.style.visibility)){o.innerHTML=MAPS.stone(oGeo.L,q,r);o.style.visibility=''}}
+// a road can be 200 stones long. Only the parts near the window are drawn, and only they move
+// OVER: the map reaches this far beyond the screen above and below (also in style.css), so that it can be moved as one picture
+const PART=720,NEAR=600,OVER=240;
+function addPart(q){const G=oGeo,{OX,OY,w}=G,m=G.part(q.y0,q.y1,-OX,w+420-OX),i=G.parts.indexOf(q),box='class="base" style="top:'+(OY+q.y0)+'px;width:'+(w+420)+'px;height:'+(q.y1-q.y0)+'px" viewBox="'+[-OX,q.y0,w+420,q.y1-q.y0].join(' ')+'">',px=(x,y)=>'left:'+(OX+x)+'px;top:'+(OY+y)+'px;';
+ // one tree can be seen in two parts: its clip paths need names of their own there, a hidden part cannot lend them
+ m.still=m.still.replace(/( id="|url\(#)([^")]+)/g,'$1$2p'+i);
+ const el=[['oBase','<svg '+box+m.still+'</svg>'],['oRoad','<svg '+box+m.road+'</svg>'],['oLive','<div>'+m.live.map((l,n)=>{const[bx,by,bw,bh]=l.box,k=l.mv.replace(/\d/,''),d=+(l.mv.match(/\d/)||[0])[0];return'<svg class="mv '+k+'" style="'+px(l.x+bx,l.y+by)+'width:'+bw+'px;height:'+bh+'px;transform-origin:'+-bx+'px '+-by+'px;animation-delay:'+-(d*1.7+(i*3+n)*.6)+'s" viewBox="'+l.box.join(' ')+'">'+l.s+'</svg>'}).join('')+'</div>']];
+ // the parts stay in order from the top down, so that a nearer stone lies over a farther one
+ const next=G.parts.slice(i+1).find(x=>x.e);q.e=el.map(([id,h],k)=>{const t=document.createElement('div');t.innerHTML=h;return $(id).insertBefore(t.firstChild,next?next.e[k]:null)});q.on=true}
+// a and b: the heights on the map that have to be there. Without them: what the window shows, and a bit more on both sides
+function cover(a,b,more=NEAR){if(!oGeo)return;const t=$('oScroll').scrollTop-oGeo.OY,h=$('vOpen').clientHeight+2*OVER,lo=Math.min(t-more,a??1e9),hi=Math.max(t+h+more,b??-1e9);oGeo.at=t;for(const q of oGeo.parts){const on=q.y1>lo&&q.y0<hi;if(on&&!q.e)addPart(q);else if(q.e&&q.on!==on){q.on=on;for(const e of q.e)e.style.display=on?'':'none'}}}
+// when the page opens only what can be seen is drawn, the rest follows when the movement is over
+let restT=0;const coverFirst=()=>{cover(undefined,undefined,0);clearTimeout(restT);restT=setTimeout(()=>{if(view==='open'&&!oBusy)cover()},620)};
+const near=()=>{if(oGeo&&!oBusy&&Math.abs($('oScroll').scrollTop-oGeo.OY-oGeo.at)>200)cover()};
 $('oScroll').addEventListener('scroll',near,{passive:true});
 const pos=(r,dy=0)=>[oGeo.OX+oGeo.X(r),oGeo.OY+oGeo.Y(r)+dy],put=(e,x,y)=>{e.style.transform='translate3d('+x+'px,'+y+'px,0)'};
-function putPawn(r,q){const p=q||{x:pos(r)[0],y:pos(r)[1]-1,sx:1,sy:1,rot:0,z:0},e=$('oPawn');put(e,p.x-70,p.y-180);e.innerHTML=MAPS.pawnAt(p.sx,p.sy,p.rot,p.z)}
-function putBub(N){const e=$('oBub'),q=oGeo.b.rows[N];e.hidden=!q;if(q){e.firstChild.innerHTML=MAPS.bubble(oGeo.L,0);const[x,y]=pos(N,q.piece?-93:-70);put(e,x-30,y-32)}}
+// the pawn and its shadow are two finished pictures, only moved. p = {x, y: the ground below it, z: height, sx, sy, rot}
+const pawnTf=p=>'translate3d('+(p.x-70).toFixed(2)+'px,'+(p.y-180-p.z).toFixed(2)+'px,0) rotate('+p.rot.toFixed(2)+'deg) scale('+p.sx.toFixed(4)+','+p.sy.toFixed(4)+')',shadeTf=p=>'translate3d('+(p.x-40-p.z*.1).toFixed(2)+'px,'+(p.y-30).toFixed(2)+'px,0) scale('+((1-p.z*.006)*p.sx).toFixed(4)+','+(1-p.z*.006).toFixed(4)+')',shadeOp=p=>(1-p.z*.0075).toFixed(3);
+function putPawn(r){const p={x:pos(r)[0],y:pos(r)[1],z:0,sx:1,sy:1,rot:0};$('oPawn').style.transform=pawnTf(p);$('oShade').style.transform=shadeTf(p)}
+function putBub(N,soft){const e=$('oBub'),q=oGeo.b.rows[N];e.hidden=!q;if(q){const[x,y]=pos(N,q.piece?-93:-70);put(e,x-30,y-32);if(soft&&!calm()){e.animate([{opacity:0},{opacity:1}],{duration:180});e.firstChild.animate([{transform:'translateY(9px) scale(.7)'},{transform:'translateY(-2.500px) scale(1.04)',offset:.6},{transform:'translateY(-1.500px)'}],{duration:340,easing:'cubic-bezier(.3,.7,.3,1)'})}}}
 // the nearest row with a stone, from r on in the direction d
 const stoneAt=(r,d)=>{const R=oGeo.b.rows;r=Math.max(0,Math.min(R.length-1,r));while(R[r]&&R[r].gap)r+=d||1;return R[r]?r:-1};
-function select(r,move){oSel=r;const q=oRow(),[x,y]=pos(r,-4);put($('oRing'),x-60,y-55);$('oRing').innerHTML=MAPS.sel(oGeo.L,!!q.piece);renderPan();if(move)camera(r,true)}
+// soft: the frame fades in, and the texts of another stone come in from its side
+function select(r,move,soft){const d=oSel===null?0:Math.sign(r-oSel);oSel=r;const q=oRow(),[x,y]=pos(r,-4),e=$('oRing');put(e,x-60,y-55);e.innerHTML=MAPS.sel(oGeo.L,!!q.piece);renderPan();if((move||soft)&&!calm()){e.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'});if(d)$('oTx').animate([{opacity:0,transform:'translateX('+d*14+'px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.2,1)'})}if(move)camera(r,true)}
 const nextSel=()=>stoneAt(oGeo.N,-1);
 // the row r at its place in the window: a little below the middle of what is free between heading and panel
 const camAt=r=>{const vh=$('vOpen').clientHeight,a=$('oHead').offsetHeight,b=vh-$('oPan').offsetHeight-14;return Math.max(0,Math.min(oGeo.H-vh,oGeo.Y(r)-(a+(b-a)*.66)))};
-function camera(r,smooth){const s=$('oScroll'),t=camAt(r);if(smooth){const y=oGeo.Y(r)-s.scrollTop,a=$('oHead').offsetHeight+60,b=$('vOpen').clientHeight-$('oPan').offsetHeight-60;if(y>a&&y<b)return;s.scrollTo({top:t,behavior:calm()?'auto':'smooth'})}else{s.scrollTop=t;near()}}
+function camera(r,smooth){const s=$('oScroll'),t=camAt(r);if(smooth){const y=oGeo.Y(r)-s.scrollTop,a=$('oHead').offsetHeight+60,b=$('vOpen').clientHeight-$('oPan').offsetHeight-60;if(y>a&&y<b)return;s.scrollTo({top:t,behavior:calm()?'auto':'smooth'})}else{s.scrollTop=t;coverFirst()}}
 // when the page opens: at the pawn, or at a chapter: its next stone, or its first one when all are done
 function place(back){if(!oGeo)return;const R=oGeo.b.rows,c=oWant;oWant=null;if(back&&oSel!==null&&R[oSel]&&!R[oSel].gap){select(oSel);return camera(oSel)}
  if(c!==null){const all=R.map((q,r)=>r).filter(r=>!R[r].gap&&R[r].ch.i===c&&R[r].l);if(all.length){const r=all.find(r=>!rowDone(R[r]))??all[0];select(r);return camera(r)}}
@@ -628,15 +647,15 @@ function renderOpen(){if(oBusy)return;const s=SETS[oSid];if(!s||!PZ[oSid]||!PZ[o
  if(oKey===mapKey(b,z)&&oGeo)return oSel===null?0:renderPan();
  // the same book again: what you look at stays where it is, also when the road has grown
  const same=oGeo&&oGeo.b.sid===b.sid&&oSel!==null,H=same?oGeo.H:0,key=same?oRow().key:'',y=same?oGeo.Y(oSel):0,top=$('oScroll').scrollTop;drawMap(b);
- if(same){let r=b.rows.findIndex(q=>q.key===key);if(r<0)r=nextSel();select(r);if(view==='open')$('oScroll').scrollTop=top+oGeo.Y(r)-y}else oSel=null}
+ if(same){let r=b.rows.findIndex(q=>q.key===key);if(r<0)r=nextSel();select(r);if(view==='open')$('oScroll').scrollTop=top+oGeo.Y(r)-y;coverFirst()}else oSel=null}
 function renderPan(){const q=oRow(),b=$('oGo'),s=rowDone(q),k=q.l?q.l.length-solved(q.l):0,R=oGeo.b.rows;let d,g,ok=true;
  if(q.l){d=(k&&k<q.l.length?k+' of '+q.l.length+' left':pl(q.l.length,'puzzle'))+', stone '+(q.j+1)+' of '+q.ch.k;g=k?k===1?'Solve this one':'Solve these '+k:'Solve again'}
  else{const l=R.filter(x=>x.l&&x.ch===q.ch),n=l.filter(rowDone).length;ok=n===l.length;d=ok?'Test, '+testOf(q.ch)+' mixed puzzles':'Test. Finish all '+l.length+' stones first, '+n+' done';g=s?'Take it again':'Take the test'}
  $('oT').textContent=q.ch.name;$('oD').textContent=d;b.querySelector('span').textContent=g;b.disabled=!ok;b.className=(s?'quiet':'primary')+' go';$('oPrev').disabled=stoneAt(oSel-1,-1)<0||oSel<1;$('oNext').disabled=oSel>=R.length-1||stoneAt(oSel+1,1)<0}
 // drawn in advance while Home is open, so that the first tap on the map is quick
-const early=()=>setTimeout(()=>{if(view==='home'&&!gl&&!oGeo){const s=curBook();if(s){oSid=s.id;drawMap(book(s.id));oSel=null}}},1200);
+const early=()=>setTimeout(()=>{if(view==='home'&&!gl&&!oGeo){const s=curBook();if(s){oSid=s.id;drawMap(book(s.id));oSel=null;const y=oGeo.Y(oGeo.pr)-500;cover(y,y+900)}}},1200);
 const step1=d=>{if(oBusy)oBusy.stop();const r=stoneAt(oSel+d,d);if(r>=0)select(r,true)};$('oPrev').onclick=()=>step1(-1);$('oNext').onclick=()=>step1(1);
-$('oMap').onclick=e=>{const g=e.target.closest('[data-r]');if(g&&!oBusy)select(+g.dataset.r)};
+$('oMap').onclick=e=>{const g=e.target.closest('[data-r]');if(g&&!oBusy&&+g.dataset.r!==oSel)select(+g.dataset.r,false,true)};
 $('oGo').onclick=()=>{if(oBusy)oBusy.stop();playRow(oRow(),'open')};
 new ResizeObserver(()=>{if(view==='open'&&oGeo&&!oBusy&&mapW()!==oGeo.w){oKey='';renderOpen()}}).observe($('vOpen'));
 
@@ -645,39 +664,44 @@ const sg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a))),io=u=>u<.5?4*u*u*u:1-Math.
 // the places where the pawn touches the ground on its way from row a to row b: stones, and the step in front of a gate. Then it jumps over the gate
 function wayOf(R,a,b){const w=[];for(let r=a+1;r<b;r++)if(R[r].l||R[r].gap&&!R[r].gate&&R[r+1]&&R[r+1].gate)w.push(r);if(w.length>6)w.length=0;return b>a?[...w,b]:[]}
 function celebrate(a){oSid=a.sid;const b=book(a.sid),R=b.rows,late=oLate/1000;oLate=0;drawMap(b,{r:a.r,pawn:a.pawn});const z=state(b),q=R[a.r],P0=a.pawn,N=z.N,P1=z.pr,way=wayOf(R,P0,P1),big=!!q.piece,end=R.length-1;
- paint($('vOpen'),landFor(a.sid));$('oName').textContent=nameOf(SETS[a.sid]);$('oSub').textContent=subTxt(b,a.nw);$('oBub').hidden=true;oWant=null;select(a.r);camera(Math.min(P0,end));
+ paint($('vOpen'),landFor(a.sid));$('oName').textContent=nameOf(SETS[a.sid]);$('oSub').textContent=subTxt(b,a.nw);$('oBub').hidden=true;oWant=null;select(a.r);
+ // a test far behind the pawn: look at the king first, then go back to the pawn
+ const back=!way.length&&Math.abs(oGeo.Y(a.r)-oGeo.Y(Math.min(P0,end)))>170;camera(back?a.r:Math.min(P0,end));
  oSel=stoneAt(N,-1);renderPan(); // the panel is ready for the next stone at once
- const S=$('oScroll'),y0=S.scrollTop,shift=way.length||N!==a.r&&N<=end?y0-camAt(Math.min(P1,end)):0,cam=[],now=(r,on)=>viewRow(R[r],z.d[r],on);let id=0;
- const fin=()=>{oBusy=0;cancelAnimationFrame(id);cam.forEach(x=>x.cancel());for(const e of $('oMap').querySelectorAll('.fx'))e.remove();
+ const S=$('oScroll'),y0=S.scrollTop,shift=way.length||back||N!==a.r&&N<=end?y0-camAt(Math.min(P1,end)):0,an=[],now=(r,on)=>viewRow(R[r],z.d[r],on);let id=0;
+ const fin=()=>{if(oBusy.stop!==fin)return;oBusy=0;cancelAnimationFrame(id);an.forEach(x=>x.cancel());for(const e of $('oMap').querySelectorAll('.fx'))e.remove();
   for(const r of new Set([a.r,P0,P1]))if(R[r])drawStone(r,R[r].gap?R[r]:now(r,r===P1));
-  oGeo.N=N;oGeo.pr=P1;oKey=mapKey(b,z);putPawn(P1);putBub(N);oSel=null;select(nextSel());if(shift)S.scrollTop=y0-shift;renderOpen()};
- if(calm())return fin();
- const fx=r=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg'),[x,y]=pos(r,-4);e.setAttribute('class','fx');e.setAttribute('width',260);e.setAttribute('height',260);e.setAttribute('viewBox','-130 -150 260 260');put(e,x-130,y-150);$('oMap').insertBefore(e,$('oRing'));const o=$('oRoad').querySelector('[data-r="'+r+'"]');if(o)o.style.visibility='hidden';return(f,dy)=>e.innerHTML='<g transform="translate(0 '+(dy||0).toFixed(2)+')">'+MAPS.stone(oGeo.L,{...now(r),done:f.done||''},r,f)+'</g>'};
+  oGeo.N=N;oGeo.pr=P1;oKey=mapW()===oGeo.w?mapKey(b,z):'';putPawn(P1);putBub(N,true);oSel=null;select(nextSel(),false,true);if(shift)S.scrollTop=y0-shift;cover();renderOpen()};
+ oBusy={stop:fin};if(calm())return fin();
+ cover(y0-Math.max(0,shift)-OVER,y0-Math.min(0,shift)+$('vOpen').clientHeight+OVER); // everything the camera will pass is drawn before it starts
+ // a picture of a stone in motion, on top of the map. Its place is moved by an animation, what is inside changes only while it has to
+ const fx=r=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg'),[x,y]=pos(r,-4);e.setAttribute('class','fx');e.setAttribute('width',260);e.setAttribute('height',260);e.setAttribute('viewBox','-130 -150 260 260');put(e,x-130,y-150);$('oMap').insertBefore(e,$('oRing'));const o=$('oRoad').querySelector('[data-r="'+r+'"]');if(o)o.style.visibility='hidden';
+  let was='';return{e,x:x-130,y:y-150,draw:f=>{const k=['done','gold','ring','num','chk','fall'].map(x=>x==='done'||f[x]===undefined?f[x]:f[x].toFixed(3)).join();if(k!==was){was=k;e.innerHTML=MAPS.stone(oGeo.L,{...now(r),done:f.done||''},r,f)}}}};
  // farther stones first, so that a nearer one lies on top
  const A=[...new Set([a.r,...(way.length?[P0,P1]:[])])].filter(r=>r<=end&&!R[r].gap).sort((x,y)=>y-x),F={};for(const r of A)F[r]=fx(r);
  // the jumps: from, to, start, length in seconds, height
  const T0=big?.62:.3,TH=T0+(big?.42:.34),J=[];let tj=TH,r0=P0;for(const r of way){const k=r-r0,D=.68+.1*(k-1);J.push({a:pos(r0),b:pos(r),t:tj,D,H:k<2?40:k<3?78:96+6*Math.min(6,k-3),last:r===P1});tj+=D+.1;r0=r}
- const L=J[J.length-1],T1=L?L.t+L.D:0,TE=L?T1+.75:T0+1.15,far=Math.abs(shift)>150,TC=Math.max(1.1,T1-TH+.42);
- const step=t=>{for(const r of A){const f={done:z.d[r]};let dy=0;
-   if(r===a.r){f.gold=sine(sg(t,T0,T0+.5));f.ring=outc(sg(t,T0+.12,T0+1));dy=2.6*Math.sin(Math.PI*sg(t,T0-.05,T0+.4));if(big){const k=t-.1;f.fall=k<=0?0:k<.52?Math.pow(k/.52,2.3):1-.085*Math.abs(Math.sin((k-.52)*13))*Math.exp(-(k-.52)*6);if(k>.52)dy+=3*Math.exp(-8*(k-.52))*Math.cos(20*(k-.52))}
-    else{f.num=r===P0?0:1-sg(t,T0,T0+.2);f.chk=r!==P0?popu(sg(t,T0+.35,T0+.97)):L?popu(sg(t,TH+.3,TH+.92)):0}}
-   else if(r===P0){f.num=0;f.chk=popu(sg(t,TH+.35,TH+.97))}
-   if(r===P1&&L){f.num=1-io(sg(t,T1-.28,T1));if(t>T1)dy+=4.2*Math.exp(-8*(t-T1))*Math.sin(18*(t-T1))}
-   F[r](f,dy);F[r].dy=dy}
-  if(L){const j=J.find(j=>t<j.t+j.D+(j.last?9:.1)),dy=r=>F[r]?F[r].dy||0:0,[ax,ay]=j.a,[bx,by]=j.b;let x=ax,y=ay,h=0,sx=1,sy=1,rot=0;
-   if(t<j.t){const s=Math.sin(sg(t,j.t-.16,j.t)*Math.PI/2);sy=1-.13*s;sx=1+.08*s;if(j===J[0])y+=dy(P0)}
-   else if(t<j.t+j.D){const u=(t-j.t)/j.D,v=Math.abs(1-2*u)*sine(Math.min(1,u/.2)),rel=Math.max(0,1-u/.16);x=ax+(bx-ax)*u;y=ay+(by-ay)*u;h=4*j.H*u*(1-u);sy=(1+.075*v)*(1-.13*rel);sx=(1-.045*v)*(1+.08*rel);rot=(bx>ax?1:-1)*2.7*Math.sin(2*Math.PI*u)}
-   // lands and springs, or lands and jumps on
-   else{const k=t-j.t-j.D;x=bx;y=by;if(j.last){const sq=Math.exp(-7.5*k)*Math.sin(19*k),e=Math.exp(-26*k);y+=dy(P1);sy=1+.075*e-.2*sq;sx=1-.045*e+.13*sq}else{const s=Math.sin(Math.PI/2*Math.min(1,k/.1));sy=1.075-.205*s;sx=.955+.125*s}}
-   putPawn(0,{x,y:y-1,sx,sy,rot,z:h})}
-  else if(P0===a.r&&F[P0].dy)putPawn(0,{x:pos(P0)[0],y:pos(P0)[1]-1+F[P0].dy,sx:1,sy:1,rot:0,z:0});
-  if(far)S.scrollTop=y0-shift*io(sg(t,TH+.05,TH+.05+TC))};
- let t0=0,said=false;oBusy={stop:fin};
- step(0);const loop=now=>{if(!oBusy)return;if(!t0)t0=now;const t=(now-t0)/1000-late;if(t<0){id=requestAnimationFrame(loop);return}step(t);
-  if(t>T0+.05&&!said){said=true;sfx(big?'ok':'pt');$('oSub').textContent=subTxt(b);
-   if(shift&&!far)cam.push(S.animate([{transform:'none'},{transform:'translateY('+shift+'px)'}],{duration:TC*1000,delay:Math.max(0,(TH-t+.05)*1000),easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'}));
-   $('oRing').innerHTML=''}
-  if(t>=Math.max(TE,far?TH+.1+TC:0))return fin();id=requestAnimationFrame(loop)};id=requestAnimationFrame(loop)}
+ const L=J[J.length-1],T1=L?L.t+L.D:0,TE=L?T1+.75:T0+1.15,far=Math.abs(shift)>OVER-10,TC=Math.max(1.1,T1-TH+.42,Math.min(2.4,.9+Math.abs(shift)/1400)),TX=Math.max(TE,far?TH+.1+TC:0);
+ // how far the stone r is pressed down at the time t
+ const dip=(r,t)=>{let y=0;if(r===a.r){y=2.6*Math.sin(Math.PI*sg(t,T0-.05,T0+.4));if(big&&t-.1>.52)y+=3*Math.exp(-8*(t-.62))*Math.cos(20*(t-.62))}if(r===P1&&L&&t>T1)y+=4.2*Math.exp(-8*(t-T1))*Math.sin(18*(t-T1));return F[r]?y:0};
+ const look=(r,t)=>{const f={done:z.d[r]};
+  if(r===a.r){f.gold=sine(sg(t,T0,T0+.5));f.ring=outc(sg(t,T0+.12,T0+1));if(big){const k=t-.1;f.fall=k<=0?0:k<.52?Math.pow(k/.52,2.3):k>1.6?1:1-.085*Math.abs(Math.sin((k-.52)*13))*Math.exp(-(k-.52)*6)}
+   else{f.num=r===P0?0:1-sg(t,T0,T0+.2);f.chk=r!==P0?popu(sg(t,T0+.35,T0+.97)):L?popu(sg(t,TH+.3,TH+.92)):0}}
+  else if(r===P0){f.num=0;f.chk=popu(sg(t,TH+.35,TH+.97))}
+  if(r===P1&&L)f.num=1-io(sg(t,T1-.28,T1));return f};
+ const pawn=t=>{if(!L)return{x:pos(P0)[0],y:pos(P0)[1]+dip(P0,t),z:0,sx:1,sy:1,rot:0};
+  const j=J.find(j=>t<j.t+j.D+(j.last?9:.1)),[ax,ay]=j.a,[bx,by]=j.b;let x=ax,y=ay,z=0,sx=1,sy=1,rot=0;
+  if(t<j.t){const s=Math.sin(sg(t,j.t-.16,j.t)*Math.PI/2);sy=1-.13*s;sx=1+.08*s;if(j===J[0])y+=dip(P0,t)}
+  else if(t<j.t+j.D){const u=(t-j.t)/j.D,v=Math.abs(1-2*u)*sine(Math.min(1,u/.2)),rel=Math.max(0,1-u/.16);x=ax+(bx-ax)*u;y=ay+(by-ay)*u;z=4*j.H*u*(1-u);sy=(1+.075*v)*(1-.13*rel);sx=(1-.045*v)*(1+.08*rel);rot=(bx>ax?1:-1)*2.7*Math.sin(2*Math.PI*u)}
+  // lands and springs, or lands and jumps on
+  else{const k=t-j.t-j.D;x=bx;y=by;if(j.last){const sq=Math.exp(-7.5*k)*Math.sin(19*k),e=Math.exp(-26*k);y+=dip(P1,t);sy=1+.075*e-.2*sq;sx=1-.045*e+.13*sq}else{const s=Math.sin(Math.PI/2*Math.min(1,k/.1));sy=1.075-.205*s;sx=.955+.125*s}}
+  return{x,y,z,sx,sy,rot}};
+ // Everything that moves is worked out before the start and handed to the browser in one piece. So it stays smooth even when the phone is busy with something else
+ const n=Math.ceil(TX*90),T=Array.from({length:n+1},(_,i)=>i/n*TX),bake=(e,f)=>{const x=e.animate(T.map(f),{duration:TX*1000,fill:'both'});x.pause();an.push(x)},W=T.map(pawn);
+ bake($('oPawn'),(t,i)=>({transform:pawnTf(W[i])}));bake($('oShade'),(t,i)=>({transform:shadeTf(W[i]),opacity:shadeOp(W[i])}));for(const r of A){const q=F[r];bake(q.e,t=>({transform:'translate3d('+q.x+'px,'+(q.y+dip(r,t)).toFixed(2)+'px,0)'}));q.draw(look(r,0))}
+ if(shift&&!far)bake(S,t=>({transform:'translate3d(0,'+(shift*io(sg(t,TH,TH+TC))).toFixed(2)+'px,0)'}));
+ let t0=0,said=false;const loop=tick=>{if(oBusy.stop!==fin)return;if(!t0){t0=tick+late*1000;an.forEach(x=>{x.play();x.startTime=t0})}const t=(tick-t0)/1000;id=requestAnimationFrame(loop);if(t<0)return;for(const r of A)F[r].draw(look(r,t));if(far)S.scrollTop=y0-shift*io(sg(t,TH+.05,TH+.05+TC));
+  if(t>T0+.05&&!said){said=true;sfx(big?'ok':'pt');$('oSub').textContent=subTxt(b);$('oRing').innerHTML=''}if(t>=TX)fin()};id=requestAnimationFrame(loop)}
 
 // ---------- My mistakes: a book made of your own games from Lichess, Chess.com or a PGN file. Only the last 6 months count.
 // MQ stays on this device: g = games still to check, d = ids of the checked ones. Scout looks at them one by one while the app is open and adds what it finds to the book
@@ -750,7 +774,7 @@ function glide(a,b){const A=$(VIEWS[a]),B=$(VIEWS[b]),W=B.clientWidth,rc=e=>e.ge
   if(Math.abs(dx)<205&&Math.abs(dy)<150){mode='map';back=a==='open';H.classList.add('gt');
    add($('oScroll'),e=>[-dx*(1-e),-dy*(1-e),1]);add($('hMap'),e=>[dx*e,dy*e,1-smo(e,.12,.62)]);for(const c of['.hf1','.hf2'])add(H.querySelector(c),e=>[0,0,1-smo(e,0,.55)]);
    add($('hHead'),e=>[0,-46*e,1-smo(e,0,.4)]);add($('hz1'),e=>[0,60*e,1-smo(e,0,.35)]);add($('hz2'),e=>[0,190*e,1-smo(e,0,.45)]);add($('hMel'),e=>[0,190*e,1-smo(e,.05,.6)]);
-   add($('oHead'),e=>[0,-70*(1-e),smo(e,.35,.9)]);add($('oPan'),e=>[0,90*(1-e),smo(e,.35,.9)])}else{A.classList.remove('gl');return push(a,b)}}
+   add($('oHead'),e=>[0,-70*(1-e),smo(e,.35,.9)]);add($('oPan'),e=>[0,90*(1-e),smo(e,.35,.9)])}else return push(a,b)}
  if(pair==='home,tac'&&live().length&&$('tScroll').scrollTop<2&&!H.scrollTop){mode='tac';back=a==='tac';$('vTac').classList.add('gt');
   const U=rc($('hPic')).top-rc($('tPic')).top,X=rc($('hz2').querySelector('h2')).top-rc($('tT')).top,G=rc($('bStart')).top-rc($('tGo')).top;
   for(const e of[$('hMap'),H.querySelector('.hf1'),H.querySelector('.hf2'),$('hMel')])add(e,e=>[0,-U*e,1]);add($('hHead'),e=>[0,-U*e,1-smo(e,.02,.22)]);add($('hz1'),e=>[0,-U*e,1-smo(e,.02,.5)]);
@@ -770,8 +794,17 @@ function push(a,b){const A=$(VIEWS[a]),B=$(VIEWS[b]),back=depth(b)<depth(a),top=
  A.classList.add('gl');top.style.zIndex=7;top.classList.add('over');bar.hidden=!ht&&!hl;const mv=[{transform:'none'},{transform:'translate3d('+-.27*W+'px,0,0)'}],inn=[{transform:'translate3d('+W+'px,0,0)'},{transform:'none'}],an=[top.animate(inn,o),low.animate(mv,o)];if(ht!==hl)an.push(bar.animate(ht?inn:mv,o));if(ht&&!hl)bar.style.zIndex=8;
  const end=()=>{if(!gl||gl.end!==end)return;gl=null;clearTimeout(to);an.forEach(x=>x.cancel());A.classList.remove('gl');top.classList.remove('over');top.style.zIndex=bar.style.zIndex='';bar.hidden=!hasBar(view)},to=setTimeout(end,o.duration+60);gl={end};an[0].onfinish=end}
 
+// pages that are not one step deeper or back, such as the storm: the new one fades in
+function soft(v){const x=$(VIEWS[v]).animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.7,.2,1)'}),end=()=>{if(gl&&gl.end===end){gl=null;x.cancel()}};gl={end,soft:true};x.onfinish=end;setTimeout(end,320)}
+
 // a field that gets the focus while its page slides in must not pull everything sideways
 addEventListener('scroll',()=>{if(scrollX)scrollTo(0,scrollY)},{passive:true});
+// an iPhone pushes the page up for the keyboard and does not always bring it back
+addEventListener('focusout',()=>setTimeout(()=>{const e=document.activeElement;if(scrollY&&!(e&&/INPUT|TEXTAREA|SELECT/.test(e.tagName)))scrollTo(0,0)},80));
+
+// sheets slide down again when they are closed
+for(const d of document.querySelectorAll('dialog')){const close=d.close.bind(d),open=d.showModal.bind(d);let t=0;const gone=()=>{clearTimeout(t);t=0;d.classList.remove('bye');close()};
+ d.close=()=>{if(!d.open||t)return;if(calm())return close();d.classList.add('bye');t=setTimeout(gone,190)};d.showModal=()=>{if(t)gone();if(!d.open)open()}}
 
 // ---------- start ----------
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(fT);flush()}else{if(AC)AC.resume().catch(()=>{});refresh();newGames();if(synced&&Date.now()-lastPull>60000)pull()}});
@@ -793,16 +826,16 @@ $('bkGo').onclick=async()=>{if(!$('bkCode').value.trim()){$('bkErr').textContent
 
 // ---------- offline ----------
 const offText=t=>{$('gOff').textContent=t;$('hOff').textContent=t};
-if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.controller;let reg=null,fresh=false,asked=Date.now();
+if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.controller;let had=at0,reg=null,fresh=false,asked=Date.now();
  sw.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r}).catch(()=>{if(!sw.controller)offText('Offline use could not be set up. Open the app again with internet.')});
- if(!had)offText('Getting ready for offline use…');sw.ready.then(()=>offText('Ready to use offline.'));
+ if(!at0)offText('Getting ready for offline use…');sw.ready.then(()=>offText('Ready to use offline.'));
  // An iPhone keeps the app asleep for days without loading it again, so look for a new version each time it wakes up. It is swapped in on the start page only.
  const swap=()=>{if(fresh&&!$('vHome').hidden&&!document.querySelector('dialog[open]'))location.reload()};
- sw.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}});
+ sw.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}had=true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='28 December 2026, 13:13';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='28 December 2026, 13:51';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip

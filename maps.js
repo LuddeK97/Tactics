@@ -1,10 +1,11 @@
-// The maps of the tactics books. Every book gets a land: MAPS.build() draws its whole road in one still picture
-// plus a few parts that move by themselves (live). MAPS.home() draws the small map on the start page.
+// The maps of the tactics books. Every book gets a land: MAPS.build() measures its road and draws it in parts,
+// still pictures plus a few things that move by themselves (live). MAPS.home() draws the small map on the start page.
 // Needs art.js (A stones and pieces, SC road and pier, TW town, FO forest, WL jungle).
 const MAPS=(()=>{
 const {f,p,st,el,g,rp,cr,clip,poly,SX,SY}=A,S=SC,W=402,MID=201,WIDE=900;
 const TOP=250,FOOT=330; // room above the last stone and below the first one
 const tri=r=>S.tri[((r%8)+8)%8];
+let lands=0; // for the names of the clip paths
 const wood={pl:['#86583a','#7f5236','#8b5d3e'],gap:'#66402b',side:'#6b432d',sideD:'#54331f',edge:'#a9744c',leg:'#4b2d1e',legL:'#6b432d',ring:'#1c6488'};
 
 const LANDS={
@@ -48,6 +49,8 @@ function stone(L,q,r,fx={}){const mk=B=>{const C={...B,ink:L.ink,sh:L.stone};if(
  if(q.met)s+=g(tri(r+1)>tri(r)?-28:28,-25,A.badge(q.met+'×',{ink:L.ink}));
  return s}
 const sel=(L,big)=>{const K=big?1.13:1;return st(rp(A.dia(41.5*K,35.6*K,3),10),'#fff',3)};
+// the same pawn in two pictures, for the jump: the body stands on 0,0 and the shadow lies there
+const pawnBody=(me='w')=>g(0,-1,A.noShadow(()=>A.pawn(me)),1.02),pawnShade=()=>el(-1.5,4,21,16,'#000','opacity=".22"');
 const pawnAt=(sx=1,sy=1,rot=0,z=0,me='w')=>(z>.5?el(-1.5-z*.1,4,20*(1-z*.006),15*(1-z*.006),'#000',`opacity="${f(.24*(1-z*.009))}"`):'')+`<g transform="translate(0 ${f(-1-z)}) rotate(${f(rot)}) scale(${f(1.02*sx)} ${f(1.02*sy)})">${z>.5?A.noShadow(()=>A.pawn(me)):A.pawn(me)}</g>`;
 
 // ---------- the objects beside the road. y = middle of the bay (the road is on the other side there).
@@ -117,45 +120,48 @@ const gate=(L,t,land)=>{const n=t.n.length>GN?t.n.slice(0,GN-1).trim()+'…':t.n
   +`<text x="0" y="-2" font-family="Mont" font-weight="900" font-size="${fs}" text-anchor="middle" fill="#fff">${esc(n)}</text><text x="0" y="10.500" font-family="Mont" font-weight="800" font-size="9.8" text-anchor="middle" fill="#fff" opacity=".86">${esc(t.s)}</text>`)};
 // the gate stands over the road, but never outside the screen
 const gateX=(x,n)=>{const w=gateW(n)+9;return Math.max(w,Math.min(W-w,x))};
-function build(land,rows,signs,me){const L=landOf(land,me),R=rows.length,H=TOP+(R-1)*SY+FOOT,Y=r=>H-FOOT-r*SY,X=r=>MID+tri(r)*SX,yb=Y(0)-4;
- let s=floor(L.a,L.b,MID,yb,-WIDE,-200,W+WIDE,H+200),under='',over='';const O=[],LV=[],lands=[],pines=[];
+// The road is long, so it is drawn in parts: build() only measures, part(y0,y1,x0,x1) draws what is seen between two heights.
+// still: ground and objects, cut at the edges. road: the stones and gates that stand in this part, they may stick out. live: what moves by itself
+function build(land,rows,me){const L=landOf(land,me),R=rows.length,H=TOP+(R-1)*SY+FOOT,Y=r=>H-FOOT-r*SY,X=r=>MID+tri(r)*SX,yb=Y(0)-4,ys=Y(0),ye=Y(R-1),FAR=360,ld='ld'+(++lands);
  // bays: right at rows 0, 8, 16…, left at rows 4, 12, 20…
- const bays=[];for(let r=0;r<R-1;r+=4)bays.push({r,side:r%8?'left':'right',y:Y(r),sign:null});
- for(const q of signs){const free=bays.filter(b=>!b.sign&&!(land==='forest'&&b.r===4)).sort((a,b)=>Math.abs(a.r-q.row-1.6)-Math.abs(b.r-q.row-1.6));if(free[0])free[0].sign=q}
- const cnt={left:0,right:0},rivers=[];
- bays.forEach(b=>{const M=MOD[land][b.side];let i=cnt[b.side]++%M.length,m=M[i](b.y,b.sign);
-  if(b.sign&&!m.sign){for(let k=1;k<M.length;k++){const t=M[(i+k)%M.length](b.y,b.sign);if(t.sign){m=t;break}}}
-  // the river: falls in the first bay on the left, out through the bay below it
-  if(m.river){if(b.r===4&&!b.sign)rivers.push(b.y);else m=M[1](b.y,b.sign)}if(m.pool&&b.r)m=M[1+(b.r/8)%2](b.y,b.sign);
-  b.m=m});
- for(const b of bays){const m=b.m;if(!m)continue;if(m.land)lands.push(...m.land);if(m.under)under+=m.under;if(m.o)O.push(...m.o);if(m.live)LV.push(...m.live);if(m.pines)pines.push(...m.pines);
-  if(b.sign){const at=m.sign||[b.side==='left'?62:318,b.y+92];O.push([at[1],g(at[0],at[1],S.sign(b.sign.name,b.sign.sub,L.sign))])}}
- if(land==='coast'){const y0=Y(0),y9=Y(R-1);
-  // the road starts on one beach and ends on another
-  lands.unshift(cr([[-WIDE,y0+92],[0,y0+90],[52,y0+104],[98,y0+142],[146,y0+172],[204,y0+168],[262,y0+142],[318,y0+142],[368,y0+162],[W+WIDE,y0+168],[W+WIDE,H+260],[-WIDE,H+260]]),cr([[-WIDE,y9-100],[40,y9-96],[110,y9-116],[180,y9-104],[250,y9-122],[330,y9-106],[W+WIDE,y9-112],[W+WIDE,-260],[-WIDE,-260]]));
-  const m=palm(360,y0+286,104,-14,1),n=palm(52,y0+262,92,8,.9,2);under+=m.sh+n.sh+g(196,y0+238,A.star());LV.push(m.live,n.live);
-  const cells=[];for(let r=-2;r<=R;r++)cells.push([tri(r),r]);const P=S.pier(cells,yb,wood);
-  for(let k=0;k*92<H-420;k++){const r=k*2.05+1,x=tri(Math.round(r))>0?[40,132][k%2]:[372,268][k%2];s+=S.wave(x,Y(r)+24,sea.wv,.9)}
-  for(const d of lands)s+=st(d,sea.s1,44);for(const d of lands)s+=st(d,sea.s2,22);for(const d of lands)s+=st(d,sea.foam,6.4);
-  const all=lands.join('');s+=floor('#b98643','#c4914c',MID,yb,-WIDE,-200,W+WIDE,H+200).replace(/^/,`<clipPath id="ld"><path d="${all}"/></clipPath><g clip-path="url(#ld)">`)+lands.map(d=>st(d,sand,9,'opacity=".45"')).join('')+'</g>';
-  s+=g(-9,16,`<g opacity=".55">${cells.map(([a,r])=>{const[x,y]=S.xy(a,r,yb);return p(poly(A.dia(54,46.2,y,x)),L.sh)}).join('')}</g>`);
-  over=P.post+P.s}
- if(land==='forest'){const w={a:'#1f7f9c',b:'#2a90ab',c:'#49adc0',l:'#8fd6de',bk:'#143c36',bk2:'#2d6a4a'};
-  for(const y of rivers){const d=y-340,q=(x,v)=>[x,v+d],river=cr([[-WIDE,350+d],q(-20,346),q(40,338),q(104,340),q(142,356),q(176,378),q(220,404),q(262,436),q(300,462),q(344,479),q(400,494),q(470,508),q(620,530),[W+WIDE,540+d],[W+WIDE,640+d],q(620,628),q(480,604),q(410,586),q(350,568),q(300,544),q(256,508),q(214,474),q(172,446),q(136,428),q(96,424),q(40,430),q(-20,424),[-WIDE,430+d]]);
-   under+=g(0,7,p(river,w.bk,`stroke="${w.bk}" stroke-width="7" stroke-linejoin="round"`))+st(river,w.bk2,13)+p(river,w.bk)+clip(river,g(0,8,floor(w.a,w.b,MID,yb,-WIDE,y-120,W+WIDE,y+330))+g(0,8,st(river,w.c,8,'opacity=".7"')));
-   for(const[x,v,k]of[[262,478,1],[352,520,1],[330,548,.8],[118,398,.9],[30,404,.8]])under+=S.wave(x,v+d,w.l,k);
-   const r0=Math.round((yb-y)/SY),cells=[1,2,3].map(k=>r0-4+k).map(r=>[tri(r),r]),wd={...wood,pl:['#8f6240','#875b3a','#94673f'],gap:'#6b4529',edge:'#b57f50',ring:'#49adc0'},P=S.pier(cells,yb,wd,river);
-   under+=clip(river,g(-9,20,cells.map(([a,r])=>{const[x,v]=S.xy(a,r,yb);return p(poly(A.dia(54,46.2,v,x)),'#17607a','opacity=".7"')}).join('')));over+=P.post+P.s;
-   O.push([y-280,g(56,y+16,FO.falls(),.98)+g(56,y+16,FO.foam(),.98)],[y+158,g(292,y+158,FO.rock(.8))],[y+96,g(24,y+96,FO.rock(.9))])}}
- if(land!=='coast'){const y0=Y(0),y9=Y(R-1); // something to stand below the first stone and above the last one
-  if(land==='town'){under+=el(330,y0+256,27,13,L.sh)+el(40,y0+206,27,13,L.sh)+el(60,y9-112,27,13,L.sh)+el(330,y9-120,27,13,L.sh);O.push([y0+250,g(338,y0+250,TW.orangeTree(1),.96)],[y0+200,g(48,y0+200,TW.orangeTree(2),.9)],[y9-118,g(68,y9-118,TW.orangeTree(0),.9)],[y9-126,g(338,y9-126,TW.orangeTree(3),.9)])}
-  if(land==='forest')pines.push([44,y0+210,1.05],[96,y0+190,.7],[356,y0+262,1],[306,y0+236,.74],[60,y9-108,.9],[108,y9-140,.7],[330,y9-116,1],[288,y9-150,.7]);
-  if(land==='desert'){under+=el(330,y0+252,34,11,L.sh)+el(36,y0+214,34,10,L.sh)+el(48,y9-112,34,10,L.sh)+el(344,y9-116,26,9,L.sh)+el(110,y0+250,20,8,L.sh);O.push([y0+248,g(340,y0+248,WL.nopal(),1)],[y0+212,g(48,y0+212,WL.saguaro(),.98)],[y0+247,g(114,y0+246,WL.agave(1),.86)],[y9-114,g(60,y9-114,WL.saguaro(),.9)],[y9-120,g(350,y9-120,WL.nopal(),.8)])}
-  if(land==='jungle'){under+=el(330,y0+246,48,16,L.sh)+el(40,y0+216,40,14,L.sh)+el(50,y9-114,42,14,L.sh)+el(336,y9-112,42,14,L.sh);LV.push(live(340,y0+232,g(0,0,WL.plant(1,1,1.7),1.02),'sway',[-90,-90,180,130]),live(46,y0+204,g(0,0,WL.plant(1,0,2.6),.9),'sway2',[-90,-90,180,130]));O.push([y9-124,g(56,y9-124,WL.plant(1,0,.3),.9)],[y9-120,g(344,y9-120,WL.jungleTree(),.9)])}}
- for(const[x,y,k]of pines){under+=g(x,y,p('M4 3L-30 26L-46 40L-58 26L-40 18Z',L.sh),k);O.push([y,g(x,y,FO.pine(112,38),k)])}
- O.sort((a,b)=>a[0]-b[0]);
- let road='';for(let r=R-1;r>=0;r--)if(rows[r].gap){if(rows[r].gate)road+=g(gateX(X(r),rows[r].gate.n),Y(r)-4,gate(L,rows[r].gate,land))}else road+=`<g data-r="${r}" transform="translate(${f(X(r))} ${f(Y(r)-4)})">${stone(L,rows[r],r)}</g>`;
- return{L,H,X,Y,still:s+under+over+O.map(q=>q[1]).join(''),road,live:LV}}
+ const bays=[],cnt={left:0,right:0};for(let r=0;r<R-1;r+=4){const side=r%8?'left':'right';bays.push({r,side,i:cnt[side]++,y:Y(r)})}
+ // the river: falls in the first bay on the left, out through the bay below it
+ const fill=b=>{if(b.m)return b.m;const M=MOD[land][b.side];let m=M[b.i%M.length](b.y);if(m.river&&b.r!==4)m=M[1](b.y);if(m.pool&&b.r)m=M[1+(b.r/8)%2](b.y);return b.m=m};
+ // what stands at the two ends of the road
+ let ends=null;const END=()=>{if(ends)return ends;const e={under:'',O:[],LV:[],pines:[]},{O,LV,pines}=e;
+  if(land==='coast'){const m=palm(360,ys+286,104,-14,1),n=palm(52,ys+262,92,8,.9,2);e.under+=m.sh+n.sh+g(196,ys+238,A.star());LV.push(m.live,n.live)}
+  if(land==='town'){e.under+=el(330,ys+256,27,13,L.sh)+el(40,ys+206,27,13,L.sh)+el(60,ye-112,27,13,L.sh)+el(330,ye-120,27,13,L.sh);O.push([ys+250,g(338,ys+250,TW.orangeTree(1),.96)],[ys+200,g(48,ys+200,TW.orangeTree(2),.9)],[ye-118,g(68,ye-118,TW.orangeTree(0),.9)],[ye-126,g(338,ye-126,TW.orangeTree(3),.9)])}
+  if(land==='forest')pines.push([44,ys+210,1.05],[96,ys+190,.7],[356,ys+262,1],[306,ys+236,.74],[60,ye-108,.9],[108,ye-140,.7],[330,ye-116,1],[288,ye-150,.7]);
+  if(land==='desert'){e.under+=el(330,ys+252,34,11,L.sh)+el(36,ys+214,34,10,L.sh)+el(48,ye-112,34,10,L.sh)+el(344,ye-116,26,9,L.sh)+el(110,ys+250,20,8,L.sh);O.push([ys+248,g(340,ys+248,WL.nopal(),1)],[ys+212,g(48,ys+212,WL.saguaro(),.98)],[ys+247,g(114,ys+246,WL.agave(1),.86)],[ye-114,g(60,ye-114,WL.saguaro(),.9)],[ye-120,g(350,ye-120,WL.nopal(),.8)])}
+  if(land==='jungle'){e.under+=el(330,ys+246,48,16,L.sh)+el(40,ys+216,40,14,L.sh)+el(50,ye-114,42,14,L.sh)+el(336,ye-112,42,14,L.sh);LV.push(live(340,ys+232,g(0,0,WL.plant(1,1,1.7),1.02),'sway',[-90,-90,180,130]),live(46,ys+204,g(0,0,WL.plant(1,0,2.6),.9),'sway2',[-90,-90,180,130]));O.push([ye-124,g(56,ye-124,WL.plant(1,0,.3),.9)],[ye-120,g(344,ye-120,WL.jungleTree(),.9)])}
+  return ends=e};
+ const part=(y0,y1,x0,x1)=>{const near=(y,d=FAR)=>y>y0-d&&y<y1+d,mine=y=>y>=y0&&y<y1,BY=bays.filter(b=>near(b.y)),e=near(ys,700)||near(ye,500)?END():null,O=[],LV=[],shore=[],pines=[];let s=floor(L.a,L.b,MID,yb,x0,y0,x1,y1),under='',over='';
+  for(const b of BY){const m=fill(b);if(m.land)shore.push(...m.land);if(m.under)under+=m.under;if(m.o)O.push(...m.o);if(m.live)LV.push(...m.live);if(m.pines)pines.push(...m.pines)}
+  // the rows of the road that can be seen here, with some to spare. The colours of the planks go by the place in the whole road
+  const ra=Math.floor((yb-y1)/SY)-3,rb=Math.ceil((yb-y0)/SY)+3;
+  if(land==='coast'){if(e)under+=e.under;
+   // the road starts on one beach and ends on another
+   if(y0<ye+60)shore.unshift(cr([[-WIDE,ye-100],[40,ye-96],[110,ye-116],[180,ye-104],[250,ye-122],[330,ye-106],[W+WIDE,ye-112],[W+WIDE,-260],[-WIDE,-260]]));
+   if(y1>ys-60)shore.unshift(cr([[-WIDE,ys+92],[0,ys+90],[52,ys+104],[98,ys+142],[146,ys+172],[204,ys+168],[262,ys+142],[318,ys+142],[368,ys+162],[W+WIDE,ys+168],[W+WIDE,H+260],[-WIDE,H+260]]));
+   const cells=[];for(let r=Math.max(-2,ra);r<=Math.min(R,rb);r++)cells.push([tri(r),r]);const P=S.pier(cells,yb,wood,null,Math.max(-2,ra)+2);
+   for(let k=0;k*92<H-420;k++){const r=k*2.05+1;if(!near(Y(r)+24,20))continue;const x=tri(Math.round(r))>0?[40,132][k%2]:[372,268][k%2];s+=S.wave(x,Y(r)+24,sea.wv,.9)}
+   for(const d of shore)s+=st(d,sea.s1,44);for(const d of shore)s+=st(d,sea.s2,22);for(const d of shore)s+=st(d,sea.foam,6.4);
+   if(shore.length){const id=ld+'_'+Math.round(y0+999);s+=`<clipPath id="${id}"><path d="${shore.join('')}"/></clipPath><g clip-path="url(#${id})">`+floor('#b98643','#c4914c',MID,yb,x0,y0,x1,y1)+shore.map(d=>st(d,sand,9,'opacity=".45"')).join('')+'</g>'}
+   s+=g(-9,16,`<g opacity=".55">${cells.map(([a,r])=>{const[x,y]=S.xy(a,r,yb);return p(poly(A.dia(54,46.2,y,x)),L.sh)}).join('')}</g>`);
+   over=P.post+P.s}
+  if(land==='forest'){const w={a:'#1f7f9c',b:'#2a90ab',c:'#49adc0',l:'#8fd6de',bk:'#143c36',bk2:'#2d6a4a'};
+   for(const b of BY)if(fill(b).river){const y=b.y,d=y-340,q=(x,v)=>[x,v+d],river=cr([[-WIDE,350+d],q(-20,346),q(40,338),q(104,340),q(142,356),q(176,378),q(220,404),q(262,436),q(300,462),q(344,479),q(400,494),q(470,508),q(620,530),[W+WIDE,540+d],[W+WIDE,640+d],q(620,628),q(480,604),q(410,586),q(350,568),q(300,544),q(256,508),q(214,474),q(172,446),q(136,428),q(96,424),q(40,430),q(-20,424),[-WIDE,430+d]]);
+    under+=g(0,7,p(river,w.bk,`stroke="${w.bk}" stroke-width="7" stroke-linejoin="round"`))+st(river,w.bk2,13)+p(river,w.bk)+clip(river,g(0,8,floor(w.a,w.b,MID,yb,-WIDE,y-120,W+WIDE,y+330))+g(0,8,st(river,w.c,8,'opacity=".7"')));
+    for(const[x,v,k]of[[262,478,1],[352,520,1],[330,548,.8],[118,398,.9],[30,404,.8]])under+=S.wave(x,v+d,w.l,k);
+    const r0=Math.round((yb-y)/SY),cells=[1,2,3].map(k=>r0-4+k).map(r=>[tri(r),r]),wd={...wood,pl:['#8f6240','#875b3a','#94673f'],gap:'#6b4529',edge:'#b57f50',ring:'#49adc0'},P=S.pier(cells,yb,wd,river);
+    under+=clip(river,g(-9,20,cells.map(([a,r])=>{const[x,v]=S.xy(a,r,yb);return p(poly(A.dia(54,46.2,v,x)),'#17607a','opacity=".7"')}).join('')));over+=P.post+P.s;
+    O.push([y-280,g(56,y+16,FO.falls(),.98)+g(56,y+16,FO.foam(),.98)],[y+158,g(292,y+158,FO.rock(.8))],[y+96,g(24,y+96,FO.rock(.9))])}}
+  if(e){if(land!=='coast')under+=e.under;O.push(...e.O);LV.push(...e.LV);pines.push(...e.pines)}
+  for(const[x,y,k]of pines){under+=g(x,y,p('M4 3L-30 26L-46 40L-58 26L-40 18Z',L.sh),k);O.push([y,g(x,y,FO.pine(112,38),k)])}
+  O.sort((a,b)=>a[0]-b[0]);
+  let road='';for(let r=Math.min(R-1,rb);r>=Math.max(0,ra);r--){const q=rows[r];if(!mine(Y(r)))continue;if(!q.gap)road+=`<g data-r="${r}" transform="translate(${f(X(r))} ${f(Y(r)-4)})">${stone(L,q,r)}</g>`;else if(q.gate)road+=g(gateX(X(r),q.gate.n),Y(r)-4,gate(L,q.gate,land))}
+  return{still:s+under+over+O.map(q=>q[1]).join(''),road,live:LV.filter(l=>mine(l.y))}};
+ return{L,H,X,Y,part}}
 
 // ---------- the small map on the start page: the next stone and what comes after it, drawn for the space it has.
 // at(i) gives the stone i steps from the pawn (null = no stone there)
@@ -184,4 +190,4 @@ forest:()=>{const d=cr([[180,176],[212,150],[262,138],[330,140],[400,132],[400,2
 desert:()=>g(262,150,p('M-4 2L-88 -46L-118 -28L-34 22Z',LANDS.desert.sh),.86)+g(252,152,WL.hacienda(),.86)+el(346,146,22,7,LANDS.desert.sh)+g(348,144,WL.saguaro(),.6),
 jungle:()=>g(262,158,p('M0 0L-89 -75L-122 -58L-34 18Z',LANDS.jungle.sh),.72)+g(262,158,WL.pyramid(),.72)+g(350,100,WL.plant(1,1),.6)};
 const cardPic=land=>`<svg viewBox="0 0 362 172" preserveAspectRatio="xMaxYMid slice">${floor(LANDS[land].a,LANDS[land].b,181,96,-400,0,362,172)}${CARD[land]()}</svg>`;
-return{LANDS,landOf,build,home,stone,sel,pawnAt,tri,W,MID,SX,SY,FOOT,mate,three,tiles,cardPic,bubble:(L,dx)=>S.bubble(0,0,L.ink,1,dx)}})();
+return{LANDS,landOf,build,home,stone,sel,pawnAt,pawnBody,pawnShade,tri,W,MID,SX,SY,FOOT,mate,three,tiles,cardPic,bubble:(L,dx)=>S.bubble(0,0,L.ink,1,dx)}})();
