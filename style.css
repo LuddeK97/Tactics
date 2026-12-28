@@ -240,6 +240,3 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 #fAna{grid-template-columns:52px 52px auto minmax(0,1fr)}#fAna button{padding:0 14px}#fAna .icon{border:1px solid rgba(255,255,255,.22);width:52px;padding:0}#fAna [aria-pressed=true]{background:#e11d48;border-color:#e11d48}
 #wTry svg:first-child{color:var(--ink)}
 #wTry .lens .f{fill:currentColor;stroke:none}
-/* the button "Think longer" */
-#aMore{position:relative;align-self:center;margin-left:auto;min-height:32px;padding:0 11px;border:1px solid rgba(255,255,255,.22);border-radius:4px;background:none;color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap;transition:opacity .18s}#aMore:after{content:"";position:absolute;inset:-7px -8px}#aMore.no{opacity:0;pointer-events:none}
-#aTop span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
