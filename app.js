@@ -8,15 +8,16 @@ const dstr=(o=0)=>{const d=new Date();d.setHours(12);d.setDate(d.getDate()+o);re
 const dayStart=k=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()+k,4).getTime()};
 const uciMove=(g,u)=>g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
 
-// ---------- state. Documents: meta, set-<id>, pz-<id>-<k> (puzzles), pr-<id>-<k> (progress) ----------
+// ---------- state. Documents: meta, op (opening lines), set-<id>, pz-<id>-<k> (puzzles), pr-<id>-<k> (progress) ----------
 const CH=100; // puzzles per document
 const SET0={newPer:10,ret:90,order:'book',sound:true,slide:true,fall:true,train:{by:'r',mo:''},storm:{t:3,mo:''},dots:true};
 let M={upd:0,set:{...SET0},days:{},nd:{d:'',n:0},best:{},runs:[]}; // best: high scores of the two games, runs: the latest storm runs
+let OP={upd:0,ch:'',c:{},b:{},m:{}}; // opening lines: chapter, card per line, big stones, how well each move is known
 let SETS={},PZ={},C={}; // sets, puzzles per set, cards per set
 const live=()=>Object.values(SETS).filter(s=>!s.del&&PZ[s.id]).sort((a,b)=>b.ts-a.ts);
 const cut=(sid,k)=>PZ[sid].slice(k*CH,k*CH+CH);
 const docOf=key=>{const [t,sid,k]=key.split('~');
- if(t==='meta')return M;if(t==='set')return SETS[sid];if(!PZ[sid])return null;
+ if(t==='meta')return M;if(t==='op')return OP;if(t==='set')return SETS[sid];if(!PZ[sid])return null;
  if(t==='pz')return{json:JSON.stringify(cut(sid,+k))};
  const o={};for(const p of cut(sid,+k))if(C[sid][p.id])o[p.id]=C[sid][p.id];return{json:JSON.stringify(o)}};
 
@@ -34,11 +35,12 @@ async function flush(){if(!col||!synced||flushing)return;flushing=true;let wait=
  flushing=false;syncText();if(wait){clearTimeout(fT);fT=setTimeout(flush,wait)}}
 function mergeDoc(key,r){ // take a stored document into memory; true if memory now knows more than it
  const [t,sid,k]=key.split('~');
- if(t==='meta'){const a=M,b=r,nw=(b.upd||0)>(a.upd||0)?b:a;const days={...b.days};for(const d in a.days)if(!days[d]||a.days[d].n>days[d].n)days[d]=a.days[d];
+ if(t==='op'){const a=OP,b=JSON.parse(JSON.stringify(r)),nw=(b.upd||0)>(a.upd||0)?b:a,c=b.c||{},g=b.b||{},m=b.m||{};let more=!!a.ch&&nw===a&&a.ch!==b.ch;for(const k in a.c)if(!c[k]||a.c[k].last>c[k].last){c[k]=a.c[k];more=true}for(const k in a.b)if(!g[k]||a.b[k].last>g[k].last){g[k]=a.b[k];more=true}for(const k in a.m)if(!(m[k]>=a.m[k])){m[k]=a.m[k];more=true}OP={upd:nw.upd||0,ch:nw.ch||'',c,b:g,m,stay:a.stay};return more}
+ if(t==='meta'){const a=M,b=r,nw=(b.upd||0)>(a.upd||0)?b:a;const days={...b.days};for(const d in a.days){const x=a.days[d],y=days[d],l=Math.max(x.l||0,y&&y.l||0);days[d]={...(!y||x.n>y.n?x:y)};if(l)days[d].l=l}
   const nd=a.nd.d===(b.nd||{}).d?(a.nd.n>=b.nd.n?a.nd:b.nd):a.nd.d>((b.nd||{}).d||'')?a.nd:b.nd;
   const best={...b.best};for(const k in a.best||{})if(!best[k]||(k==='knight'?a.best[k]<best[k]:a.best[k]>best[k]))best[k]=a.best[k];
   const runs=[...new Map([...(b.runs||[]),...(a.runs||[])].map(x=>[x.t,x])).values()].sort((x,y)=>x.t-y.t).slice(-100);
-  M={upd:nw.upd||0,set:{...SET0,...nw.set},days:JSON.parse(JSON.stringify(days)),nd:{...nd},best,runs};return JSON.stringify([M.set,M.nd])!==JSON.stringify([{...SET0,...r.set},r.nd])||Object.keys(best).some(k=>best[k]!==(r.best||{})[k])||runs.length>(r.runs||[]).length||Object.keys(M.days).some(d=>!r.days[d]||r.days[d].n<M.days[d].n)}
+  M={upd:nw.upd||0,set:{...SET0,...nw.set},days:JSON.parse(JSON.stringify(days)),nd:{...nd},best,runs};return JSON.stringify([M.set,M.nd])!==JSON.stringify([{...SET0,...r.set},r.nd])||Object.keys(best).some(k=>best[k]!==(r.best||{})[k])||runs.length>(r.runs||[]).length||Object.keys(M.days).some(d=>!r.days[d]||r.days[d].n<M.days[d].n||(r.days[d].l||0)<(M.days[d].l||0))}
  if(t==='set'){const a=SETS[sid];if(!a||(r.upd||0)>a.upd){SETS[sid]=JSON.parse(JSON.stringify(r));delete SETS[sid].k;return false}return a.upd>(r.upd||0)}
  if(t==='pz'){(PARTS[sid]=PARTS[sid]||{})[k]=r.json;return false}
  if(t==='pr'){const o=JSON.parse(r.json),c=C[sid]=C[sid]||{},from=(SETS[sid]||{}).reset||0;let more=false;
@@ -49,7 +51,7 @@ function assemble(){for(const sid in SETS){const s=SETS[sid];if(s.del){delete PZ
   if(PARTS[sid]&&(!PZ[sid]||PZ[sid].length<s.n)){const out=[];let ok=true;for(let k=0;k*CH<s.n;k++){if(!PARTS[sid][k]){ok=false;break}out.push(...JSON.parse(PARTS[sid][k]))}if(ok)putPz(sid,out)}
   C[sid]=C[sid]||{};for(const id in C[sid])if(C[sid][id].last<=(s.reset||0))delete C[sid][id]}PARTS={}}
 function putPz(sid,arr){arr.forEach((p,i)=>{p.s=undefined;p.i=i});PZ[sid]=arr;arr.forEach(p=>Object.defineProperty(p,'sid',{value:sid,configurable:true}));C[sid]=C[sid]||{}}
-const rank=k=>['meta','set','pz','pr'].indexOf(k.split('~')[0]);
+const rank=k=>['meta','set','pz','pr'].indexOf(k.split('~')[0]); // op and unknown ones: -1, first
 const keysOf=s=>{const o=['set~'+s.id];for(let k=0;k*CH<s.n;k++)o.push('pz~'+s.id+'~'+k,'pr~'+s.id+'~'+k);return o};
 async function pull(){if(!col)return;lastPull=Date.now();let snap;
  for(let i=0;;i++){try{snap=await col.limit(1000).get()}catch(e){syncErr=e&&e.code||'error';syncText();return setTimeout(pull,15000)}
@@ -61,7 +63,7 @@ async function pull(){if(!col)return;lastPull=Date.now();let snap;
  assemble();
  for(const s of Object.values(SETS)){if(s.del){keysOf(s).slice(1).forEach(k=>{if(have.has(k))push.push(k);idbPut(k,null)});if(!have.has('set~'+s.id))push.push('set~'+s.id)}
   else if(PZ[s.id])for(const k of keysOf(s)){idbPut(k,docOf(k));if(!have.has(k)&&(k[1]!=='r'||docOf(k).json!=='{}'))push.push(k)}}
- idbPut('meta',M);if(!have.has('meta')&&M.upd)push.push('meta');
+ idbPut('meta',M);if(!have.has('meta')&&M.upd)push.push('meta');idbPut('op',OP);if(!have.has('op')&&OP.upd)push.push('op');
  synced=true;push.forEach(k=>dirty.add(k));flush();applySet();syncText();refresh()}
 function syncText(){$('gSync').textContent=!idb||saveBad?'Your progress cannot be saved here. Save a backup before you close the app.':'Saved on this phone only. Save a backup now and then.'}
 
@@ -119,47 +121,40 @@ function moveSfx(){if(!M.set.sound||!AC)return;if(!mBuf){const sr=AC.sampleRate,
 let view='home',P=null,token=0,openSet=null,tT=null;
 const board=Board($('board'),Chess);
 const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,2800)};
-const VIEWS={home:'vHome',files:'vFiles',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight'},TABS=['home','files','prog'];
-function reveal(v){view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!TABS.includes(v);}
-function show(v){token++;if(v!=='run')stopRun();if(v!=='knight')stopKnight();reveal(v);for(const b of $('tabs').children)b.setAttribute('aria-current',b.dataset.v===v?'page':'false');if(v!=='play'){P=null;scope=null;mixed=free=false;Engine.clear()}refresh()}
-const refresh=()=>{if(view==='home')renderHome();else if(view==='files')renderFiles();else if(view==='prog')renderProg();else if(view==='set')renderSet();};
-$('tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)};
+const VIEWS={home:'vHome',open:'vOpen',chs:'vChs',line:'vLine',tac:'vTac',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight'},TABS=['home','open','tac','prog'];
+function reveal(v){view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!TABS.includes(v)}
+function show(v){token++;const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();if(v!=='run')stopRun();if(v!=='knight')stopKnight();if(v!=='open'&&v!=='line'&&v!=='chs')OP.stay=false;reveal(v);
+ for(const b of $('tabs').children){const on=b.dataset.v===v;b.classList.toggle('pop',on&&a!==v&&TABS.includes(a));b.setAttribute('aria-current',on?'page':'false')}
+ if(v!=='play'){P=null;scope=null;mixed=free=false;Engine.clear()}if(v!=='line'){LR=null;LS=null}if(v==='tac'&&a!=='tac')$('tScroll').scrollTop=0;refresh();
+ if(v==='open'&&oGeo&&a!=='open'&&!oBusy&&a!=='chs'){oSel=null;select(Math.min(oGeo.N,oGeo.c.rows.length-1));camera(Math.min(oGeo.pr,oGeo.c.rows.length-1))}
+ if(a!==v&&TABS.includes(a)&&TABS.includes(v)&&!calm())glide(a,v)}
+const refresh=()=>{if(view==='home')renderHome();else if(view==='open'){if(oAnim&&LN){const a=oAnim;oAnim=null;paintLand();$('oName').textContent=a.c.name;$('oSub').textContent=lineCount(a.c)-(a.c.rows[a.r].l?1:0)+' of '+a.c.l.length+' lines';celebrate(a)}else renderOpen()}else if(view==='chs')renderChs();else if(view==='tac')renderTac();else if(view==='prog')renderProg();else if(view==='set')renderSet()};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.dataset.v!==view)show(b.dataset.v)};
 const learned=a=>a.filter(p=>(card(p)||{}).st==='review').length;
 const whenTxt=t=>{const m=Math.round((t-Date.now())/MIN);return m<60?'in '+Math.max(1,m)+' min':t<dayStart(1)?'later today':t<dayStart(2)?'tomorrow':'in '+Math.round((t-dayStart(0))/DAY)+' days'};
 const firstSide=p=>{const s=p.f.split(' ')[1];return p.k?(s==='w'?'b':'w'):s};
 const streak=()=>{let st=0;for(let i=M.days[dstr()]?0:1;M.days[dstr(-i)];i++)st++;return st};
 const bestStreak=()=>{let b=0,n=0,last=0;for(const d of Object.keys(M.days).sort()){const t=Date.parse(d);n=t-last===DAY?n+1:1;last=t;b=Math.max(b,n)}return b};
-// the week on the start page, Monday first: one stroke for each day, filled when you have trained that day
+// the week on Home, Monday first: one stroke for each day, filled when you have trained that day
 function renderWeek(){const st=streak(),b=bestStreak(),t=(new Date().getDay()+6)%7,on=[0,1,2,3,4,5,6].map(i=>i<=t&&!!M.days[dstr(i-t)]);$('hStreak').textContent=st?pl(st,'day')+' in a row':'Start a streak today';$('hBest').textContent=b?'Best '+b:'';
  $('hDays').innerHTML=[...'MTWTFSS'].map((d,i)=>'<span class="'+(on[i]?'on':'')+(i===t?' now':'')+'"><i></i>'+d+'</span>').join('');$('hDays').setAttribute('aria-label','Trained on '+on.filter(Boolean).length+' days this week. '+(on[t]?'Today is done.':'Not yet today.'))}
 const seg=(id,parts)=>{const t=parts.reduce((x,p)=>x+p[0],0);$(id).hidden=!t;$(id).innerHTML=parts.filter(p=>p[0]).map(([n,c])=>'<i class="'+c+'" style="flex:'+n+'"></i>').join('')};
 const dueNow=a=>a.filter(p=>card(p)&&card(p).due<=Date.now()).length;
-function renderHome(){const ls=live(),any=ls.length>0;$('hWeek').hidden=$('hHero').hidden=$('bStart').hidden=$('hBooks').hidden=!any;$('hEmpty').hidden=$('hEmpty0').hidden=any;
- if(any){const k=counts(),n=nextPuzzle(),tot=k.due+k.nw;renderWeek();$('hTotal').innerHTML=tot?pl(tot,'puzzle')+'<br>for today':n?'Almost<br>done':'Done<br>for today';
-  $('hKey').textContent=tot?[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+'.':k.next?'Next review '+whenTxt(k.next)+'.':'Turn on a file to get new ones.';
-  $('hLater').textContent=tot?'About '+Math.max(1,Math.round(tot*.7))+' min.':'Train goes on with extra puzzles.'}
- const b=Object.entries(M.best).filter(([k])=>k.startsWith('3|')).map(e=>e[1]);$('hStorm').textContent=b.length?'Best '+Math.max(...b):'3 minutes';$('hKnight').textContent=M.best.knight?'Best '+M.best.knight.toFixed(1)+' s':'10 pawns';
- homeRows=ls.map(s=>{const a=PZ[s.id],l=learned(a);return '<button class="row'+(s.on===false?' off':'')+'" data-s="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+l+' / '+a.length+'</span><span class="bar"><i style="width:'+100*l/a.length+'%"></i></span></button>'});fitHome()}
-// the start page never scrolls: it shows as many books as there is room for, the rest is one tap away in Files
-let homeRows=[];
-function fitHome(){const box=$('vHome').querySelector('.scroll'),H=box.clientHeight,n=homeRows.length,over=()=>box.scrollHeight>H+1;if(!H)return;box.classList.remove('sc');$('hWeek').hidden=!n;
- for(let k=Math.min(n,6);k>=0;k--){$('hSets').innerHTML=homeRows.slice(0,k).join('')+(k<n?'<button class="row more" data-s=""><span>'+(k?pl(n-k,'more file'):pl(n,'file'))+'</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>':'');$('hBooks').hidden=!n;if(!over())return}
- // a very low screen: the week goes first, then the books
- if(n){$('hWeek').hidden=true;if(!over())return}$('hBooks').hidden=true;if(over()){$('hBooks').hidden=!n;box.classList.add('sc')}}
-new ResizeObserver(()=>{if(view==='home')fitHome()}).observe($('vHome').querySelector('.scroll'));
-function renderFiles(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);$('fSets').innerHTML=live().map(s=>{const a=PZ[s.id],l=learned(a),d=dueNow(a);return '<button class="row'+(s.on===false?' off':'')+'" data-s="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+l+' of '+a.length+'</span><small>'+(s.on===false?'New puzzles are off':d?d+' to review now':'Nothing to review now')+'</small><span class="bar"><i style="width:'+100*l/a.length+'%"></i></span></button>'}).join('')||'<p class="muted">No files yet.</p>'}
 // one row per theme: how many of the puzzles seen so far were never missed
 const missed=c=>c.lapses>0||c.D>6.3;
 function themeStats(){const o={};for(const s of live())for(const p of PZ[s.id]){const c=card(p);if(c)for(const k of motOf(p)){const x=o[k]=o[k]||{k,n:0,ok:0};x.n++;if(!missed(c))x.ok++}}return Object.values(o).filter(x=>x.n>2&&!'OMEwo'.includes(x.k)).sort((a,b)=>a.ok/a.n-b.ok/b.n||b.n-a.n)}
 let allTh=false;
 const dayTxt=(o,l)=>{const d=new Date();d.setDate(d.getDate()+o);return d.toLocaleDateString('en',l||{weekday:'long',day:'numeric',month:'long'})};
-function renderProg(){const ls=live();let ok=0,n=0,l=0,lr=0,all=0,w0=0,w1=0;const wk=[0,0,0,0,0,0,0];for(let i=0;i<30;i++){const d=M.days[dstr(-i)];if(d){ok+=d.ok;n+=d.n;if(i<7)w0+=d.n;else if(i<14)w1+=d.n}}
+const dayDone=v=>[v.n?pl(v.n,'puzzle')+', '+Math.round(100*v.ok/v.n)+' % right':'',v.l?pl(v.l,'line'):''].filter(Boolean).join(', ')||'No training';
+function renderProg(){const ls=live();let ok=0,n=0,l=0,lr=0,all=0,w0=0,w1=0;const wk=[0,0,0,0,0,0,0];for(let i=0;i<30;i++){const d=M.days[dstr(-i)];if(d){ok+=d.ok;n+=d.n;if(i<7)w0+=d.n+(d.l||0);else if(i<14)w1+=d.n+(d.l||0)}}
+ if(LN)for(const l of Object.values(LX)){const c=opCard(l);if(c)for(let i=0;i<7;i++)if(c.due<dayStart(i+1)){wk[i]++;break}}
  for(const s of ls)for(const p of PZ[s.id]){all++;const c=card(p);if(!c)continue;if(c.st==='review')l++;else lr++;for(let i=0;i<7;i++)if(c.due<dayStart(i+1)){wk[i]++;break}}
- const st=streak();$('hStats').innerHTML=[[st,st===1?'day in a row':'days in a row'],[n?Math.round(100*ok/n)+' %':'–','right first try'],[l,'learned']].map(x=>'<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
+ const st=streak();$('hStats').innerHTML=[[st,st===1?'day in a row':'days in a row'],[n?Math.round(100*ok/n)+' %':'–','right first try'],[l,l===1?'puzzle learned':'puzzles learned']].map(x=>'<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
  // activity, 15 weeks, Monday first
  const WK=15,dow=(new Date().getDay()+6)%7,cell=[];let mon='',pm=-1;for(let c=0;c<WK;c++){const first=-(WK-1-c)*7-dow,d=new Date();d.setDate(d.getDate()+first);const m=d.getMonth();mon+='<span>'+(m!==pm&&(c<WK-1)?d.toLocaleDateString('en',{month:'short'}):'')+'</span>';pm=m;
-  for(let r=0;r<7;r++){const o=first+r,v=o<=0&&M.days[dstr(o)]||{n:0,ok:0};cell.push(o>0?'<i class="f"></i>':'<button class="q'+(v.n?v.n<5?1:v.n<12?2:v.n<25?3:4:0)+'" data-o="'+o+'" aria-label="'+dayTxt(o)+', '+pl(v.n,'puzzle')+'"></button>')}}
+  for(let r=0;r<7;r++){const o=first+r,v=o<=0&&M.days[dstr(o)]||{n:0,ok:0},x=v.n+(v.l||0);cell.push(o>0?'<i class="f"></i>':'<button class="q'+(x?x<5?1:x<12?2:x<25?3:4:0)+'" data-o="'+o+'" aria-label="'+dayTxt(o)+', '+dayDone(v)+'"></button>')}}
  $('gMon').innerHTML=mon;$('gHeat').innerHTML=cell.join('');$('gDay').innerHTML='<b>Last 7 days: '+w0+'</b><span>'+(w1?'Week before: '+w1:'')+'</span>';
+ $('gOp').hidden=!LN;if(LN)$('gLines').innerHTML=LN.ch.map(c=>{const n=lineCount(c),t=MAPS.LANDS[c.land];return '<button class="row" data-c="'+c.id+'" style="--lb:'+t.bar+'"><span>'+esc(c.name)+'</span><span>'+n+' of '+c.l.length+'</span><span class="bar"><i style="width:'+100*n/c.l.length+'%"></i></span></button>'}).join('');
  // themes, weakest first
  const th=themeStats();$('gThemes').innerHTML=(allTh?th:th.slice(0,5)).map(x=>{const q=Math.round(100*x.ok/x.n);return '<button class="tr" data-m="'+x.k+'"><span class="ti">'+sign(x.k)+'</span><span class="tn">'+moName(x.k)+'<small>'+x.ok+' of '+x.n+' never missed</small></span><span class="tp">'+q+' %</span><span class="bar"><i style="width:'+q+'%"></i></span></button>'}).join('')||'<p class="muted">Solve at least three puzzles with the same theme and it shows up here, weakest first.</p>';$('bThAll').hidden=th.length<6;$('bThAll').textContent=allTh?'Show the weakest five':'Show all '+th.length+' themes';$('gThS').hidden=!th.length;$('gThT').textContent=th.length?'Weakest themes':'Themes';
  const mx=Math.max(1,...wk);$('gWeek').innerHTML=wk.map((x,i)=>'<div'+(i?'':' class="on"')+'><small>'+x+'</small><i style="height:'+Math.round(2+88*x/mx)+'px"></i><span>'+(i?dayTxt(i,{weekday:'short'}):'Today')+'</span></div>').join('');
@@ -167,13 +162,14 @@ function renderProg(){const ls=live();let ok=0,n=0,l=0,lr=0,all=0,w0=0,w1=0;cons
  // games
  const rs=M.runs.slice(-12),mr=Math.max(1,...rs.map(r=>r.s)),b3=Math.max(0,...Object.entries(M.best).filter(([k])=>k!=='knight'&&!k.startsWith('t|')).map(e=>e[1]));
  $('gGames').innerHTML='<div class="gb"><span>Puzzle storm<small>'+(rs.length?'Your latest '+(rs.length>1?rs.length+' runs':'run'):'No runs yet')+'</small></span><b>'+(b3||'–')+'<small>best</small></b></div>'+(rs.length>1?'<div class="runs">'+rs.map(r=>'<div'+(r.s===mr?' class="on"':'')+'><small>'+r.s+'</small><i style="height:'+Math.round(3+62*r.s/mr)+'px"></i></div>').join('')+'</div>':'')+'<div class="gb"><span>Knight dash<small>10 pawns</small></span><b>'+(M.best.knight?M.best.knight.toFixed(1)+' s':'–')+'<small>best</small></b></div>'}
-$('gHeat').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=+b.dataset.o,v=M.days[dstr(o)]||{n:0,ok:0};$('gHeat').querySelectorAll('.at').forEach(x=>x.classList.remove('at'));b.classList.add('at');$('gDay').innerHTML='<b>'+(o?dayTxt(o):'Today')+'</b><span>'+(v.n?pl(v.n,'puzzle')+', '+Math.round(100*v.ok/v.n)+' % right':'No puzzles')+'</span>'};
+$('gHeat').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=+b.dataset.o,v=M.days[dstr(o)]||{n:0,ok:0};$('gHeat').querySelectorAll('.at').forEach(x=>x.classList.remove('at'));b.classList.add('at');$('gDay').innerHTML='<b>'+(o?dayTxt(o):'Today')+'</b><span>'+dayDone(v)+'</span>'};
+$('gLines').onclick=e=>{const b=e.target.closest('[data-c]');if(b){setCh(b.dataset.c);show('open')}};
 $('bThAll').onclick=()=>{allTh=!allTh;renderProg()};
 $('gThemes').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mixed=true;go({mo:b.dataset.m},'prog')}};
-let setFrom='home';for(const id of['hSets','fSets'])$(id).onclick=e=>{const b=e.target.closest('[data-s]');if(b){if(!b.dataset.s)return show('files');openSet=b.dataset.s;setFrom=view;show('set')}};
-function renderSet(){const s=SETS[openSet];if(!s||!PZ[openSet])return show('home');const a=PZ[openSet];$('sName').textContent=s.name;$('sSum').textContent=pl(a.length,'puzzle')+', '+learned(a)+' learned, '+a.filter(p=>!card(p)).length+' not started';$('sOn').checked=s.on!==false;
+$('hSets').onclick=e=>{const b=e.target.closest('[data-s]');if(b){openSet=b.dataset.s;show('set')}};
+function renderSet(){const s=SETS[openSet];if(!s||!PZ[openSet])return show('tac');const a=PZ[openSet];$('sName').textContent=s.name;$('sSum').textContent=pl(a.length,'puzzle')+', '+learned(a)+' learned, '+a.filter(p=>!card(p)).length+' not started';$('sOn').checked=s.on!==false;
  $('sCh').innerHTML=s.ch.map((c,i)=>{const x=a.filter(p=>p.c===i);if(!x.length)return'';const l=learned(x);return '<button class="row" data-c="'+i+'"><span>'+esc(c)+'</span><span>'+l+' of '+x.length+'</span><span class="bar"><i style="width:'+100*l/x.length+'%"></i></span></button>'}).join('')}
-$('bSetBack').onclick=()=>show(setFrom);
+$('bSetBack').onclick=()=>show('tac');
 $('sOn').onchange=e=>{const s=SETS[openSet];s.on=e.target.checked;s.upd=Date.now();touch('set~'+s.id)};
 let backTo='home';const go=(sc,b)=>{scope=sc;backTo=b;wasExtra=null;Engine.start();let p=nextPuzzle();if(!p&&sc&&sc.sid){free=true;p=nextPuzzle()}if(!p){scope=null;mixed=free=false;toast('Nothing left to train here right now.');return}reveal('play');startPuzzle(p)};
 $('sCh').onclick=e=>{const b=e.target.closest('[data-c]');if(b)go({sid:openSet,c:+b.dataset.c},'set')};
@@ -297,17 +293,16 @@ const flip=(str,c)=>str.includes(c)?str.replace(c,''):str+c;
 const moText=mo=>!mo?'Healthy mix':mo.length<3?[...mo].map(moName).join(' and '):mo.length+' themes';
 const saveSet=()=>{M.upd=Date.now();touch('meta')};
 
-// ---------- train: random or by theme ----------
+// ---------- train by theme ----------
 let ownMot={};
-function renderTrain(){const t=M.set.train,by=t.by==='m';for(const b of $('tBy').children)b.setAttribute('aria-pressed',b.dataset.b===t.by);$('tMot').hidden=!by;
- let k,n,a,b='';if(by){markThemes($('tMot'),t.mo||' ');scope={mo:t.mo};k=t.mo?counts():{due:0,nw:0};free=true;n=t.mo&&nextPuzzle();free=false;scope=null;a=Object.keys(ownMot).length?t.mo?moText(t.mo):'Choose one or more':'Your files have no theme names';b=t.mo?k.due+k.nw?(k.due?k.due+' to review, ':'')+k.nw+' new':n?'Extra puzzles':'Nothing left right now':''}
- else{k=counts();free=true;n=nextPuzzle();free=false;a=k.due+k.nw||!n?'All your files mixed':'Extra puzzles';b=''}
- $('tRnd').hidden=by;if(!by)$('tNum').innerHTML=[['To review',k.due],['New',k.nw],k.due+k.nw?['Time','about '+Math.max(1,Math.round((k.due+k.nw)*.7))+' min']:['Extra puzzles','No limit']].map(x=>'<div class="gb"><span>'+x[0]+'</span><i>'+x[1]+'</i></div>').join('');$('tSum').innerHTML='<span>'+esc(a)+'</span><span>'+esc(b)+'</span>';$('bTrGo').disabled=!n}
-$('bStart').onclick=()=>{ownMot={};for(const s of live())for(const p of PZ[s.id])for(const c of motOf(p))ownMot[c]=(ownMot[c]||0)+1;const t=M.set.train;M.set.train={by:t.by,mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};
-$('tBy').onclick=e=>{const b=e.target.closest('[data-b]');if(b){M.set.train={...M.set.train,by:b.dataset.b};saveSet();renderTrain()}};
+function countThemes(){const o={};for(const s of live())for(const p of PZ[s.id])for(const c of motOf(p))o[c]=(o[c]||0)+1;return o}
+function renderTrain(){const t=M.set.train;markThemes($('tMot'),t.mo||' ');scope={mo:t.mo};const k=t.mo?counts():{due:0,nw:0};free=true;const n=t.mo&&nextPuzzle();free=false;scope=null;
+ const a=Object.keys(ownMot).length?t.mo?moText(t.mo):'Choose one or more':'Your books have no theme names',b=t.mo?k.due+k.nw?(k.due?k.due+' to review, ':'')+k.nw+' new':n?'Extra puzzles':'Nothing left right now':'';
+ $('tSum').innerHTML='<span>'+esc(a)+'</span><span>'+esc(b)+'</span>';$('bTrGo').disabled=!n}
+$('bThemes').onclick=()=>{ownMot=countThemes();const t=M.set.train;M.set.train={by:'m',mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};
 $('tMot').onclick=e=>{if(jumpTo($('tMot'),e))return;const b=e.target.closest('.th');if(b){M.set.train={...M.set.train,mo:flip(M.set.train.mo,b.dataset.m)};saveSet();renderTrain()}};
-$('bTrGo').onclick=()=>{const t=M.set.train;mixed=free=true;go(t.by==='m'?{mo:t.mo}:null,'home')};$('bTrX').onclick=()=>show('home');
-$('bQuit').onclick=()=>show(backTo);$('bFlip').onclick=()=>board.flip();
+$('bTrGo').onclick=()=>{mixed=free=true;go({mo:M.set.train.mo},'train')};$('bTrX').onclick=()=>show('tac');
+$('bQuit').onclick=()=>{show(backTo);if(backTo==='train')renderTrain()};$('bFlip').onclick=()=>board.flip();
 
 // ---------- play ----------
 // in the two books every other move that is just as good was worked out before (field a, and this list), so a wrong move needs no engine
@@ -359,7 +354,7 @@ function finish(){const p=P.p,clean=!P.miss&&!P.help,mate=board.mate();if(mate&&
  $('wChips').innerHTML=P.wrong.map((w,k)=>'<button data-k="'+k+'">'+esc(label(w.i,w.san))+'?</button>').join('');$('pWhy').hidden=false;P.view=P.u.length;renderAfter()}
 function setGrade(G){P.grade=G;C[P.p.sid][P.p.id]=P.all[G-1];touch('pr~'+P.p.sid+'~'+Math.floor(P.p.i/CH));$('pGrades').innerHTML=['Again','Hard','Good','Easy'].map((l,k)=>'<button data-g="'+(k+1)+'" aria-pressed="'+(G===k+1)+'">'+l+'<small>'+fmtIvl(P.all[k])+'</small></button>').join('')}
 $('pGrades').onclick=e=>{const b=e.target.closest('[data-g]');if(b)setGrade(+b.dataset.g)};
-$('bNext').onclick=()=>{const n=nextPuzzle(P&&P.p);if(n)startPuzzle(n);else{const b=backTo;show(b);toast('All done here for now.')}};
+$('bNext').onclick=()=>{const n=nextPuzzle(P&&P.p);if(n)startPuzzle(n);else{const b=backTo;show(b);if(b==='train')renderTrain();toast('All done here for now.')}};
 const label=(i,san)=>{const f=P.p.f.split(' '),k=i+(f[1]==='b'?1:0);return (+f[5]||1)+Math.floor(k/2)+(k%2?'…':'.')+' '+san};
 function renderAfter(){let h='';P.mv.forEach((m,i)=>{const b=(i+(P.p.f.split(' ')[1]==='b'?1:0))%2;if(!b||!i)h+='<span>'+label(i,'')+'</span>';h+='<button data-i="'+(i+1)+'"'+(P.view===i+1?' class="cur"':'')+'>'+esc(m.san)+'</button>'});$('pMoves').innerHTML=h;
  const n=P.p.m&&P.p.m[P.view];$('pNote').innerHTML=n?'<p>'+esc(n)+'</p>':'';$('bPrev').disabled=P.view<=0;$('bFwd').disabled=P.view>=P.u.length;
@@ -392,7 +387,7 @@ document.addEventListener('keydown',e=>{if(view!=='play'||!P||!P.done||document.
 let draft=null;
 const addMode=m=>{for(const [k,id] of [['pick','aPick'],['busy','aBusy'],['prev','aPrev']])$(id).hidden=k!==m};
 function openAdd(){draft=null;$('aErr').textContent='';addMode('pick');$('aT').textContent='Add a PGN';if(!$('dAdd').open)$('dAdd').showModal()}
-$('bAdd').onclick=$('bAdd0').onclick=$('bAdd2').onclick=$('bAddH').onclick=openAdd;$('bAddClose').onclick=()=>$('dAdd').close();$('bFile').onclick=()=>$('fPgn').click();
+$('bAdd0').onclick=$('bAddH').onclick=openAdd;$('bAddClose').onclick=()=>$('dAdd').close();$('bFile').onclick=()=>$('fPgn').click();
 try{$('aText').value=sessionStorage.getItem('pt-draft')||''}catch(e){}$('aText').oninput=e=>{try{sessionStorage.setItem('pt-draft',e.target.value)}catch(x){}};
 $('fPgn').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;const txt=[];try{for(const f of fs)txt.push(PGN.decode(await f.arrayBuffer()))}catch(x){$('aErr').textContent='That file could not be opened.';return}e.target.value='';read(txt.join('\n\n'),fs[0].name.replace(/\.[a-z0-9]+$/i,'').replace(/[_]+/g,' ').trim()+(fs.length>1?' +'+(fs.length-1):''))};
 $('bPaste').onclick=()=>{const t=$('aText').value;if(!t.trim()){$('aErr').textContent='Paste some PGN text first.';return}read(t,'Pasted puzzles')};
@@ -405,14 +400,14 @@ function tally(){const n=chosen().length,s=draft.skip,x=[];if(s.game)x.push(pl(s
 $('aInfo').onchange=$('aFirst').onchange=tally;$('aCh').onchange=e=>{const c=+e.target.dataset.c;e.target.checked?draft.off.delete(c):draft.off.add(c);tally()};
 function addSet(id,name,ch,pz){const now=Date.now(),old=SETS[id];putPz(id,pz);C[id]={};SETS[id]={id,name,ch,n:pz.length,ts:now,upd:now,on:true,reset:old?now-1:0};delete SETS[id].del;touch(...keysOf(SETS[id]).filter(k=>!k.startsWith('pr')))}
 $('bSaveSet').onclick=()=>{const first=$('aFirst').value==='opp',used=[...new Set(chosen().map(p=>p.c))].sort((a,b)=>a-b);const pz=chosen().map(p=>{const {info,...q}=p;q.c=used.indexOf(p.c);if(first)q.k=1;return q});
- addSet(Date.now().toString(36)+Math.random().toString(36).slice(2,6),$('aName').value.trim()||'Puzzles',used.map(i=>draft.ch[i]),pz);draft=null;$('aText').value='';try{sessionStorage.removeItem('pt-draft')}catch(e){}$('dAdd').close();show('home');toast(pl(pz.length,'puzzle')+' added.')};
+ addSet(Date.now().toString(36)+Math.random().toString(36).slice(2,6),$('aName').value.trim()||'Puzzles',used.map(i=>draft.ch[i]),pz);draft=null;$('aText').value='';try{sessionStorage.removeItem('pt-draft')}catch(e){}$('dAdd').close();show('tac');toast(pl(pz.length,'puzzle')+' added.')};
 
 // ---------- edit file ----------
 const arm=(id,txt,fn)=>{const b=$(id);let t=0;b.onclick=()=>{if(Date.now()-t<4000){t=0;b.textContent=txt;fn();return}t=Date.now();b.textContent='Tap again to confirm';setTimeout(()=>{b.textContent=txt},4000)}};
 $('bSetMenu').onclick=()=>{$('eName').value=SETS[openSet].name;$('dEdit').showModal()};$('bEditClose').onclick=()=>$('dEdit').close();
 $('bRename').onclick=()=>{const s=SETS[openSet],n=$('eName').value.trim();if(n){s.name=n;s.upd=Date.now();touch('set~'+s.id)}$('dEdit').close();renderSet()};
 arm('bResetSet','Start over with these puzzles',()=>{const s=SETS[openSet];s.reset=s.upd=Date.now();C[s.id]={};for(const k in M.best)if(k.startsWith('t|'+s.id+'|'))delete M.best[k];touch('meta');touch(...keysOf(s).filter(k=>!k.startsWith('pz')));$('dEdit').close();renderSet()});
-arm('bDelSet','Delete file and progress',()=>{const s=SETS[openSet],ks=keysOf(s);s.del=true;s.upd=Date.now();delete PZ[s.id];delete C[s.id];touch(...ks);$('dEdit').close();show('home');toast('File deleted')});
+arm('bDelSet','Delete file and progress',()=>{const s=SETS[openSet],ks=keysOf(s);s.del=true;s.upd=Date.now();delete PZ[s.id];delete C[s.id];touch(...ks);$('dEdit').close();show('tac');toast('File deleted')});
 
 // ---------- settings ----------
 
@@ -423,13 +418,13 @@ bind('gNew','newPer',0,500);bind('gRet','ret',70,97);bind('gOrder','order');bind
 $('bSet').onclick=()=>{$('gMsg').textContent='';syncText();$('dSet').showModal()};$('bSetClose').onclick=()=>$('dSet').close();$('dSet').addEventListener('close',refresh);
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()}));
 let DL=null;
-$('bExport').onclick=async()=>{const data=JSON.stringify({app:'pocket-tactics',meta:M,sets:live().map(s=>({set:s,pz:PZ[s.id],cards:C[s.id]}))}),filename='tactics-backup-'+dstr()+'.json';
+$('bExport').onclick=async()=>{const data=JSON.stringify({app:'pocket-tactics',meta:M,op:OP,sets:live().map(s=>({set:s,pz:PZ[s.id],cards:C[s.id]}))}),filename='tactics-backup-'+dstr()+'.json';
  const f=[new File([data],filename,{type:'application/json'}),new File([data],filename.replace('.json','.txt'),{type:'text/plain'})].find(f=>navigator.canShare&&navigator.canShare({files:[f]}));
  try{if(f&&matchMedia('(pointer:coarse)').matches)await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click()}$('gMsg').textContent='Backup made.'}catch(e){$('gMsg').textContent='The backup was not saved.'}};
 $('bImport').onclick=()=>$('fBack').click();
 $('fBack').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=JSON.parse(await f.text());
-  if(r.app==='pocket-tactics'){for(const x of r.sets){const s=x.set;if(!PZ[s.id])addSet(s.id,s.name,s.ch,x.pz);SETS[s.id].reset=0;Object.assign(C[s.id],Object.fromEntries(Object.entries(x.cards).filter(([id,c])=>!C[s.id][id]||C[s.id][id].last<c.last)));touch(...keysOf(SETS[s.id]).filter(k=>!k.startsWith('pz')))}mergeDoc('meta',r.meta);touch('meta');$('gMsg').textContent='Backup loaded.'}
-  else throw 0;applySet();renderHome()}catch(x){$('gMsg').textContent='That is not a backup from this page.'}};
+  if(r.app==='pocket-tactics'){for(const x of r.sets){const s=x.set;if(!PZ[s.id])addSet(s.id,s.name,s.ch,x.pz);SETS[s.id].reset=0;Object.assign(C[s.id],Object.fromEntries(Object.entries(x.cards).filter(([id,c])=>!C[s.id][id]||C[s.id][id].last<c.last)));touch(...keysOf(SETS[s.id]).filter(k=>!k.startsWith('pz')))}mergeDoc('meta',r.meta);touch('meta');if(r.op){mergeDoc('op',r.op);touch('op')}$('gMsg').textContent='Backup loaded.'}
+  else throw 0;applySet();refresh()}catch(x){$('gMsg').textContent='That is not a backup from this page.'}};
 
 // ---------- puzzle storm. Puzzles: Lichess puzzle database (CC0), made ready in storm.txt, sorted by rating ----------
 const rBoard=Board($('rBoard'),Chess),vBoard=Board($('vBoard'),Chess);rBoard.plain=true;
@@ -440,10 +435,10 @@ const stKey=()=>M.set.storm.t+'|'+([...M.set.storm.mo].sort().join('')||'all');
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function renderStorm(){const o=M.set.storm,b=M.best[stKey()];for(const x of $('stTime').children)x.setAttribute('aria-pressed',+x.dataset.t===o.t);markThemes($('stMot'),o.mo);$('stBest').innerHTML='<span>'+esc(moText(o.mo))+'</span><span>'+(o.t?b?'Best '+b:'No best score yet':'')+'</span>'}
 let stCnt=null;function openStorm(){show('storm');const fill=()=>{themeMenu($('stMot'),c=>stCnt?stCnt[c]||0:!'woU'.includes(c),'Healthy mix','A bit of everything');renderStorm()};if(!$('stMot').children.length)fill();renderStorm();loadStorm().then(()=>{if(stCnt)return;stCnt={};for(const p of ST)for(const c of p.mo)stCnt[c]=(stCnt[c]||0)+1;$('stMot').querySelectorAll('.th').forEach(b=>{if(b.dataset.m)b.querySelector('.tc').textContent=stCnt[b.dataset.m]||0})}).catch(()=>{})}
-$('bStorm').onclick=openStorm;$('bStBack').onclick=()=>show('home');
+$('bStorm').onclick=openStorm;$('bStBack').onclick=()=>show('tac');
 $('stTime').onclick=e=>{const b=e.target.closest('[data-t]');if(b){M.set.storm={...M.set.storm,t:+b.dataset.t};saveSet();renderStorm()}};
 $('stMot').onclick=e=>{if(jumpTo($('stMot'),e))return;const b=e.target.closest('.th');if(b){M.set.storm={...M.set.storm,mo:b.dataset.m?flip(M.set.storm.mo,b.dataset.m):''};saveSet();renderStorm()}};
-$('bStGo').onclick=$('bAgain').onclick=startRun;$('bEndSet').onclick=openStorm;$('bEndX').onclick=()=>show('home');
+$('bStGo').onclick=$('bAgain').onclick=startRun;$('bEndSet').onclick=openStorm;$('bEndX').onclick=()=>show('tac');
 $('bRunEnd').onclick=()=>{if(R&&R.list.length)endRun();else openStorm()};
 let seen=[];try{seen=JSON.parse(localStorage.getItem('pt-seen2'))||[]}catch(e){}
 async function startRun(){try{await loadStorm()}catch(e){toast('The storm puzzles could not be loaded. Try again.');return}
@@ -501,12 +496,267 @@ function drawKnight(){kPut('kN',K.n);kPut('kP',K.p);$('kP').hidden=K.end;for(con
 function kClock(){if(!K)return;const s=(K.end?K.ms:K.t0?performance.now()-K.t0:0)/1000;$('kTime').textContent=s.toFixed(1)+' s';$('kTl').textContent=M.best.knight?'best '+M.best.knight.toFixed(1)+' s':'time'}
 $('kb').onclick=e=>{const n=e.target.dataset&&+e.target.dataset.n;if(!K||K.end||isNaN(n)||!kCan(K.n,n))return;if(!K.t0){K.t0=performance.now();kIv=setInterval(kClock,100);kSay('Catch '+KG+' pawns','Fewest jumps win time')}K.n=n;K.mv++;moveSfx();
  if(n===K.p){K.got++;$('kb').classList.remove('hit');void $('kb').offsetWidth;$('kb').classList.add('hit');if(K.got>=KG){K.end=true;K.ms=performance.now()-K.t0;clearInterval(kIv);const s=Math.round(K.ms/100)/10,nb=!M.best.knight||s<M.best.knight;if(nb){M.best.knight=s;touch('meta')}sfx(nb?'win':'ok');$('kMsg').classList.toggle('new',nb);kSay(nb?'New best, '+s.toFixed(1)+' s':s.toFixed(1)+' s',K.mv+' jumps. The shortest way was '+K.min+'.')}else{sfx('pt');kPawn()}}drawKnight()};
-$('bKnight').onclick=()=>{show('knight');newKnight()};$('bKnBack').onclick=()=>show('home');$('bKnNew').onclick=newKnight;$('kDots').addEventListener('change',()=>{if(K)drawKnight()});
+$('bKnight').onclick=()=>{show('knight');newKnight()};$('bKnBack').onclick=()=>show('tac');$('bKnNew').onclick=newKnight;$('kDots').addEventListener('change',()=>{if(K)drawKnight()});
+
+// ---------- openings: the lines. lines.json holds one tree of moves: a node is a move, numbered in the order the lines are read ----------
+let LN=null,LX={},lnErr=false; // LN: the course, LX: line by number
+const LNTXT=['The lines open with your book code','Enter the code'];
+const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',SQ=c=>{const i=B64.indexOf(c);return 'abcdefgh'[i&7]+((i>>3)+1)},unpack=s=>(s.match(/..(\*.)?/g)||[]).map(x=>SQ(x[0])+SQ(x[1])+(x[3]||''));
+const PCS=['knight','bishop','rook','knight','queen','bishop'];
+function setLines(j){const root={k:{}};let n=0;LX={};
+ j.ch.forEach((c,ci)=>{c.i=ci;c.l=c.l.map(([no,u,th],i)=>{const l={no,th,ch:c,i,u:unpack(u),nd:[],key:[],st:c.st.findIndex(s=>i>=s.a&&i<=s.b)};let cur=root;l.u.forEach((m,p)=>{cur=cur.k[m]=cur.k[m]||{i:n++,key:no+'.'+p,k:{}};l.nd.push(cur.i);l.key.push(cur.key)});return LX[no]=l});
+  // the road: the lines of a variation, then a big stone with all of them mixed, last the king with lines from the whole chapter
+  c.rows=[];c.st.forEach((s,k)=>{for(let i=s.a;i<=s.b;i++)c.rows.push({l:c.l[i],n:i+1});c.rows.push({key:c.id+':'+k,st:k,piece:PCS[k],n:null})});c.rows.push({key:c.id+':k',st:-1,piece:'king',n:null})});LN=j}
+// the lines come from a file next to the page
+async function loadLines(all,code){const o=all&&all.lines;if(o&&o.v==='4187077314c8'){setLines(o.j);return}
+ const b=new Uint8Array(await(await fetch('lines.bin')).arrayBuffer()),W=crypto.subtle,E=new TextEncoder(),by=[[PZ.ratsma,2000],[PZ.seirawan,2000],[code&&code.toLowerCase().replace(/[^a-z0-9]/g,''),6e5]];
+ for(let i=0;i<3;i++){const[x,n]=by[i],a=i*76;if(!x)continue;const base=await W.importKey('raw',E.encode(typeof x==='string'?x:x.map(p=>p.f).join('\n')),'PBKDF2',false,['deriveKey']),k=await W.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(a,a+16),iterations:n},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  let r;try{r=await W.decrypt({name:'AES-GCM',iv:b.slice(a+16,a+28)},k,b.slice(a+28,a+76))}catch(e){continue}
+  const t=await W.decrypt({name:'AES-GCM',iv:b.slice(228,240)},await W.importKey('raw',r,'AES-GCM',false,['decrypt']),b.slice(240)),j=JSON.parse(new TextDecoder().decode(t));idbPut('lines',{v:'4187077314c8',j});setLines(j);lnErr=false;return}throw 0}
+// positions and moves of a line, worked out when needed
+function played1(l){if(!l.fens){const g=new Chess();l.fens=[g.fen()];l.mv=[];for(const u of l.u){l.mv.push(uciMove(g,u));l.fens.push(g.fen())}}return l}
+const num=p=>(p>>1)+1+(p&1?'…':'.'),dots=t=>String(t||'').replace(/\.\.\./g,'…');
+const noteOf=(l,p)=>LN.n[l.nd[p]]||{};
+// "4…Bb4, then 9…Be7": the variation and the move where this line leaves the one before it
+function lineSub(l){const s=l.ch.st[l.st],q=l.ch.l[l.i-1];if(!q||q.st!==l.st)return s.n;let p=0;while(p<l.u.length&&q.u[p]===l.u[p])p++;if(p>=l.u.length||!(p&1)||p<=2*parseInt(s.n)-1)return s.n;played1(l);return s.n+', then '+num(p)+l.mv[p].san}
+
+// cards of the lines: OP.c[number] = memory and colour of the stone, OP.b = big stones, OP.m = how often a move was found in a row
+const opCard=l=>OP.c[l.no],rowDone=q=>q.l?(opCard(q.l)||{}).g||'':(OP.b[q.key]||{}).g||'';
+const lineCount=c=>c.l.filter(opCard).length,dueLines=()=>LN?Object.values(LX).filter(l=>opCard(l)&&opCard(l).due<=Date.now()).sort((a,b)=>opCard(a).due-opCard(b).due):[];
+const stLines=(c,q)=>q.st<0?c.l:c.l.slice(c.st[q.st].a,c.st[q.st].b+1),canMix=(c,q)=>stLines(c,q).every(opCard);
+// the next stone: the first one not done. A big stone that you walked past is not asked for again
+function nextRow(c){const R=c.rows;for(let r=0;r<R.length;r++)if(!rowDone(R[r])&&!(R[r].piece&&(!canMix(c,R[r])||R.slice(r+1).some(rowDone))))return r;return R.length}
+const pawnRow=(c,n=nextRow(c))=>n>0&&n<c.rows.length&&c.rows[n].piece?n-1:n;
+const chOf=id=>LN.ch.find(c=>c.id===id);
+function curCh(){let c=chOf(OP.ch)||LN.ch[0];if(nextRow(c)>=c.rows.length&&!OP.stay)c=LN.ch.find(x=>nextRow(x)<x.rows.length)||c;return c}
+const setCh=id=>{OP.ch=id;OP.stay=nextRow(chOf(id))>=chOf(id).rows.length;OP.upd=Date.now();touch('op')};
+const LAND=()=>MAPS.LANDS[LN?curCh().land:'coast'];
+function paintLand(){const L=LAND(),s=document.documentElement.style;s.setProperty('--lb',L.btn);s.setProperty('--lf',L.a);s.setProperty('--lt',L.tint);s.setProperty('--pg',L.page)}
+
+// ---------- home ----------
+const wantH=(id,k,html)=>{const e=$(id);if(e._k!==k){e._k=k;e.innerHTML=html()}}; // draws only when something changed
+let hPawn=[0,0];
+function renderHome(){renderWeek();paintLand();
+ const c=LN&&curCh(),N=c?nextRow(c):0,pr=c?pawnRow(c,N):0,R=c?c.rows:Array.from({length:31},(_,i)=>({n:i+1})),land=c?c.land:'coast',q=R[N];
+ const at=i=>{const q=R[pr+i];return q?{n:q.n,piece:q.piece,done:c?rowDone(q):'',now:i===0}:null},k=land+pr+'/'+N+JSON.stringify([-1,0,1,2,3,4].map(at));
+ if($('hMap')._k!==k){$('hMap')._k=k;const m=MAPS.home(land,at,4,pr,N-pr);hPawn=m.pawn;$('hMap').innerHTML='<svg width="402" height="640" viewBox="0 0 402 640">'+m.svg+'</svg><svg class="nxt" width="402" height="640" viewBox="0 0 402 640">'+(q||!c?m.bubble:'')+'</svg>'}
+ const d=dueLines().length,nx=!c?'':q?q.l?'line '+q.n:q.st<0?'the last test':'mixed lines':'';
+ $('hLine').textContent=!c?lnErr?LNTXT[0]+'.':'\u00a0':(c.short+': '+(d&&nx?d+' to review, then '+nx:d?d+' to review':nx?q.l?nx+' is next':nx+' next':'all lines learned'));$('bLines').disabled=!c&&!lnErr;
+ const any=live().length>0;let pic='mate';if(any){const x=todayTxt();pic=x.tot?'mate':'three';$('hPz').innerHTML=x.html;$('bStart').className=(x.tot?'primary':'quiet')+' go';$('bStart').querySelector('span').textContent=x.btn}
+ else{$('hPz').innerHTML='No books on<br>this device yet';$('bStart').className='primary go';$('bStart').querySelector('span').textContent='Add your books'}
+ wantH('hPic',pic,()=>'<svg viewBox="0 0 402 230">'+MAPS[pic]()+'</svg>');wantH('hFloor',1,()=>MAPS.tiles(402,288,120))}
+// what today's puzzles look like, for Home and Tactics
+function todayTxt(){const k=counts(),tot=k.due+k.nw,n=tot||nextPuzzle();return{tot,html:tot?[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+'<br>About '+Math.max(1,Math.round(tot*.7))+' min':n?'Almost done':'Done for today'+(k.next?'<br>Next review '+whenTxt(k.next):''),btn:tot?'Train puzzles':'Extra puzzles'}}
+const trainPuzzles=from=>{mixed=free=true;go(null,from)};
+$('bStart').onclick=()=>live().length?trainPuzzles('home'):show('tac');
+$('bLines').onclick=()=>LN?trainLines('home'):bootLines();
+
+// ---------- tactics ----------
+const TILE='fpks';
+function renderTac(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);const ls=live(),any=ls.length>0;$('tHero').hidden=$('tTh').hidden=$('hBooks').hidden=!any;$('hEmpty').hidden=any;wantH('tFloor',1,()=>MAPS.tiles(402,350,114));
+ if(any){const x=todayTxt();$('tT').textContent=x.tot?x.tot+' for today':'Done for today';$('tD').innerHTML=x.tot?x.html:x.html.replace(/^Done for today(<br>)?/,'')||'Extra puzzles go on without a limit';$('tGo').className=(x.tot?'primary':'quiet')+' go';$('tGo').querySelector('span').textContent=x.btn;const pic=x.tot?'mate':'three';wantH('tPic',pic,()=>'<svg viewBox="0 0 402 230">'+MAPS[pic]()+'</svg>');
+  const own=countThemes(),top=[...four.filter(c=>own[c]),...Object.keys(own).filter(c=>!four.includes(c)&&MOT.find(m=>m[0]===c)[2]===1).sort((a,b)=>own[b]-own[a])].slice(0,4);$('tTh').hidden=!Object.keys(own).length;
+  wantH('tFour',top.join(''),()=>top.map(c=>'<button class="g" data-m="'+c+'"><span class="ti">'+sign(c)+'</span>'+moName(c)+'</button>').join(''));
+  $('hSets').innerHTML=ls.map(s=>{const a=PZ[s.id],l=learned(a),d=dueNow(a);return '<button class="row'+(s.on===false?' off':'')+'" data-s="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><span>'+l+' / '+a.length+'</span>'+(s.on===false?'<small>New puzzles are off</small>':'')+'<span class="bar"><i style="width:'+100*l/a.length+'%"></i></span></button>'}).join('')}
+ const b=Object.entries(M.best).filter(([k])=>k.startsWith('3|')).map(e=>e[1]);$('hStorm').textContent=b.length?'Best '+Math.max(...b):'3 minutes';$('hKnight').textContent=M.best.knight?'Best '+M.best.knight.toFixed(1)+' s':'10 pawns'}
+const four=['Fork','Pin','Skewer','Deflection'].map(n=>MOT.find(m=>m[1]===n)).filter(Boolean).map(m=>m[0]);
+$('tGo').onclick=()=>trainPuzzles('tac');$('tFour').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mixed=free=true;go({mo:b.dataset.m},'tac')}};
+
+// ---------- openings: the map ----------
+let oSel=null,oKey='',oGeo=null,oAnim=null,oBusy=0;
+const oRow=()=>oGeo.c.rows[oSel];
+const viewRow=(q,now)=>({n:q.n,piece:q.piece,done:rowDone(q),now});
+function drawMap(c,was){ // was: {r, pawn} = show the stone r as it was before the last line
+ const L=MAPS.LANDS[c.land],N=nextRow(c),pr=was?was.pawn:pawnRow(c,N),rows=c.rows.map((q,r)=>{const v=viewRow(q,r===pr);if(was&&was.r===r)v.done=was.done;return v});
+ const signs=c.st.map((s,k)=>({row:s.a+k,name:s.n,sub:c.l.slice(s.a,s.b+1).filter(opCard).length+' of '+(s.b-s.a+1)})),m=MAPS.build(c.land,rows,signs);
+ const w=$('vOpen').clientWidth||innerWidth,OX=(w-402)/2+210,OY=160,box='left:0;top:0;width:'+(w+420)+'px;height:'+(m.H+320)+'px" viewBox="'+-OX+' -160 '+(w+420)+' '+(m.H+320)+'"',px=(x,y)=>'left:'+(OX+x)+'px;top:'+(OY+y)+'px;';
+ $('oMap').style.height=m.H+320+'px';
+ $('oMap').innerHTML='<svg class="base" style="'+box+'>'+m.still+'</svg><svg class="base" id="oRoad" style="'+box+'>'+m.road+'</svg>'
+  +m.live.map((l,i)=>{const[bx,by,bw,bh]=l.box,k=l.mv.replace(/\d/,''),n=+(l.mv.match(/\d/)||[0])[0];return '<svg class="mv '+k+'" style="'+px(l.x+bx,l.y+by)+'width:'+bw+'px;height:'+bh+'px;transform-origin:'+-bx+'px '+-by+'px;animation-delay:'+-(n*1.7+i*.6)+'s" viewBox="'+l.box.join(' ')+'">'+l.s+'</svg>'}).join('')
+  +'<svg id="oRing" width="120" height="110" viewBox="-60 -55 120 110"></svg><svg id="oPawn" width="140" height="230" viewBox="-70 -180 140 230"></svg><div id="oBub"><svg class="nxt" width="60" height="44" viewBox="-30 -32 60 44">'+MAPS.bubble(L)+'</svg></div>';
+ oGeo={...m,c,L,OX,OY,N,pr,rows};oKey=mapKey(c);putPawn(pr);putBub(N);if(oSel===null)oSel=Math.min(N,c.rows.length-1);return oGeo}
+const mapKey=c=>c.id+'|'+c.rows.map(q=>(rowDone(q)||'-')[1]||'-').join('')+($('vOpen').clientWidth||innerWidth);
+const pos=(r,dy=0)=>[oGeo.OX+oGeo.X(r),oGeo.OY+oGeo.Y(r)+dy],put=(e,x,y)=>{e.style.transform='translate3d('+x+'px,'+y+'px,0)'};
+function putPawn(r,q){const p=q||{x:pos(r)[0],y:pos(r)[1]-1,sx:1,sy:1,rot:0,z:0},e=$('oPawn');put(e,p.x-70,p.y-180);e.innerHTML=MAPS.pawnAt(p.sx,p.sy,p.rot,p.z)}
+function putBub(N){const e=$('oBub'),q=oGeo.c.rows[N];e.hidden=!q;if(q){const[x,y]=pos(N,q.piece?-93:-70);put(e,x-30,y-32)}}
+function select(r,move){const c=oGeo.c;oSel=Math.max(0,Math.min(c.rows.length-1,r));const q=oRow(),[x,y]=pos(oSel,-4);put($('oRing'),x-60,y-55);$('oRing').innerHTML=MAPS.sel(oGeo.L,!!q.piece);renderPan();if(move)camera(oSel,true)}
+// the row r at its place in the window: a little below the middle of what is free between heading and panel
+const camAt=r=>{const vh=$('vOpen').clientHeight,a=$('oHead').offsetHeight,b=vh-$('oPan').offsetHeight-14;return Math.max(0,Math.min(oGeo.H-vh,oGeo.Y(r)-(a+(b-a)*.66)))};
+function camera(r,smooth){const s=$('oScroll'),t=camAt(r);if(smooth){const y=oGeo.Y(r)-s.scrollTop,a=$('oHead').offsetHeight+60,b=$('vOpen').clientHeight-$('oPan').offsetHeight-60;if(y>a&&y<b)return;s.scrollTo({top:t,behavior:calm()?'auto':'smooth'})}else s.scrollTop=t}
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function renderOpen(){paintLand();if(!LN){$('oName').textContent='Openings';$('oSub').textContent='';$('oT').textContent=lnErr?LNTXT[0]:'Loading…';$('oD').textContent='';$('oGo').querySelector('span').textContent=LNTXT[1];$('oGo').disabled=!lnErr;$('oPrev').disabled=$('oNext').disabled=true;return}
+ if(oBusy)return;const c=curCh(),n=lineCount(c);$('oName').textContent=c.name;$('oSub').textContent=n+' of '+c.l.length+' lines';
+ if(oKey!==mapKey(c)){const same=oGeo&&oGeo.c===c;drawMap(c);if(!same||oSel===null)oSel=Math.min(oGeo.N,c.rows.length-1);if(!same)camera(Math.min(oGeo.pr,c.rows.length-1));select(oSel)}else renderPan()}
+function renderPan(){const c=oGeo.c,q=oRow(),s=rowDone(q),b=$('oGo'),k=q.l?opCard(q.l):null;let t,d,g,ok=true;
+ if(q.l){t='Line '+q.n;d=lineSub(q.l);if(!k)g='Learn this line';else if(k.due<=Date.now()){g='Review this line';d+='. Time to review'}else{g='Play again';d+='. Comes back '+whenTxt(k.due)}}
+ else{const a=stLines(c,q),l=a.filter(opCard).length;t=q.st<0?'End of the chapter':'Mixed lines';ok=l===a.length;d=!ok?'Learn all '+a.length+' lines'+(q.st<0?' first':' of '+c.st[q.st].n+' first')+', '+l+' done':q.st<0?Math.min(12,a.length)+' lines from the whole chapter':'All '+a.length+' lines of '+c.st[q.st].n;g=s?'Play again':q.st<0?'Take the test':'Play mixed lines'}
+ $('oT').textContent=t;$('oD').textContent=d;b.querySelector('span').textContent=g;b.disabled=!ok;b.className=(s&&!(k&&k.due<=Date.now())?'quiet':'primary')+' go';$('oPrev').disabled=oSel<=0;$('oNext').disabled=oSel>=c.rows.length-1}
+// drawn in advance while Home is open, so that the first tap on the tab is quick
+const early=()=>setTimeout(()=>{if(view==='home'&&LN&&!oGeo&&!gl)drawMap(curCh())},1200);
+$('oPrev').onclick=()=>select(oSel-1,true);$('oNext').onclick=()=>select(oSel+1,true);
+$('oMap').onclick=e=>{const g=e.target.closest('[data-r]');if(g&&!oBusy)select(+g.dataset.r)};
+$('oGo').onclick=()=>{if(!LN)return bootLines();const q=oRow(),c=oGeo.c;if(oBusy)oBusy.stop();if(q.l)startLines([{l:q.l}],'open');else startLines(mixRun(c,q),'open')};
+$('bChs').onclick=()=>LN&&show('chs');
+new ResizeObserver(()=>{if(view==='open'&&oGeo&&!oBusy&&oKey!==mapKey(oGeo.c)){oKey='';oGeo=null;renderOpen()}}).observe($('vOpen'));
+
+// after a line: the stone turns gold (or green), the pawn hops on and the camera follows. Small pictures lie on top of the map while it moves
+const sg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a))),io=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,sine=u=>.5-.5*Math.cos(Math.PI*u),outc=u=>1-Math.pow(1-u,3),popu=u=>u<=0?0:u>=1?1:1-Math.exp(-6.5*u)*Math.cos(9.5*u)*(1-u*.15);
+function celebrate(a){const c=a.c,g0=drawMap(c,{r:a.r,done:'',pawn:a.pawn}),q=c.rows[a.r],P0=a.pawn,N=nextRow(c),P1=pawnRow(c,N),hop=P1>P0,big=!!q.piece,done=rowDone(q),end=c.rows.length-1;
+ $('oBub').hidden=true;select(a.r);camera(Math.min(P0,end));
+ const fin=()=>{oBusy=0;cancelAnimationFrame(id);cam.forEach(x=>x.cancel());for(const e of $('oMap').querySelectorAll('.fx'))e.remove();
+  for(const r of new Set([a.r,P0,P1])){const o=$('oRoad').querySelector('[data-r="'+r+'"]');if(o){o.innerHTML=MAPS.stone(oGeo.L,viewRow(c.rows[r],r===P1),r);o.style.visibility=''}}
+  oGeo.N=N;oGeo.pr=P1;oKey=mapKey(c);putPawn(P1);putBub(N);oSel=null;select(Math.min(N,end));if(shift)$('oScroll').scrollTop=y0-shift;renderOpen()};
+ const y0=$('oScroll').scrollTop,shift=hop||N!==a.r&&N<=end?y0-camAt(Math.min(Math.max(P1,big||N>=end?0:P1),end)):0,cam=[];let id=0;
+ if(calm())return fin();
+ const fx=r=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg'),[x,y]=pos(r,-4);e.setAttribute('class','fx');e.setAttribute('width',260);e.setAttribute('height',260);e.setAttribute('viewBox','-130 -150 260 260');put(e,x-130,y-150);$('oMap').insertBefore(e,$('oRing'));const o=$('oRoad').querySelector('[data-r="'+r+'"]');if(o)o.style.visibility='hidden';return(f,dy)=>e.innerHTML='<g transform="translate(0 '+(dy||0).toFixed(2)+')">'+(c.rows[r]?MAPS.stone(oGeo.L,{n:c.rows[r].n,piece:c.rows[r].piece,done:f.done||''},r,f):'')+'</g>'};
+ // farther stones first, so that a nearer one lies on top
+ const A=[...new Set([a.r,...(hop?[P0,P1]:[])])].filter(r=>r<=end).sort((x,y)=>y-x),F={};for(const r of A)F[r]=fx(r);
+ const T0=big?.62:.3,TH=T0+(big?.42:.34),D=big?.9:.68,H=big?78:40,T1=TH+D,TE=hop?T1+.75:T0+1.15,[ax,ay]=pos(P0),[bx,by]=pos(P1);
+ const step=t=>{for(const r of A){const f={done:rowDone(c.rows[r])};let dy=0;
+   if(r===a.r){f.done=done;f.gold=sine(sg(t,T0,T0+.5));f.ring=outc(sg(t,T0+.12,T0+1));dy=2.6*Math.sin(Math.PI*sg(t,T0-.05,T0+.4));if(big){const k=t-.1;f.fall=k<=0?0:k<.52?Math.pow(k/.52,2.3):1-.085*Math.abs(Math.sin((k-.52)*13))*Math.exp(-(k-.52)*6);if(k>.52)dy+=3*Math.exp(-8*(k-.52))*Math.cos(20*(k-.52))}
+    else{f.num=r===P0?0:1-sg(t,T0,T0+.2);f.chk=r!==P0?popu(sg(t,T0+.35,T0+.97)):hop?popu(sg(t,TH+.3,TH+.92)):0}}
+   else if(r===P0){f.num=0;f.chk=popu(sg(t,TH+.35,TH+.97))}
+   if(r===P1&&hop){f.num=1-io(sg(t,T1-.28,T1));if(t>T1)dy+=4.2*Math.exp(-8*(t-T1))*Math.sin(18*(t-T1))}
+   F[r](f,dy);f.dy=dy;F[r].dy=dy}
+  if(hop){let x=ax,y=ay,z=0,sx=1,sy=1,rot=0;if(t<TH){const k=sg(t,TH-.16,TH),s=Math.sin(k*Math.PI/2);sy=1-.13*s;sx=1+.08*s;y+=F[P0]?F[P0].dy||0:0}
+   else if(t<T1){const u=(t-TH)/D,v=Math.abs(1-2*u)*sine(Math.min(1,u/.2)),rel=Math.max(0,1-u/.16);x=ax+(bx-ax)*u;y=ay+(by-ay)*u;z=4*H*u*(1-u);sy=(1+.075*v)*(1-.13*rel);sx=(1-.045*v)*(1+.08*rel);rot=(bx>ax?1:-1)*2.7*Math.sin(2*Math.PI*u)}
+   else{const k=t-T1,sq=Math.exp(-7.5*k)*Math.sin(19*k),e=Math.exp(-26*k);x=bx;y=by+(F[P1]?F[P1].dy||0:0);sy=1+.075*e-.2*sq;sx=1-.045*e+.13*sq}
+   putPawn(0,{x,y:y-1,sx,sy,rot,z})}
+  else if(P0===a.r&&F[P0].dy)putPawn(0,{x:ax,y:ay-1+F[P0].dy,sx:1,sy:1,rot:0,z:0})};
+ let t0=0,said=false;oBusy={stop:fin};
+ step(0);const loop=now=>{if(!oBusy)return;if(!t0)t0=now;const t=(now-t0)/1000;step(t);
+  if(t>T0+.05&&!said){said=true;sfx(big?'ok':'pt');$('oBub').hidden=true;$('oSub').textContent=lineCount(c)+' of '+c.l.length+' lines';
+   if(shift)cam.push($('oMap').animate([{transform:'none'},{transform:'translateY('+shift+'px)'}],{duration:1100,delay:Math.max(0,(TH-t+.05)*1000),easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'}));
+   $('oRing').innerHTML=''}
+  if(t>=TE)return fin();id=requestAnimationFrame(loop)};id=requestAnimationFrame(loop)}
+
+// ---------- openings: all chapters ----------
+function renderChs(){$('cName').textContent=LN.name;const cur=curCh();$('cList').innerHTML=LN.ch.map(c=>{const L=MAPS.LANDS[c.land],n=lineCount(c),d=c.l.filter(l=>opCard(l)&&opCard(l).due<=Date.now()).length;return '<button class="cc" data-c="'+c.id+'" style="--lt:'+L.tint+'"'+(c===cur?' aria-current="true"':'')+'>'+MAPS.cardPic(c.land)+'<div><b>'+esc(c.name)+'</b><small>'+n+' of '+c.l.length+' lines'+(d?', '+d+' to review':'')+'</small><span class="bar"><i style="width:'+100*n/c.l.length+'%"></i></span></div></button>'}).join('')}
+$('cList').onclick=e=>{const b=e.target.closest('[data-c]');if(b){setCh(b.dataset.c);oKey='';oGeo=null;oSel=null;show('open')}};$('bChX').onclick=()=>show('open');
+
+// ---------- openings: one line on the board ----------
+const lBoard=Board($('lBoard'),Chess);$('lBoard').insertAdjacentHTML('beforeend','<svg class="shp" viewBox="0 0 8 8" aria-hidden="true"></svg>');
+let LS=null,LR=null; // LS: the lines of this round, LR: the line on the board
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const mixRun=(c,q)=>{const a=shuf(stLines(c,q)).slice(0,12),grp={c,q,n:a.length,bad:0};return a.map(l=>({l,grp}))};
+function trainLines(from){const c=curCh(),q=c.rows[nextRow(c)],d=dueLines().map(l=>({l})),nx=!q?[]:q.l?[{l:q.l}]:mixRun(c,q);if(!d.length&&!nx.length){show('open');toast('All lines are learned. Tap a stone to play it again.');return}if(chOf(OP.ch)!==c)setCh(c.id);startLines([...d,...nx],from)}
+function startLines(q,from){LS={q,i:0,from};show('line');runLine()}
+// arrows and marks of a note: a4b5g = from, to, colour; a - behind it means dashed; e5#g marks a square
+const COL={g:'#16a34a',r:'#e11d48',b:'#2563eb',n:'#94a3b8'};
+function shapes(list){const xy=n=>{const f=n.charCodeAt(0)-97,r=+n[1]-1;return lBoard.orient==='w'?[f+.5,7.5-r]:[7.5-f,r+.5]},n3=v=>v.toFixed(3);
+ $('lBoard').querySelector('.shp').innerHTML=(list||[]).map(s=>{if(s[2]==='#'){const[x,y]=xy(s);return '<rect x="'+(x-.47)+'" y="'+(y-.47)+'" width=".94" height=".94" fill="'+COL[s[3]]+'" fill-opacity=".16" stroke="'+COL[s[3]]+'" stroke-width=".06"/>'}
+  const c=COL[s[4]]||COL.g,ds=s[5]==='-',[x1,y1]=xy(s),[x2,y2]=xy(s.slice(2)),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,sh=L<1.6,hl=sh?.3:.36,hw=sh?.17:.2,eo=sh?.08:.12,ex=x2-ux*eo,ey=y2-uy*eo,bx=ex-ux*hl,by=ey-uy*hl,so=sh?.12:.2;
+  return '<g opacity=".88"><line x1="'+n3(x1+ux*so)+'" y1="'+n3(y1+uy*so)+'" x2="'+n3(bx+ux*.06)+'" y2="'+n3(by+uy*.06)+'" stroke="'+c+'" stroke-width="'+(ds?.08:.11)+'" stroke-linecap="round"'+(ds?' stroke-dasharray=".1 .17"':'')+'/><path d="M'+n3(ex)+' '+n3(ey)+'L'+n3(bx-uy*hw)+' '+n3(by+ux*hw)+'L'+n3(bx+ux*.07)+' '+n3(by+uy*.07)+'L'+n3(bx+uy*hw)+' '+n3(by-ux*hw)+'Z" fill="'+c+'" stroke="'+c+'" stroke-width=".03" stroke-linejoin="round"/></g>'}).join('')}
+const lSay=h=>{$('lTxt').innerHTML=h;$('lInfo').scrollTop=0},sent=t=>esc(dots(t)).split('|').join(' ');
+function lFoot(b,cls){$('lF').className=cls||(b.length>1?'two':'');$('lF').innerHTML=b.map((x,i)=>'<button data-b="'+i+'" class="'+(x.c||'')+'"'+(x.a?' aria-label="'+x.a+'"':'')+'>'+x.t+'</button>').join('');LR.btn=b.map(x=>x.f)}
+$('lF').onclick=e=>{const b=e.target.closest('[data-b]');if(b&&LR&&LR.btn[+b.dataset.b])LR.btn[+b.dataset.b]()};
+// the moves so far, one quiet row above the text
+function lMoves(i,tag){const v=LR.l.mv;let h='';const a=Math.max(0,(i-7)&~1);for(let p=a;p<i;p++)h+=(p&1?p===a?num(p):'':num(p))+(p===i-1?'<b>'+esc(v[p].san)+'</b>':esc(v[p].san))+' ';$('lMv').innerHTML=(a?'… ':'')+h+(tag?'<em>'+tag+'</em>':'')}
+function lAt(i,o={}){LR.i=i;const m=i?LR.l.mv[i-1]:null;lBoard.set(LR.l.fens[i],{last:m?[m.from,m.to]:null,...o,anim:o.anim?m:null});shapes(o.sh);lMoves(i,o.tag);if(o.anim)moveSfx()}
+const known=p=>OP.m[LR.l.key[p]]||0;
+function runLine(){const q=LS.q[LS.i],l=played1(q.l),my=++token,old=opCard(l),me=LN.side;
+ LR={l,q,my,old,mode:q.grp?'mix':!old?'learn':old.due<=Date.now()?'rev':'more',miss:0,help:0,bad:new Set(),again:false,todo:[],chunk:[],i:0,btn:[],me};
+ $('lT').textContent=sideName(me==='w'?'b':'w')+' plays '+l.ch.st[l.st].n;$('lS').textContent=l.ch.short+', line '+(l.i+1)+(LS.q.length>1?', '+(LS.i+1)+' of '+LS.q.length:LR.mode==='learn'?', new':'');
+ lBoard.onMove=null;lBoard.set(l.fens[0],{orient:me});$('lMv').innerHTML='';
+ const own=l.u.map((_,p)=>p).filter(p=>(p&1)===(me==='w'?0:1));LR.own=own;
+ if(LR.mode==='learn'){const nw=own.filter(p=>!known(p));if(nw.length){for(let i=0;i<nw.length;){const left=nw.length-i,n=left<=4?left:left<=6?Math.ceil(left/2):4;LR.chunk.push(nw.slice(i,i+n));i+=n}lSay('<h2>New line</h2><p>'+sent(l.th)+'</p>');lFoot([{t:'Start',c:'primary',f:()=>teach(LR.chunk.shift(),0)}]);const p=nw[0];lAt(Math.max(0,p-1));return}}
+ // moves you know well play by themselves, the last four are always asked
+ const first=own.find(p=>known(p)<2),tail=own[Math.max(0,own.length-4)],s=first===undefined?tail:Math.min(first,tail);test(own.filter(p=>p>=s))}
+const ok=my=>LR&&LR.my===my&&my===token;
+// play the known moves up to position b
+async function walk(b,my,ms){if(b-LR.i>6||b<LR.i)lAt(Math.max(0,b-6),{fade:true}),await wait(260);while(ok(my)&&LR.i<b){lAt(LR.i+1,{anim:true});if(LR.i<b)await wait(ms||300)}}
+// new moves: first Black's move, then mine with its reason
+async function teach(c,k){const my=LR.my,p=c[k],l=LR.l;lFoot([{t:'Next move',c:'primary'}]);$('lF').firstChild.disabled=true;await walk(p,my,340);if(!ok(my))return;const o=p?noteOf(l,p-1):{},n=noteOf(l,p);
+ if(p>1){lSay('<p class="was new">'+num(p-1)+esc(l.mv[p-1].san)+'. '+sent(o.t)+'</p>');await wait(k?620:420)}else await wait(250);if(!ok(my))return;
+ lAt(p+1,{anim:true,sh:(n.s||'').split(' ').filter(Boolean)});lSay('<div class="new"><h2>'+num(p)+esc(l.mv[p].san)+'</h2><p>'+sent(n.t)+'</p>'+(n.m?'<p class="was">'+sent(n.m)+'</p>':'')+'</div>'+(p>1?'<p class="was">'+num(p-1)+esc(l.mv[p-1].san)+': '+sent((o.t||'').split('|').slice(0,2).join('|'))+'</p>':''));
+ lFoot([{t:k+1<c.length?'Next move':'Now you',c:'primary',f:()=>k+1<c.length?teach(c,k+1):test(c)}])}
+function test(list){LR.todo=[...list];ask()}
+async function ask(){const my=LR.my,p=LR.todo[0],l=LR.l;lBoard.onMove=null;if(p===undefined)return nextPart();
+ lSay('<div class="yt"><h2>Your turn</h2><p>'+(p?'What do you play after '+num(p-1)+esc(l.mv[p-1].san)+'?':'How do you start?')+'</p></div>');turnFoot(true);
+ if(LR.i!==p||!LR.live){const j=Math.max(0,p-1);if(LR.i!==j){if(LR.i>j||j-LR.i>4){lAt(j,{fade:true});await wait(420)}else{await wait(260);if(ok(my))await walk(j,my,260);await wait(240)}}else await wait(LR.live?330:200);if(!ok(my))return;if(p)lAt(p,{anim:true});await wait(0)}
+ if(!ok(my))return;LR.live=true;LR.hinted=false;lAt(p,{interactive:true,tag:LR.again?'Once more':''});turnFoot();lBoard.onMove=m=>{if(ok(my))moved(m,p)}}
+function turnFoot(off){lFoot([{t:'Hint',f:hint},{t:'Show move',f:showIt}]);if(off)for(const b of $('lF').children)b.disabled=true}
+function hint(){const p=LR.todo[0],n=noteOf(LR.l,p);if(!lBoard.interactive)return;slip(p);LR.help++;LR.hinted=true;lBoard.hint(LR.l.u[p].slice(0,2));$('lF').firstChild.disabled=true;lSay('<h2>Your turn</h2><p>'+sent(n.h||(n.t||'').split('|')[0])+'</p>')}
+function showIt(){const p=LR.todo[0];if(!ok(LR.my))return;slip(p);if(!LR.hinted)LR.help++;LR.hinted=true;if(!lBoard.interactive)lAt(p,{interactive:true});lBoard.play(LR.l.u[p])}
+const slip=p=>{LR.bad.add(p);LR.live=true;OP.m[LR.l.key[p]]=Math.min(1,known(p))};
+function moved(m,p){const l=LR.l,u=m.from+m.to+(m.promotion||''),my=LR.my;moveSfx();lBoard.lock();lBoard.onMove=null;
+ if(u===l.u[p]){if(!LR.bad.has(p)&&!LR.again)OP.m[l.key[p]]=Math.min(9,known(p)+1);LR.i=p+1;lMoves(p+1);LR.todo.shift();for(const b of $('lF').children)b.disabled=true;if(LR.hinted||LR.again){const n=noteOf(l,p);lSay('<h2>'+num(p)+esc(m.san)+'</h2><p>'+sent(n.t)+'</p>');shapes((n.s||'').split(' ').filter(Boolean));setTimeout(()=>{if(ok(my)){shapes();ask()}},1500)}else setTimeout(()=>{if(ok(my))ask()},LR.todo.length?60:420);return}
+ const w=whyNot(l,p,u,m);
+ if(w.good){lSay('<h2 class="alt">'+num(p)+esc(m.san)+' is good too</h2><p>This line plays another move. Look for it, no penalty.</p>');setTimeout(()=>{if(ok(my)&&!lBoard.onMove){lAt(p,{interactive:true,tag:LR.again?'Once more':''});lBoard.onMove=x=>{if(ok(my))moved(x,p)}}},1100);return}
+ slip(p);LR.miss++;lBoard.flash('no');sfx('no');lBoard.tint('bd');lSay('<h2 class="no">Not '+num(p)+esc(m.san)+'</h2><p>'+w.txt+'</p>');
+ let open=true;const back=()=>{open=false;lAt(p,{interactive:true,fade:true,tag:LR.again?'Once more':''});LR.hinted=false;lSay('<h2>Your turn</h2><p>'+(p?'What do you play after '+num(p-1)+esc(l.mv[p-1].san)+'?':'How do you start?')+'</p>');turnFoot();lBoard.onMove=x=>{if(ok(my))moved(x,p)}};
+ lFoot([{t:'Show move',f:()=>{back();showIt()}},{t:'Try again',c:'primary',f:back}]);
+ // the answer is played on the board, with a red arrow
+ if(w.st)setTimeout(()=>{if(ok(my)&&open){lBoard.set(w.st.fen,{last:[w.st.mv.from,w.st.mv.to],anim:w.st.mv});moveSfx();shapes(w.sh)}},700)}
+function nextPart(){if(LR.chunk.length){LR.live=false;return teach(LR.chunk.shift(),0)}
+ const bad=[...LR.bad].sort((a,b)=>a-b);if(bad.length){LR.bad.clear();LR.again=true;LR.live=false;LR.slips=(LR.slips||0)+bad.length;LR.todo=bad;return ask()}
+ endLine()}
+// one memory card for each line. Days only: a new line comes back tomorrow
+function gradeLine(old,clean,now){const s={...old||{reps:0,lapses:0},...memory(old,clean?3:1,now)};s.reps++;if(old&&!clean)s.lapses++;s.last=now;s.st='review';s.ivl=old?Math.max(1,ivlFor(s.S)):1;s.due=dayStart(s.ivl);s.g=clean?'gold':'green';return s}
+function endLine(){const l=LR.l,now=Date.now(),clean=!LR.miss&&!LR.help,c=l.ch,grp=LR.q.grp,row=c.rows.findIndex(q=>q.l===l),pawn=pawnRow(c),was=rowDone(c.rows[row]);
+ for(const p of LR.own)if(!known(p))OP.m[l.key[p]]=1;
+ const keep=LR.old&&LR.old.due>now&&clean;if(!keep)OP.c[l.no]=gradeLine(LR.old,clean,now);else if(LR.old.g!=='gold')LR.old.g='gold';
+ const t=dstr(),d=M.days[t]=M.days[t]||{n:0,ok:0};d.l=(d.l||0)+1;let big=null;if(!was)oAnim={c,r:row,pawn};
+ if(grp){if(!clean)grp.bad++;if(LS.i+1>=LS.q.length||LS.q[LS.i+1].grp!==grp){big=grp;const p0=pawnRow(grp.c),r=grp.c.rows.indexOf(grp.q),w=rowDone(grp.q);OP.b[grp.q.key]={g:grp.bad?'green':'gold',last:now};if(!w)oAnim={c:grp.c,r,pawn:p0}}}
+ OP.upd=now;touch('op','meta');
+ lBoard.lock();lBoard.onMove=null;if(LR.i!==l.u.length)lAt(l.u.length,{fade:true});lBoard.flash(clean?'win':'ok');sfx(clean?'win':'ok');shapes();
+ const more=LS.i+1<LS.q.length,nq=more&&LS.q[LS.i+1],nn=LR.miss,hh=LR.help,k=OP.c[l.no],sum=clean?'No mistakes.':[nn?pl(nn,'mistake'):'',hh?(nn?'used help':'Used help'):''].filter(Boolean).join(', ')+'.';
+ lSay('<div class="fin new"><h2>'+(big?big.q.st<0?'Chapter finished':'Mixed lines done':LR.mode==='learn'?'Line learned':clean?'You know this line':'Line repeated')+'</h2><p>'+(big?(big.n-big.bad)+' of '+big.n+' without a mistake.':sum)+'</p>'+(LR.mode==='learn'||!clean?'<p class="was">'+sent(l.th)+'</p>':'')+'<span class="tick" style="--tk:'+(clean?'#d99a2b':'#5f9f3f')+'"><svg viewBox="0 0 24 24"><path d="M6 12.500l4 4 8-9"/></svg></span></div>'+(big?'':'<div class="back"><span>Comes back</span><span>'+whenTxt(k.due)+'</span></div>'));lMoves(l.u.length);
+ const map={t:'Back to the map',c:'primary',f:toMap};
+ if(more)lFoot([{t:'<svg viewBox="0 0 24 24"><path d="M9 4L3 6.500V20l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"/></svg>',c:'icon',a:'Back to the map',f:toMap},{t:nq.grp?'Next line':opCard(nq.l)?'Next review':'Learn line '+(nq.l.i+1),c:'primary',f:()=>{LS.i++;runLine()}}],'nx');else lFoot([map])}
+function toMap(){const c=oAnim?oAnim.c:LR?LR.l.ch:null;if(c&&curCh()!==c)setCh(c.id);oGeo&&oGeo.c!==c&&(oGeo=null);show('open')}
+$('bLnX').onclick=()=>{touch('op');if(oAnim)return toMap();show(LS?LS.from:'home')};$('bLnFlip').onclick=()=>{lBoard.flip();shapes()};
+document.addEventListener('keydown',e=>{if(view!=='line'||e.key!=='Enter'||e.target.tagName==='BUTTON'||document.querySelector('dialog[open]'))return;const b=$('lF').querySelector('.primary');if(b&&!b.disabled)b.click()});
+
+// why a move is worse than the one in the line. Every move was checked before with Stockfish, so no engine runs here. v: White's points in centipawns, pv: what follows
+const engAt=i=>{let x=LN.e[i];if(!x)return null;if(typeof x==='string'){const[b,l]=x.split('|'),m={};for(const s of l.split(' ')){const u=unpack(s.slice(0,s[2]==='*'?4:2))[0],r=s.slice(s[2]==='*'?4:2);if(r==='+')m[u]={good:true};else{const[v,pv]=r.split(':');m[u]={v:+v,pv:unpack(pv)}}}x=LN.e[i]={b:+b,m}}return x};
+const many=['','','two','three','four','five'],thing=o=>{const a=[];for(const t of 'qrbnp')if(o[t]>0)a.push(o[t]===1?'a '+PN[t]:many[Math.min(5,o[t])]+' '+PN[t]+'s');return a.join(' and ').replace('a queen','the queen')};
+function whyNot(l,p,u,m){const D=engAt(p?l.nd[p-1]+1:0),r=D&&D.m[u],me=LN.side,op=me==='w'?'b':'w',A=sideName(me),Bk=sideName(op),k=me==='w'?1:-1;if(!r)return{good:!D,txt:'The line plays another move here.'};if(r.good)return{good:true};
+ const v=r.v*k,b=D.b*k,g=new Chess(l.fens[p]),cnt=()=>{const o={};for(const x of g.board())for(const q of x)if(q)o[q.color+q.type]=(o[q.color+q.type]||0)+1;return o},c0=cnt();uciMove(g,u);const S=[];let quiet=null,first=null;
+ for(let i=0;i<r.pv.length;i++){let q;try{q=uciMove(g,r.pv[i])}catch(e){break}if(!q)break;S.push(q);if(!i)first=g.fen();const n=r.pv[i+1],calmNow=n?!g.get(n.slice(2,4)):!q.captured;if(calmNow){quiet=cnt();if(i>=3)break}}
+ const rep=S[0],s=[],c1=quiet||cnt(),lost={},won={};let bal=0;for(const t of 'qrbnp'){const a=(c0[me+t]||0)-(c1[me+t]||0),z=(c0[op+t]||0)-(c1[op+t]||0),x=a-z;bal+=x*VAL[t];if(x>0)lost[t]=x;else if(x<0)won[t]=-x}
+ const said=rep?num(p+1)+esc(rep.san):'',mate=n=>n===1?'and it is mate':'and it is mate in '+n;let sh=rep?[rep.from+rep.to+'r']:[];
+ if(v<-9e4){s.push(Bk+' plays '+said+' '+mate(1e5+v)+'.')}
+ else{if(b>9e4&&v<9e4)s.push('There was a forced mate here.');
+  const big=bal>0&&b-v>=60?(lost.r===1&&(won.b===1||won.n===1)&&!lost.q?'the exchange':thing(lost)+(Object.keys(won).length?' for '+thing(won):'')):'';
+  if(rep){const g1=new Chess(first),hit=[];for(const row of g1.board())for(const q of row)if(q&&q.color===me&&q.type!=='k'&&g1.attackers(q.square,op).includes(rep.to)&&(VAL[q.type]>VAL[rep.promotion||rep.piece]||!g1.attackers(q.square,me).length))hit.push(q);hit.sort((a,z)=>VAL[z.type]-VAL[a.type]);const h=hit.slice(0,2);
+   if(big)s.push(Bk+' plays '+said+' and wins '+big+'.');else if(h.length){s.push(Bk+' plays '+said+(rep.san.includes('+')?', a check that also':', which')+' attacks the '+h.map(q=>PN[q.type]+' on '+q.square).join(' and the ')+'.');sh=sh.concat(h.filter(q=>q.square!==rep.to).map(q=>rep.to+q.square+'r'))}else s.push(Bk+' plays '+said+(rep.san.includes('+')?' with check':'')+'.')}
+  const W=x=>Math.abs(x)<50?0:Math.abs(x)<150?1:Math.abs(x)<400?2:3,sg=x=>x>0?1:-1,wv=W(v),wb=W(b);
+  if(v>9e4)s.push('It still wins, but slower.');else if(wv&&v<0)s.push('Then '+Bk+' is '+['','a bit better','clearly better','winning'][wv]+'.');else if(!wv)s.push(wb&&b>0?A+"’s advantage is gone.":'The game is level, the line gives more.');else s.push(wv<wb?A+' keeps only '+['','a small edge','a clear edge'][wv]+'.':A+' is still better, but the line move is stronger.')}
+ return{txt:s.join(' '),st:rep?{fen:first,mv:rep}:null,sh}}
+async function bootLines(){try{await loadLines();oKey='';refresh()}catch(e){$('bBooks').onclick()}}
+
+// ---------- from tab to tab. Only transform and opacity move, that is what a phone can do smoothly ----------
+// Home and Openings: the pawn stays on its stone while the small map becomes the whole one. Home and Tactics: the page glides down to the puzzles.
+// All others slide next to each other.
+const bez=(x1,y1,x2,y2)=>x=>{if(x<=0)return 0;if(x>=1)return 1;let a=0,b=1,t=x;const f=(p,q,t)=>3*p*t*(1-t)**2+3*q*t*t*(1-t)+t**3;for(let i=0;i<30;i++){t=(a+b)/2;if(f(x1,x2,t)<x)a=t;else b=t}return f(y1,y2,t)};
+const EM=bez(.4,0,.12,1),SL=bez(.25,.7,.2,1),smo=(x,a,b)=>{x=sg(x,a,b);return x*x*(3-2*x)};
+let gl=null;
+function glide(a,b){const A=$(VIEWS[a]),B=$(VIEWS[b]),W=B.clientWidth,rc=e=>e.getBoundingClientRect(),H=$('vHome'),L=[],pair=[a,b].sort().join();let ms=560,ez=EM,mode='slide',back=false;
+ const add=(e,f)=>e&&L.push([e,f]);A.classList.add('gl'); // f(e) = [x, y, opacity], e goes from 0 to 1
+ if(pair==='home,open'&&oGeo&&LN){const h=rc($('hMap').firstChild),o=rc($('oPawn')),dx=o.left+70-h.left-hPawn[0],dy=o.top+181-h.top-hPawn[1];
+  if(Math.abs(dx)<205&&Math.abs(dy)<150){mode='map';back=a==='open';H.classList.add('gt');
+   add($('oScroll'),e=>[-dx*(1-e),-dy*(1-e),1]);add($('hMap'),e=>[dx*e,dy*e,1-smo(e,.12,.62)]);for(const c of['.hf1','.hf2'])add(H.querySelector(c),e=>[0,0,1-smo(e,0,.55)]);
+   add($('hHead'),e=>[0,-46*e,1-smo(e,0,.4)]);add($('hz1'),e=>[0,60*e,1-smo(e,0,.35)]);add($('hz2'),e=>[0,190*e,1-smo(e,0,.45)]);add($('hMel'),e=>[0,190*e,1-smo(e,.05,.6)]);
+   add($('oHead'),e=>[0,-70*(1-e),smo(e,.35,.9)]);add($('oPan'),e=>[0,90*(1-e),smo(e,.35,.9)])}}
+ if(pair==='home,tac'&&live().length&&$('tScroll').scrollTop<2&&!H.scrollTop){mode='tac';back=a==='tac';$('vTac').classList.add('gt');
+  const U=rc($('hPic')).top-rc($('tPic')).top,X=rc($('hz2').querySelector('h2')).top-rc($('tT')).top,G=rc($('bStart')).top-rc($('tGo')).top;
+  for(const e of[$('hMap'),H.querySelector('.hf1'),H.querySelector('.hf2'),$('hMel')])add(e,e=>[0,-U*e,1]);add($('hHead'),e=>[0,-U*e,1-smo(e,.02,.22)]);add($('hz1'),e=>[0,-U*e,1-smo(e,.02,.5)]);
+  add($('hz2').querySelector('h2'),e=>[0,-X*e,1-smo(e,.15,.5)]);for(const i of['hPic','hPz','bStart'])add($(i),()=>[0,0,0]);
+  add($('tFloor'),e=>[0,U*(1-e),smo(e,.1,.75)]);add($('tHead'),e=>[0,60*(1-e),smo(e,.5,1)]);add($('tPic'),e=>[0,U*(1-e),1]);add($('tT'),e=>[0,X*(1-e),smo(e,.35,.75)]);add($('tD'),e=>[0,X*(1-e),1]);add($('tGo'),e=>[0,G*(1-e),1]);
+  [...$('tScroll').querySelectorAll('.tsec')].forEach((r,i)=>add(r,e=>[0,(U+i*14)*(1-e),smo(e,.05+i*.03,.6+i*.05)]))}
+ if(mode==='slide'){ms=400;ez=SL;const d=TABS.indexOf(b)>TABS.indexOf(a)?1:-1,lag=Math.min(.32*W,150);add(A,e=>[-d*W*e,0,1]);add(B,e=>[d*W*(1-e),0,1]);
+  const slow={home:$('hMap'),open:$('oScroll')};add(slow[a],e=>[d*lag*e,0,1]);add(slow[b],e=>[-d*lag*(1-e),0,1])}
+ const n=Math.round(ms/16.7),T=Array.from({length:n+1},(_,i)=>{const e=ez(i/n);return back?1-e:e});
+ const an=L.map(([e,f])=>{const x=e.animate(T.map(e=>{const[x,y,o]=f(e);return{transform:'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)',opacity:o.toFixed(3)}}),{duration:ms,fill:'both'});x.pause();return x});
+ const end=()=>{if(!gl||gl.end!==end)return;gl=null;clearTimeout(to);an.forEach(x=>x.cancel());A.classList.remove('gl');H.classList.remove('gt');$('vTac').classList.remove('gt')};let to=0;
+ // two frames for the new page to be painted, then all parts start together
+ gl={end};requestAnimationFrame(()=>requestAnimationFrame(()=>{if(gl&&gl.end===end){an.forEach(x=>x.play());to=setTimeout(end,ms+30)}}));to=setTimeout(end,ms+400)}
 
 // ---------- start ----------
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(fT);flush()}else{if(AC)AC.resume().catch(()=>{});refresh();if(synced&&Date.now()-lastPull>60000)pull()}});
 setInterval(()=>{if(view==='home'&&!document.querySelector('dialog[open]'))renderHome()},60000);
-(async()=>{applySet();await idbOpen();const all=await idbAll(),ks=Object.keys(all).sort((a,b)=>rank(a)-rank(b));for(const k of ks)if(rank(k)<3)mergeDoc(k,all[k]);assemble();for(const k of ks)if(rank(k)===3)mergeDoc(k,all[k]);assemble();applySet();show('home');
+(async()=>{applySet();await idbOpen();const all=await idbAll(),ks=Object.keys(all).sort((a,b)=>rank(a)-rank(b));for(const k of ks)if(rank(k)<3)mergeDoc(k,all[k]);assemble();for(const k of ks)if(rank(k)===3)mergeDoc(k,all[k]);assemble();applySet();const ln=loadLines(all).catch(()=>{lnErr=true});await Promise.race([ln,wait(1500)]);show('home');ln.then(()=>{refresh();early()});
  syncText()})();
 
 
@@ -515,11 +765,11 @@ async function unlockBooks(code){const b=new Uint8Array(await(await fetch('books
  const base=await W.importKey('raw',new TextEncoder().encode(code.toLowerCase().replace(/[^a-z0-9]/g,'')),'PBKDF2',false,['deriveKey']);
  const key=await W.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:600000},base,{name:'AES-GCM',length:256},false,['decrypt']);
  let t;try{t=await W.decrypt({name:'AES-GCM',iv:b.slice(16,28)},key,b.slice(28))}catch(e){return false}
- for(const s of JSON.parse(new TextDecoder().decode(t)).sets.reverse())if(!PZ[s.id])addSet(s.id,s.name,s.ch,s.pz);return true}
+ for(const s of JSON.parse(new TextDecoder().decode(t)).sets.reverse())if(!PZ[s.id])addSet(s.id,s.name,s.ch,s.pz);if(!LN)try{await loadLines(null,code)}catch(e){}oKey='';return true}
 $('bBooks').onclick=$('bBooks2').onclick=()=>{$('bkErr').textContent='';$('bkCode').value='';$('dBooks').showModal()};
 $('bkClose').onclick=()=>$('dBooks').close();$('bkCode').onkeydown=e=>{if(e.key==='Enter')$('bkGo').click()};
 $('bkGo').onclick=async()=>{if(!$('bkCode').value.trim()){$('bkErr').textContent='Type the code first.';return}$('bkGo').disabled=true;$('bkErr').textContent='';
- try{if(await unlockBooks($('bkCode').value)){$('dBooks').close();show('home');toast('Books added')}else $('bkErr').textContent='That code is not right.'}catch(e){$('bkErr').textContent='The books could not be loaded. Try again with internet.'}$('bkGo').disabled=false};
+ try{if(await unlockBooks($('bkCode').value)){$('dBooks').close();refresh();toast('Books and lines added')}else $('bkErr').textContent='That code is not right.'}catch(e){$('bkErr').textContent='The books could not be loaded. Try again with internet.'}$('bkGo').disabled=false};
 
 // ---------- offline ----------
 const offText=t=>{$('gOff').textContent=t;$('hOff').textContent=t};
@@ -532,7 +782,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='27 December 2026, 14:59';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='28 December 2026, 01:31';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
