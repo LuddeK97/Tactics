@@ -38,7 +38,8 @@ function stone(L,q,r,fx={}){const mk=B=>{const C={...B,ink:L.ink,sh:L.stone};if(
   if(gp>=1)s+=G;else{const X=-78+gp*160;s+=clip(poly([[-120,-60],[X+26,-60],[X-26,70],[-120,70]]),G)+clip(rp(A.dia(37*K,31.6*K),9),p(poly([[X+26,-60],[X+37,-60],[X-15,70],[X-26,70]]),'#fff6da','opacity=".85"'))}
   if(!q.piece&&!q.now){const c=fx.chk??1;if(c>0)s+=A.check(win.chk,c)}}
  if(q.piece){const fall=fx.fall??(q.done?1:0);s+=g(0,3,S.piece(q.piece,'b',fall),1.02)}
- if(q.met)s+=g(26,-25,A.badge(q.met+'×',{ink:L.ink}));
+ // how often the line was met: a tag on the side where the road does not go on
+ if(q.met)s+=g(tri(r+1)>tri(r)?-28:28,-25,A.badge(q.met+'×',{ink:L.ink}));
  return s}
 const sel=(L,big)=>{const K=big?1.13:1;return st(rp(A.dia(41.5*K,35.6*K,3),10),'#fff',3)};
 const pawnAt=(sx=1,sy=1,rot=0,z=0)=>(z>.5?el(-1.5-z*.1,4,20*(1-z*.006),15*(1-z*.006),'#000',`opacity="${f(.24*(1-z*.009))}"`):'')+`<g transform="translate(0 ${f(-1-z)}) rotate(${f(rot)}) scale(${f(1.02*sx)} ${f(1.02*sy)})">${z>.5?A.noShadow(()=>A.pawn('w')):A.pawn('w')}</g>`;
@@ -156,4 +157,4 @@ town:()=>g(262,158,TW.churchShadow(LANDS.town.sh),.76)+g(262,158,TW.church(),.76
 forest:()=>{const d=cr([[180,176],[212,150],[262,138],[330,140],[400,132],[400,220],[180,220]]);return p(d,'#143c36','stroke="#2d6a4a" stroke-width="8"')+p(d,'#2a90ab')+S.wave(330,160,'#8fd6de')+g(262,140,FO.falls()+FO.foam(),.84)+g(344,64,FO.pine(),.62)+g(180,96,FO.pine(),.6)},
 jungle:()=>g(262,158,p('M0 0L-89 -75L-122 -58L-34 18Z',LANDS.jungle.sh),.72)+g(262,158,WL.pyramid(),.72)+g(350,100,WL.plant(1,1),.6)};
 const cardPic=land=>`<svg viewBox="0 0 362 172" preserveAspectRatio="xMaxYMid slice">${floor(LANDS[land].a,LANDS[land].b,181,96,-400,0,362,172)}${CARD[land]()}</svg>`;
-return{LANDS,build,home,stone,sel,pawnAt,tri,W,MID,SX,SY,FOOT,mate,three,tiles,cardPic,bubble:L=>S.bubble(0,0,L.ink)}})();
+return{LANDS,build,home,stone,sel,pawnAt,tri,W,MID,SX,SY,FOOT,mate,three,tiles,cardPic,bubble:(L,dx)=>S.bubble(0,0,L.ink,1,dx)}})();

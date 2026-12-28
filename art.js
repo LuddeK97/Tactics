@@ -252,9 +252,9 @@ function road(o){let S=[];const{y0,from,to,lit,dim,ink,sh}=o,FX=o.fx||{},P=o.paw
 // piece that can fall over: fall 0 = standing, 1 = lying
 function piece(name,col,fall){if(!fall)return A[name](col);const a=fall*82,e=Math.sin(Math.min(1,fall)*Math.PI/2);
  return el(-3+e*4,4,20+e*13,15-e*3,'#000','opacity=".2"')+`<g transform="translate(${f(-24*e)} ${f(3*e)}) rotate(${f(a)} 12 4)">${A.noShadow(()=>A[name](col))}</g>`}
-const bubble=(x,y,ink,k=1)=>k<=0?'':g(x,y,p('M-6 -2L0 6L6 -2Z','#fff')+`<rect x="-25" y="-26" width="50" height="25" rx="7" fill="#fff"/><text y="-8.8" font-family="Mont" font-weight="800" font-size="13.5" text-anchor="middle" fill="${ink}">Next</text>`,k);
+const bubble=(x,y,ink,k=1,dx=0)=>k<=0?'':g(x,y,p('M-6 -2L0 6L6 -2Z','#fff')+`<rect x="${dx-25}" y="-26" width="50" height="25" rx="7" fill="#fff"/><text x="${dx}" y="-8.8" font-family="Mont" font-weight="800" font-size="13.5" text-anchor="middle" fill="${ink}">Next</text>`,k);
 function sign(t,s,c){return el(-10,3,52,9,c.sh)+p(rp([[-31,-20],[-25,-20],[-25,2],[-28,4],[-31,2]],1.5),c.legD)+p(rp([[25,-20],[31,-20],[31,2],[28,4],[25,2]],1.5),c.legD)
- +`<rect x="-48" y="-56" width="96" height="42" rx="7" fill="${c.edge}"/><rect x="-48" y="-59" width="96" height="42" rx="7" fill="${c.rim}"/><rect x="-45" y="-56" width="90" height="36" rx="5" fill="${c.face}"/><text y="-39.5" font-family="Mont" font-weight="900" font-size="17" text-anchor="middle" fill="${c.t}">${t}</text><text y="-26" font-family="Mont" font-weight="800" font-size="10.5" text-anchor="middle" fill="${c.t2}">${s}</text>`}
+ +`<rect x="-48" y="-56" width="96" height="42" rx="7" fill="${c.edge}"/><rect x="-48" y="-59" width="96" height="42" rx="7" fill="${c.rim}"/><rect x="-45" y="-56" width="90" height="36" rx="5" fill="${c.face}"/><text y="-39.5" font-family="Mont" font-weight="900" font-size="${t.length>7?15.4:17}" text-anchor="middle" fill="${c.t}">${t}</text><text y="-26" font-family="Mont" font-weight="800" font-size="10.5" text-anchor="middle" fill="${c.t2}">${s}</text>`}
 return{piece,floor,shore,wave,pier,road,bubble,sign,xy,tri,GOLD,GREEN}})();
 // Mexican town: church, fountain, fruit stall, orange tree. Drawn face by face as flat vector shapes.
 const TW=(()=>{const{f,p,st,el,g,clip,cr,rp,poly,eld}=A;const AX=.763,AY=.646;
