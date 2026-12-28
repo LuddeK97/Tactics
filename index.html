@@ -72,6 +72,34 @@
  <footer class="two"><button id="bEndSet">Change themes</button><button id="bAgain" class="primary">Play again</button></footer>
 </section>
 
+<!-- BEAT THE CLOCK: choose, result -->
+<section id="vClock" class="view" hidden>
+ <header><button class="icon g" id="bCkBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Beat the clock</h1></header>
+ <div class="scroll"><div class="col"><p class="muted lead">Normal puzzles from your books, but each one has a time limit. If the time runs out you can still finish, and it counts as slow.</p>
+  <h2 class="sec">Time for each puzzle</h2><div class="pick" id="ckTime"></div>
+  <h2 class="sec">Puzzles</h2><div id="ckMot" class="themes"></div></div></div>
+ <footer class="ln"><p class="sum" id="ckSum"></p><button id="bCkGo" class="primary go"><span>Start</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></footer>
+</section>
+<section id="vCkEnd" class="view" hidden>
+ <header><button class="icon g" id="bCeX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h1>Beat the clock</h1></header>
+ <div class="scroll"><div class="col"><div class="big"><b id="ceN"></b><div><span id="ceW"></span><small id="ceS"></small></div></div><div class="stats" id="ceStats"></div>
+  <div id="ceTh"><h2 class="sec">Your time for each theme</h2><p class="muted sub">Your mean over the latest rounds, slowest first.</p><div class="g panel" id="ceL"></div></div></div></div>
+ <footer class="two"><button id="bCeSet">Change time</button><button id="bCeSlow" class="primary"></button></footer>
+</section>
+
+<!-- FIND OR PASS: play, result -->
+<section id="vFind" class="view" hidden>
+ <header><button class="icon g" id="bFX" aria-label="Stop"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="fLeft"></span><button class="icon g" id="bFFlip" aria-label="Turn board"><svg viewBox="0 0 24 24"><path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/></svg></button></header>
+ <div class="rB"><div class="bw" id="fBoard"></div></div>
+ <div class="scroll" id="fScr"><div class="col"><div id="fTurn" class="turn g"><i></i><div><span></span><small>Play a move, or say there is nothing</small></div></div><div id="fRes" aria-live="polite"></div></div></div>
+ <footer id="fAsk"><button id="bPass">Nothing here</button></footer><footer id="fNx" hidden><button id="bFTry">Try it</button><button id="bFNext" class="primary"></button></footer>
+</section>
+<section id="vFEnd" class="view" hidden>
+ <header><button class="icon g" id="bFeX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h1>Find or pass</h1></header>
+ <div class="scroll"><div class="col"><div class="big"><b id="feN"></b><div><span id="feW"></span></div></div><div class="stats" id="feStats"></div><p id="feS" class="muted"></p></div></div>
+ <footer class="two"><button id="bFeDone">Done</button><button id="bFeAgain" class="primary">Play again</button></footer>
+</section>
+
 <!-- KNIGHT DASH -->
 <section id="vKnight" class="view" hidden>
  <header><button class="icon g" id="bKnBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Knight dash</h1></header>
@@ -89,7 +117,7 @@
   <div id="hEmpty" hidden><p>Choose a PGN file from your phone. Every game in it that starts from a position becomes a puzzle.</p><button id="bAdd0" class="primary">Add PGN</button><button id="bBooks">Add my two books</button><small>Used the trainer before? Open Settings and tap Load backup.</small><small id="hOff"></small></div>
   <div class="tsec" id="hBooks"><div class="bh"><h2>Your books</h2><button id="bAddH"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add PGN</button></div><div id="hSets" class="g panel"></div><button id="bBooks2" style="width:100%;margin-top:12px;min-height:54px">Add my two books</button></div>
   <div class="tsec" id="tTh"><div class="bh"><h2>Themes</h2><button id="bThemes">All themes<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="tFour"></div></div>
-  <div class="games tsec"><button class="g" id="bStorm"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span>Puzzle storm<small id="hStorm"></small></span></button><button class="g" id="bKnight"><svg viewBox="0 0 24 24"><path d="M7 20h11M8.500 17h8.500c.8-6-.8-11-7-12.500L10 7l-4.500 5 1.500 2.500 3-1.500c1 0 1.800-.3 2.500-1-.3 2.300-3.500 3-4 5z"/></svg><span>Knight dash<small id="hKnight"></small></span></button></div>
+  <div class="games tsec"><button class="g" id="bStorm"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span>Puzzle storm<small id="hStorm"></small></span></button><button class="g" id="bKnight"><svg viewBox="0 0 24 24"><path d="M7 20h11M8.500 17h8.500c.8-6-.8-11-7-12.500L10 7l-4.500 5 1.500 2.500 3-1.500c1 0 1.800-.3 2.500-1-.3 2.300-3.500 3-4 5z"/></svg><span>Knight dash<small id="hKnight"></small></span></button><button class="g" id="bClock"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 2M9.500 3h5"/></svg><span>Beat the clock<small id="hClock"></small></span></button><button class="g" id="bFind"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L20.500 20.500"/></svg><span>Find or pass<small>Maybe no tactic</small></span></button></div>
  </div></div>
 </section>
 
@@ -105,24 +133,26 @@
 <!-- ONE BOOK -->
 <section id="vSet" class="view" hidden>
  <header><button class="icon g" id="bSetBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="sName"></h1><button class="icon g" id="bSetMenu" aria-label="Edit book"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg></button></header>
- <div class="scroll"><div class="col"><p id="sSum" class="muted"></p><button id="sMap" class="mp"><span id="sPic" aria-hidden="true"></span><b>Open the map</b><svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button id="sGames" class="g" hidden></button><label class="sw g panel">New puzzles from this book<input type="checkbox" id="sOn"></label><h2 class="sec">Chapters</h2><div id="sCh" class="g panel"></div></div></div>
+ <div class="scroll"><div class="col"><p id="sSum" class="muted"></p><button id="sMap" class="mp"><span id="sPic" aria-hidden="true"></span><b>Open the map</b><svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div id="sMiss" hidden><h2 class="sec">What you miss most</h2><div class="g panel" id="sMissL"></div></div><button id="sGames" class="g" hidden></button><label class="sw g panel">New puzzles from this book<input type="checkbox" id="sOn"></label><h2 class="sec">Chapters</h2><div id="sCh" class="g panel"></div></div></div>
  <footer><button id="bSetTrain" class="primary">Train this book</button></footer>
 </section>
 
 <!-- PLAY -->
 <section id="vPlay" class="view" hidden>
  <header><button class="icon g" id="bQuit" aria-label="Stop training"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="pLeft"></span><button class="icon g" id="bFlip" aria-label="Turn board"><svg viewBox="0 0 24 24"><path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/></svg></button></header>
- <div id="pMain"><div id="pB"><div class="bw" id="board"></div></div>
+ <div id="pMain"><div id="pB"><div id="aBarB" aria-hidden="true"><i id="aBar2"></i></div><div class="bw" id="board"></div></div>
  <div class="scroll" id="pInfo"><div class="col">
+  <div id="ckBarB" aria-hidden="true"><i id="ckBar"></i></div><div id="pAna"><div id="aTop"><b id="aEv"></b><span id="aSay" role="status"></span></div><div id="aLn"></div><div id="aMv"></div></div>
   <div id="pMsg" aria-live="polite"></div><div id="pTurn" class="turn g"><i></i><div><span></span><small>Find the best move</small></div></div>
   <div id="pAfter" hidden>
    <div class="line"><button class="icon" id="bPrev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="pMoves"></div><button class="icon" id="bFwd" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
    <div id="pNote"></div>
-   <div id="pWhy"><button id="wTry"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6"/></svg><span>Try another move</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div id="wChips"></div><p id="wHow" class="muted"></p><div id="wOut"></div></div>
+   <div id="pWhy"><button id="wTry"><svg viewBox="0 0 24 24" class="lens"><circle cx="10" cy="10" r="8"/><path d="M16 16l6 6" stroke-width="3"/><g transform="translate(4 3.900) scale(.5)"><path class="f" d="M12 2.900a3.900 3.900 0 012.750 6.660H16.700v1.900h-2.200c.3 2.700 1.500 4.700 3.600 6.200v1.200H5.900v-1.200c2.100-1.500 3.300-3.500 3.600-6.200H7.300V9.560h1.950A3.900 3.900 0 0112 2.900zM4.900 19.900h14.200v2.100H4.900z"/></g></svg><span>Analyse with Stockfish</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div id="wChips"></div></div>
    <p id="pMeta" class="muted"></p>
   </div></div></div></div>
  <footer id="fSolve" class="two"><button id="bHint">Hint</button><button id="bShow">Show move</button></footer>
  <footer id="fDone" hidden><div id="pGrades"></div><button id="bNext" class="primary">Next puzzle</button></footer>
+ <footer id="fAna" hidden><button class="icon" id="aBack" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon" id="aFwd" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button id="aThr" aria-pressed="false">Threat</button><button id="aDone" class="primary">Done</button></footer>
 </section>
 
 <nav id="tabs" aria-label="Main"><button data-v="home"><svg viewBox="0 0 26 26" aria-hidden="true"><g class="t0"><path d="M8.300 22.250H5.500V20.300h1.400v-10L5.500 8.900V3.750h2.620v1.780h3.600V3.750h2.560v1.780h3.600V3.750H20.500V8.900l-1.400 1.400v10h1.400v1.950h-2.800"/><path class="s" d="M12 7.600h2v1.700h1.800v1.900H14v1.300h2.800l-1.700 3.300c.2 2.500.8 4.300 1.900 5.500V23H9v-1.700c1.100-1.200 1.700-3 1.900-5.500l-1.700-3.300H12v-1.300h-1.800V9.300H12z"/></g><g class="t1"><path class="s" d="M4.746 3L8.873 3 8.873 4.778 10.968 4.778 10.968 3 15.095 3 15.095 4.778 17.127 4.778 17.127 3 21.254 3 21.254 9.222 19.857 10.619 19.857 19.571 21.254 19.571 21.254 23 17.825 23 17.825 21.286Q15.603 19 15.413 15.762L17.317 12.016 14.206 12.016 14.206 10.429 16.111 10.429 16.111 8.397 14.206 8.397 14.206 6.492 11.794 6.492 11.794 8.397 9.889 8.397 9.889 10.429 11.794 10.429 11.794 12.016 8.683 12.016 10.587 15.762Q10.397 19 8.175 21.286L8.175 23 4.746 23 4.746 19.571 6.143 19.571 6.143 10.619 4.746 9.222z"/></g></svg>Home</button><button data-v="tac"><svg viewBox="0 0 26 26" aria-hidden="true"><g class="t0"><path d="M3.750 3.750h18.500v18.500H3.750z"/><path class="s" d="M5 5h4v4h-4zM13 5h4v4h-4zM9 9h4v4h-4zM17 9h4v4h-4zM5 13h4v4h-4zM13 13h4v4h-4zM9 17h4v4h-4zM17 17h4v4h-4z"/></g><g class="t1"><path class="s" d="M3 3h20v20H3zM5 5v16h16V5z"/><path class="s" d="M5 5h4v4h-4zM13 5h4v4h-4zM9 9h4v4h-4zM17 9h4v4h-4zM5 13h4v4h-4zM13 13h4v4h-4zM9 17h4v4h-4zM17 17h4v4h-4z"/></g></svg>Tactics</button><button data-v="prog"><svg viewBox="0 0 26 26" aria-hidden="true"><g class="t0"><path d="M3.500 21.750h19M4 16.500l5.500-5.500 4 4 8-9M16.500 5.750h5.250V11"/></g><g class="t1"><path class="s" d="M3 20.750h20v2H3zM3 15.600l6.500-6.500 4 4 6-6.800h-3.500V4h7.400v7.400h-2.200V8l-7.600 8.500-4.100-4.100L3 18.900z"/></g></svg>Progress</button></nav>
@@ -162,5 +192,5 @@
  <button class="primary" id="bSetClose">Done</button></dialog>
 <dialog id="dBooks" aria-labelledby="bkT"><h2 id="bkT" tabindex="-1" autofocus>Add my two books</h2><p class="muted">Beginner's Guide to Chess Tactics and Winning Chess Tactics, 731 puzzles.</p><label for="bkCode">Your code</label><input id="bkCode" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"><p id="bkErr" role="alert"></p><button class="primary" id="bkGo">Add books</button><button class="plain" id="bkClose">Close</button></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="art.js"></script><script src="maps.js"></script><script src="games.js"></script><script src="app.js"></script>
+<script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="art.js"></script><script src="maps.js"></script><script src="shelf.js"></script><script src="games.js"></script><script src="app.js"></script>
 </body></html>
