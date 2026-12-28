@@ -72,7 +72,7 @@ async function pull(){if(!col)return;lastPull=Date.now();let snap;
  const docs=snap.docs.map(d=>d.data()).filter(d=>d&&d.k).sort((a,b)=>rank(a.k)-rank(b.k)),have=new Set(docs.map(d=>d.k)),push=[];
  for(const d of docs.filter(d=>rank(d.k)<3))if(mergeDoc(d.k,d))push.push(d.k);
  assemble();
- for(const d of docs.filter(d=>rank(d.k)===3))if(mergeDoc(d.k,d))push.push(d.k);
+ fixMine();for(const d of docs.filter(d=>rank(d.k)===3))if(mergeDoc(d.k,d))push.push(d.k);
  assemble();
  for(const s of Object.values(SETS)){if(s.del){keysOf(s).slice(1).forEach(k=>{if(have.has(k))push.push(k);idbPut(k,null)});if(!have.has('set~'+s.id))push.push('set~'+s.id)}
   else if(PZ[s.id])for(const k of keysOf(s)){idbPut(k,docOf(k));if(!have.has(k)&&(k[1]!=='r'||docOf(k).json!=='{}'))push.push(k)}}
@@ -325,7 +325,7 @@ function renderTrain(){const t=M.set.train;markThemes($('tMot'),t.mo||' ');scope
 let thFrom='tac';const openThemes=from=>{thFrom=from;ownMot=countThemes();const t=M.set.train;M.set.train={by:'m',mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};$('bThemes').onclick=()=>openThemes('tac');
 $('tMot').onclick=e=>{if(jumpTo($('tMot'),e))return;const b=e.target.closest('.th');if(b){M.set.train={...M.set.train,mo:flip(M.set.train.mo,b.dataset.m)};saveSet();renderTrain()}};
 $('bTrGo').onclick=()=>{mixed=free=true;go({mo:M.set.train.mo},'train')};$('bTrX').onclick=()=>show(thFrom);
-$('bQuit').onclick=()=>{if(P&&P.eg)return egFrom();if(AN)return closeAna(true);if(CK&&CK.log.length)return ckEnd();if(RN&&RN.done)return toMap();show(backTo);if(backTo==='train')renderTrain()};$('bFlip').onclick=()=>{board.flip();if(AN)aSet()};
+$('bQuit').onclick=()=>{if(P&&P.eg)return egFrom();if(AN)return closeAna(true);if(CK&&CK.log.length)return ckEnd();if(RN&&RN.done)return toMap();show(backTo);if(backTo==='train')renderTrain()};$('bFlip').onclick=()=>{board.flip();if(AN)aSet();else if(P&&P.p.j&&!P.done&&board.interactive){aDraw('');badMove()}};
 
 // ---------- play ----------
 // in the two books every other move that is just as good was worked out before (field a, and this list), so a wrong move needs no engine
@@ -338,10 +338,12 @@ function startPuzzle(p,go){closeAna();const my=++token;born=performance.now();En
  const me=firstSide(p);P.me=me;$('pTurn').querySelector('i').className=me==='b'?'b':'';$('pTurn').querySelector('span').textContent=sideName(me)+' to play';
  const c=counts(),tot=c.due+c.nw,now=Date.now();P.extra=RN||CK?!!P.old&&P.old.due>now:free&&!(P.old?P.old.due<=now:scope||newLeft()>0);$('pLeft').textContent=RN?RN.l.length-RN.i+' left':P.extra?'Extra puzzle':(tot||1)+' left';
  if(!RN&&!CK&&P.extra&&wasExtra===false)toast("Today's list is done. These are extra.");wasExtra=P.extra;played.add(p);$('bNext').textContent=CK&&CK.i+1===CK.l.length?'See the result':'Next puzzle';
- $('pMsg').innerHTML='';$('pAfter').hidden=true;$('fSolve').hidden=false;$('fDone').hidden=true;$('bHint').disabled=$('bShow').disabled=false;$('pInfo').scrollTop=0;
+ $('pMsg').innerHTML='';aDraw('');if(p.j)msg('','You played '+label(0,p.y.s).replace(' ',''),'Find a better move for '+sideName(me)+'.');$('pAfter').hidden=true;$('fSolve').hidden=false;$('fDone').hidden=true;$('bHint').disabled=$('bShow').disabled=false;$('pInfo').scrollTop=0;
  $('board').classList.remove('flash-ok','flash-no','flash-win');board.onMove=m=>onMove(m,my);board.set(p.f,{orient:me,interactive:!k,fade:go});if(go&&!calm())for(const[e,y]of[[$('pTurn'),6],[$('fSolve'),0]])e.animate([{opacity:0,transform:'translateY('+y+'px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
  if(CK){$('vPlay').classList.add('ck');$('vPlay').classList.remove('late');$('pLeft').textContent=mmss(CK.t);$('ckBar').getAnimations().forEach(a=>a.cancel());if(!k)ckStart()}
- if(k)setTimeout(()=>{if(my===token)reply()},600);else warm()}
+ badMove();if(k)setTimeout(()=>{if(my===token)reply()},600);else warm()}
+// a mistake of your own: the move that was played, in red
+function badMove(){if(P&&P.p.j&&!P.done&&!AN&&!P.ply)aDraw(aArrow(P.p.y.u,'#d5483f'))}
 const setAt=(i,o={})=>board.set(P.fens[i],{last:i?[P.mv[i-1].from,P.mv[i-1].to]:null,...o});
 function reply(){P.ply++;if(CK&&P.k&&P.ply===1)ckStart();setAt(P.ply,{interactive:true,anim:P.mv[P.ply-1]});moveSfx();warm()}
 const msg=(cls,t,b)=>{$('pMsg').innerHTML='<div class="msg '+cls+'"><b>'+esc(t)+'</b>'+(b?'<span>'+esc(b)+'</span>':'')+'</div>'};
@@ -351,32 +353,39 @@ async function after(fen,depth,ms){const g=new Chess(fen);if(g.isCheckmate())ret
 let wasExtra=null,born=0;
 // a double tap on "Next puzzle" must not land on Hint or Show move, which come to the same place
 const tooSoon=()=>performance.now()-born<350;
-function warm(){if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
+function warm(){if(P.p.j){const E=Best();E.start();E.clear();P.best[0]=E.best(P.fens[0],8,18,4000);P.best[0].E=E;return}if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
 const isM=v=>Math.abs(v)>9e4;
+// Lichess' rule for your own mistakes: every move that keeps nearly all of your chances is right, the one from the game never is
+async function goodToo(u,fen){const j=P.best[0];if(u===P.p.y.u||!j)return false;const E=j.E,D=GAMES.drop,F=GAMES.FINE;
+ // clear from a first look already? Then no waiting
+ for(let t=0;t<1500&&!j.done&&j.at<14;t+=20){if(j.at>=8&&j.sn){const L=j.sn,m=L.find(x=>x.pv[0]===u),d=D(L[0],m||L[L.length-1]);if(m&&(d<F/4||d>2*F)||!m&&L.length>=8&&d>2*F)break}await wait(20)}
+ const L=(j.sn||j.top).filter(Boolean),b=L[0]||P.p.v,m=L.find(x=>x.pv[0]===u);if(m)return GAMES.drop(b,m)<=GAMES.FINE;if(L.length>=8&&GAMES.drop(b,L[L.length-1])>GAMES.FINE||j.done&&L.length&&L.length<8&&j.sn)return false;
+ E.clear();const g=new Chess(fen);if(g.isStalemate()||g.isInsufficientMaterial())return GAMES.drop(b,{cp:0})<=GAMES.FINE;const r=await E.eval(fen,18,1500);return!!r&&GAMES.drop(b,GAMES.flip(r))<=GAMES.FINE}
 async function alsoWorks(u,fen){const alt=P.p.a&&P.p.a[P.ply];if(alt&&alt.split(' ').includes(u)||(ALSO[P.p.id+' '+P.ply]||[]).includes(u))return true;const j=P.best[P.ply],want=P.u[P.ply];if(!j||!Engine.ready)return false;
  for(let t=0;t<300&&!j.done&&j.at<8;t+=30)await new Promise(x=>setTimeout(x,30));
  const val=x=>x.mate!==undefined?(x.mate>0?1e5-x.mate:-1e5-x.mate):x.cp,find=u=>j.top.find(x=>x.pv[0]===u),as=(b,m)=>isM(b)&&b>0?isM(m)&&m>0:m>=b-40,L=j.top;if(!L.length)return false;
  const b=val(find(want)||L[L.length-1]),m=find(u);if(m)return as(b,val(m));if(!as(b,val(L[L.length-1]))||L.length<j.n)return false;
  // more good moves than the engine listed: ask about this one
  Engine.clear();const r=await after(fen,10,400);return!!r&&as(b,r.v)}
-async function onMove(m,my){if(my!==token||P.done)return;moveSfx();const u=m.from+m.to+(m.promotion||''),i=P.ply;
+async function onMove(m,my){if(my!==token||P.done)return;if(P.p.j)aDraw('');moveSfx();const u=m.from+m.to+(m.promotion||''),i=P.ply;
  // in your own games every good last move counts, but a mate has to be the fastest one
- if(u===P.u[i]||m.san.includes('#')||P.p.sid==='mine'&&P.p.c&&i===P.u.length-1&&P.p.a&&(P.p.a[i]||'').split(' ').includes(u)){if(u!==P.u[i]){P.u=P.u.slice(0,i).concat(u);P.mv=P.mv.slice(0,i).concat(m);P.fens=P.fens.slice(0,i+1).concat(board.fen)}
+ const take=()=>{if(u!==P.u[i]){P.u=P.u.slice(0,i).concat(u);P.mv=P.mv.slice(0,i).concat(m);P.fens=P.fens.slice(0,i+1).concat(board.fen)}};
+ if(u===P.u[i]||m.san.includes('#')||P.p.sid==='mine'&&(P.p.j||P.p.c||P.p.kd)&&i===P.u.length-1&&P.p.a&&(P.p.a[i]||'').split(' ').includes(u)){take();
   P.ply++;if(P.ply>=P.u.length)return finish();$('pMsg').innerHTML='';$('bHint').disabled=false;board.lock();setTimeout(()=>{if(my===token)reply()},420);return}
  board.lock();$('bHint').disabled=$('bShow').disabled=true;const slow=setTimeout(()=>{if(my===token)msg('','Checking your move…')},500);
- const ok=await alsoWorks(u,board.fen);clearTimeout(slow);if(my!==token)return;
+ const ok=await(P.p.j?goodToo:alsoWorks)(u,board.fen);clearTimeout(slow);if(my!==token)return;if(ok&&P.p.j){take();P.ply++;return finish()}
  if(ok)msg('alt',m.san+' also works','This puzzle wants a different move. Look for it, no penalty.');
- else{P.miss++;if(!P.wrong.some(w=>w.i===i&&w.u===u))P.wrong.push({i,u,san:m.san});board.flash('no');sfx('no');board.tint('bd');msg('no','Not '+m.san,'Try again.')}
+ else{P.miss++;if(!P.wrong.some(w=>w.i===i&&w.u===u))P.wrong.push({i,u,san:m.san});board.flash('no');sfx('no');board.tint('bd');P.p.j?msg('no','You can do better','Try another move for '+sideName(P.me)+'.'):msg('no','Not '+m.san,'Try again.')}
  // the piece goes back by itself, or at once when you touch the board
- let back=false;const undo=()=>{if(back||my!==token||P.done)return;back=true;setAt(i,{interactive:true,anim:{from:m.to,to:m.from}});if($('bHint').disabled=P.hint===i)board.hint(P.u[i].slice(0,2));$('bShow').disabled=false};board.onBusy=undo;setTimeout(undo,ok?900:450)}
+ let back=false;const undo=()=>{if(back||my!==token||P.done)return;back=true;setAt(i,{interactive:true,anim:{from:m.to,to:m.from}});badMove();if($('bHint').disabled=P.hint===i)board.hint(P.u[i].slice(0,2));$('bShow').disabled=false};board.onBusy=undo;setTimeout(undo,ok?900:450)}
 // one tap marks the piece that has to move, and names the theme below the board
-$('bHint').onclick=()=>{if(!P||P.done||!board.interactive||tooSoon())return;P.help++;const i=P.ply;P.hint=i;board.hint(P.u[i].slice(0,2));$('bHint').disabled=true;
+$('bHint').onclick=()=>{if(!P||P.done||!board.interactive||tooSoon())return;P.help++;const i=P.ply;P.hint=i;board.hint(P.u[i].slice(0,2));$('bHint').disabled=true;if(P.p.j){const c=motOf(P.p)[0];return msg('',c?moName(c):'This piece has a better move','')}
  const ch=SETS[P.p.sid].ch[P.p.c],nt=i===P.k&&P.p.m&&P.p.m[0]||'';msg('',ch&&ch!=='All puzzles'?ch:P.p.t||'Look for checks and captures',nt||(ch!=='All puzzles'&&P.p.t!==ch?P.p.t:''))};
 $('bShow').onclick=()=>{if(!P||P.done||!board.interactive||tooSoon())return;P.help++;board.play(P.u[P.ply])};
-function finish(){const p=P.p,clean=!P.miss&&!P.help,mate=board.mate();if(mate&&M.set.fall)sfx('mate');P.done=true;if(CK)ckDone(clean);P.now=Date.now();board.lock();board.onMove=null;Engine.clear();
- if(clean){board.flash('win');sfx('win');msg('win',mate?'Checkmate':'Solved','First try, no help.')}else{board.flash('ok');sfx('ok');msg('',mate?'Checkmate':'Line finished',[P.miss?pl(P.miss,'wrong move'):'',P.help?(P.miss?'used help':'Used help'):''].filter(Boolean).join(', ')+'. It comes back soon.')}
+function finish(){const p=P.p,clean=!P.miss&&!P.help,mate=board.mate();if(mate&&M.set.fall)sfx('mate');P.done=true;if(CK)ckDone(clean);P.now=Date.now();board.lock();board.onMove=null;Engine.clear();if(p.j)Best().clear();const best=p.j&&(P.u[0]===p.u?'That was the best move.':'Best was '+label(0,sanOf(p.f,p.u)).replace(' ','')+'.');
+ if(clean){board.flash('win');sfx('win');msg('win',mate?'Checkmate':p.j?'Good move':'Solved',mate||!p.j?'First try, no help.':best)}else{board.flash('ok');sfx('ok');msg('',mate?'Checkmate':p.j?'Good move':'Line finished',(p.j&&!mate?best+' ':'')+[P.miss?pl(P.miss,'wrong move'):'',P.help?(P.miss?'used help':'Used help'):''].filter(Boolean).join(', ')+'. It comes back soon.')}
  // saved right away, so closing the app loses nothing; a different grade replaces it
- P.all=schedAll(P.old,P.now);P.keep=P.extra&&!!P.old&&clean;$('pGrades').hidden=P.keep;if(P.keep)msg('win',mate?'Checkmate':'Solved','First try, no help. Next review still '+whenTxt(P.old.due)+'.');else setGrade(clean?CK&&CK.late?2:3:1);const t=dstr();if(!P.old&&(!scope||RN)){if(M.nd.d!==t)M.nd={d:t,n:0};M.nd.n++}const d=M.days[t]=M.days[t]||{n:0,ok:0};d.n++;if(clean)d.ok++;touch('meta');if(RN){if(!clean)RN.bad++;if(RN.i+1>=RN.l.length)endRow()}else if(!P.old)closeRow(p);
+ P.all=schedAll(P.old,P.now);P.keep=P.extra&&!!P.old&&clean;$('pGrades').hidden=P.keep;if(P.keep)msg('win',mate?'Checkmate':p.j?'Good move':'Solved',(p.j&&!mate?best:'First try, no help.')+' Next review still '+whenTxt(P.old.due)+'.');else setGrade(clean?CK&&CK.late?2:3:1);const t=dstr();if(!P.old&&(!scope||RN)){if(M.nd.d!==t)M.nd={d:t,n:0};M.nd.n++}const d=M.days[t]=M.days[t]||{n:0,ok:0};d.n++;if(clean)d.ok++;touch('meta');if(RN){if(!clean)RN.bad++;if(RN.i+1>=RN.l.length)endRow()}else if(!P.old)closeRow(p);
  $('fSolve').hidden=true;$('fDone').hidden=false;$('pAfter').hidden=false;$('pInfo').scrollTop=0;if(!calm())for(const[e,d]of[[$('pAfter'),90],[$('fDone'),0]])e.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260,delay:d,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'});
  const s=SETS[p.sid];$('pMeta').textContent=[s.name,s.ch[p.c]!=='All puzzles'?s.ch[p.c]:'',p.t!==s.ch[p.c]?p.t:''].filter(Boolean).join(' · ');
  // what was played in the game can be tried on the board too
@@ -388,9 +397,12 @@ $('bNext').onclick=()=>{if(CK)return ckNext();if(RN){if(RN.done)return toMap();R
 const SITE={l:'Lichess',c:'Chess.com',f:''},cap=t=>t?t[0].toUpperCase()+t.slice(1):'';
 function gameNote(p){const y=p.y,d=y.t?new Date(y.t*1000):null,day=d?d.toLocaleDateString('en-GB',{day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})}):'';
  return '<div class="gm"><b>You played '+esc(label(0,y.s).replace(' ',''))+' in the game</b><small>'+esc([[cap(y.v)||'Game',SITE[y.w]?'on '+SITE[y.w]:''].filter(Boolean).join(' '),day].filter(Boolean).join(', '))+'</small></div>'}
+const sanOf=(f,u)=>{try{return uciMove(new Chess(f),u).san}catch(e){return''}};
+// how the game could go on after the best move
+function lineTxt(p){const g=new Chess(p.f),b=p.f.split(' ')[1]==='b'?1:0;let o='';[p.u,...p.n.split(' ').slice(0,4)].every((u,i)=>{let m=null;try{m=uciMove(g,u)}catch(e){}if(!m)return false;o+=(o?' ':'')+(!i||!((i+b)%2)?label(i,m.san).replace(' ',''):m.san);return true});return'Best line: '+o}
 const label=(i,san)=>{const f=P.p.f.split(' '),k=i+(f[1]==='b'?1:0);return (+f[5]||1)+Math.floor(k/2)+(k%2?'…':'.')+' '+san};
 function renderAfter(){let h='';P.mv.forEach((m,i)=>{const b=(i+(P.p.f.split(' ')[1]==='b'?1:0))%2;if(!b||!i)h+='<span>'+label(i,'')+'</span>';h+='<button data-i="'+(i+1)+'"'+(P.view===i+1?' class="cur"':'')+'>'+esc(m.san)+'</button>'});$('pMoves').innerHTML=h;
- const n=P.p.m&&P.p.m[P.view];$('pNote').innerHTML=n?'<p>'+esc(n)+'</p>':P.p.y?gameNote(P.p):'';$('bPrev').disabled=P.view<=0;$('bFwd').disabled=P.view>=P.u.length;
+ const n=P.p.m&&P.p.m[P.view];$('pNote').innerHTML=n?'<p>'+esc(n)+'</p>':P.p.y?(P.p.j&&P.p.n?'<p class="bl">'+esc(lineTxt(P.p))+'</p>':'')+(P.p.j?gameNote(P.p).replace(/<b>.*?<\/b>/,''):gameNote(P.p)):'';$('bPrev').disabled=P.view<=0;$('bFwd').disabled=P.view>=P.u.length;
  $('wTry').disabled=Engine.broken}
 function viewAt(i){P.view=Math.max(0,Math.min(P.u.length,i));wTok++;setAt(P.view,{interactive:true});const at=P.view;board.onMove=m=>openAna(at,m.from+m.to+(m.promotion||''));renderAfter()}
 $('pMoves').onclick=e=>{const b=e.target.closest('[data-i]');if(b&&P&&P.done){viewAt(+b.dataset.i)}};
@@ -503,7 +515,7 @@ $('bExport').onclick=async()=>{const data=JSON.stringify({app:'pocket-tactics',m
  try{if(f&&matchMedia('(pointer:coarse)').matches)await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click()}$('gMsg').textContent='Backup made.'}catch(e){$('gMsg').textContent='The backup was not saved.'}};
 $('bImport').onclick=()=>$('fBack').click();
 $('fBack').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=JSON.parse(await f.text());
-  if(r.app==='pocket-tactics'){for(const x of r.sets){const s=x.set;if(!PZ[s.id])addSet(s.id,s.name,s.ch,x.pz);else if(s.id==='mine')grow('mine',x.pz);SETS[s.id].reset=0;Object.assign(C[s.id],Object.fromEntries(Object.entries(x.cards).filter(([id,c])=>!C[s.id][id]||C[s.id][id].last<c.last)));touch(...keysOf(SETS[s.id]).filter(k=>!k.startsWith('pz')))}mergeDoc('meta',r.meta);touch('meta');for(const k of EXTRA)if(r[k]&&(k==='op'||r[k].upd)){mergeDoc(k,r[k]);touch(k)}$('gMsg').textContent='Backup loaded.'}
+  if(r.app==='pocket-tactics'){for(const x of r.sets){const s=x.set;if(!PZ[s.id])addSet(s.id,s.name,s.ch,x.pz);else if(s.id==='mine')grow('mine',x.pz);if(s.id==='mine')fixMine();SETS[s.id].reset=0;Object.assign(C[s.id],Object.fromEntries(Object.entries(x.cards).filter(([id,c])=>!C[s.id][id]||C[s.id][id].last<c.last)));touch(...keysOf(SETS[s.id]).filter(k=>!k.startsWith('pz')))}mergeDoc('meta',r.meta);touch('meta');for(const k of EXTRA)if(r[k]&&(k==='op'||r[k].upd)){mergeDoc(k,r[k]);touch(k)}$('gMsg').textContent='Backup loaded.'}
   else throw 0;applySet();refresh()}catch(x){$('gMsg').textContent='That is not a backup from this page.'}};
 
 // ---------- puzzle storm. Puzzles: Lichess puzzle database (CC0), made ready in storm.txt, sorted by rating ----------
@@ -591,8 +603,8 @@ const PV={p:1,n:3,b:3,r:5,q:9,k:99};
 function swap(g,n,c){const A={w:[],b:[]};for(const r of g.board())for(const q of r)if(q&&hits(g,q.square).some(h=>h.s===n))A[q.color].push(PV[q.type]);A.w.sort((a,b)=>a-b);A.b.sort((a,b)=>a-b);const v=g.get(n);if(!v)return 0;
  const go=(c,on)=>{const a=A[c].shift();if(a===undefined)return 0;if(a===99&&A[foe(c)].length)return 0;return Math.max(0,on-go(foe(c),a))};return go(c,PV[v.type])}
 const loose=(g,n,by)=>swap(g,n,by)>=2;
-function tagOf(p){const o=new Set(),u=p.u.split(' '),g=new Chess(p.f);let me=g.turn(),k0=0;if(p.k){uciMove(g,u[0]);k0=1;me=foe(me)}
- const kind=p.sid==='mine'?p.c:-1;if(kind===0)o.add('m');if(kind===3)o.add('v');
+function tagOf(p){const o=new Set(),u=p.j?[p.u,...(p.n||'').split(' ').filter(Boolean).slice(0,2)]:p.u.split(' '),g=new Chess(p.f);let me=g.turn(),k0=0;if(p.k){uciMove(g,u[0]);k0=1;me=foe(me)}
+ const kind=p.sid==='mine'?p.kd===undefined?p.c:p.kd:-1;if(kind===0)o.add('m');if(kind===3)o.add('v');
  // a lost piece or a missed defence: what was wrong with the move that was played in the game?
  if(kind>1&&p.y){const h=new Chess(p.f);let m=null;try{m=uciMove(h,p.y.u)}catch(e){}if(m){const R=h.moves({verbose:true});if(R.some(x=>x.san.endsWith('#')))o.add('m');
    else{const L=[];for(const r of h.board())for(const q of r)if(q&&q.color===me&&q.type!=='k'&&q.type!=='p'&&loose(h,q.square,foe(me)))L.push(q);if(L.length)o.add('h');else for(const x of R){if(x.piece==='k'||x.captured)continue;const z=new Chess(h.fen());uciMove(z,x.from+x.to+(x.promotion||''));if(forks(z,x.to)){o.add('f');break}}}}}
@@ -623,7 +635,7 @@ function forks(g,n){const p=g.get(n);if(!p||p.type==='k')return false;if(swap(g,
 // done in small steps, so nothing stutters. TG: which way of looking this was, a new number looks at every puzzle again
 const TG=1;let tagging=false;
 async function tagMine(){if(tagging||!PZ.mine)return;tagging=true;const a=PZ.mine,ks=new Set();let t=performance.now();
- for(const p of a){if(p.tg===TG)continue;try{p.mo=tagOf(p)}catch(e){p.mo=p.c===0?'m':p.c===3?'v':''}p.tg=TG;moCache.delete(p);ks.add('pz~mine~'+Math.floor(p.i/CH));if(performance.now()-t>7){await wait(16);t=performance.now()}if(PZ.mine!==a)break}
+ for(const p of a){if(p.tg===TG)continue;try{p.mo=tagOf(p)}catch(e){p.mo=p.kd===0?'m':''}p.tg=TG;moCache.delete(p);ks.add('pz~mine~'+Math.floor(p.i/CH));if(performance.now()-t>7){await wait(16);t=performance.now()}if(PZ.mine!==a)break}
  tagging=false;if(ks.size&&PZ.mine===a){touch(...ks);if(view==='set'||view==='prog'||view==='tac')refresh()}}
 // the three things you miss most often
 function missMost(){const o={};for(const p of PZ.mine||[])for(const c of p.mo||'')if(!'v'.includes(c)&&(c!=='m'||!/[bSyuVH]/.test(p.mo)))o[c]=(o[c]||0)+1;return Object.entries(o).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,3)}
@@ -917,13 +929,26 @@ const saveMI=()=>{MI.upd=Date.now();touch('mi')},saveMQ=()=>idbPut('mq',MQ),nGam
 const names=()=>['l','c','f'].map(k=>((MI.a[k]||GM.a[k])||{}).u).filter(Boolean),real=g=>g.m.split(' ').length>=14; // shorter games have nothing to learn from
 // newest games first, bullet last: there most mistakes come from the clock
 function enqueue(list){const have=new Set([...MQ.d,...MQ.g.map(g=>g.i)]),nw=list.filter(g=>!have.has(g.i)&&real(g)&&have.add(g.i));MQ.b=(MQ.g.length?MQ.b:0)+nw.length;MQ.g=[...MQ.g,...nw].sort((a,b)=>(a.v==='bullet')-(b.v==='bullet')||b.t-a.t);saveMQ();return nw.length}
-function forget(){MQ={g:[],d:[],b:0,w:[]};MI.a={};MI.off=false;delete MI.at;GM.a={};GM.upd=Date.now();touch('gm');if(RD)RD.abort();RD=null;saveMI();saveMQ()}
+function forget(){MQ={g:[],d:[],b:0,w:[],v:2};MI.a={};MI.off=false;delete MI.at;GM.a={};GM.upd=Date.now();touch('gm');if(RD)RD.abort();RD=null;saveMI();saveMQ()}
 const resting=()=>MI.off||!MQ.g.length;
-async function look(){tagMine();if(looking||document.hidden||resting())return;looking=true;let bad=0;Scout.start();
- try{while(!resting()&&!document.hidden){const g=MQ.g[0],z=await GAMES.scan(g,Scout,Chess,()=>!MI.off&&!document.hidden&&MQ.g.includes(g));if(!MQ.g.includes(g))continue;
-   if(z===null){if(MI.off||document.hidden)break;if(++bad>2)break;Scout.stop();await wait(1500);Scout.start();continue}
-   bad=0;MQ.g=MQ.g.filter(x=>x!==g);MQ.d=[...MQ.d,g.i].slice(-6000);if(z.length){if(PZ.mine)grow('mine',z);else addSet('mine','My mistakes',GAMES.KIND,z)}saveMQ();found(z.length)}}
- catch(e){}looking=false;Scout.stop();found(0)}
+// what a game gave goes into the book. If the game was looked at the old way, its puzzles are replaced; one that is found again keeps its progress
+function putMine(g,z){const a=PZ.mine;if(!a){if(z.length)addSet('mine','My mistakes',GAMES.KIND,z);return}
+ const nw=new Map(z.map(p=>[p.id,p])),pre='m'+g.i+'-',old=a.filter(p=>!p.j&&p.id.startsWith(pre));
+ if(old.length){const s=SETS.mine;for(const p of old){const q=nw.get(p.id);moCache.delete(p);if(q){for(const k in p)if(k!=='i'&&k!=='s')delete p[k];Object.assign(p,q);nw.delete(p.id)}}
+  putPz('mine',a.filter(p=>!old.includes(p)||p.j));s.n=PZ.mine.length;s.upd=Date.now();touch(...keysOf(s))}
+ if(nw.size)grow('mine',[...nw.values()])}
+// 28 December 2026: mistakes are found as on Lichess. The book gets its two new chapters, and the games are read and looked through once more
+function fixMine(){const s=SETS.mine,l=(PZ.mine||[]).filter(p=>!p.j&&p.kd===undefined);if(!s||!PZ.mine||!l.length&&s.ch[0]===GAMES.KIND[0])return;for(const p of l){p.kd=p.c;p.c=0;p.t='';moCache.delete(p)}s.ch=GAMES.KIND;s.upd=Date.now();touch(...keysOf(s))}
+function newWay(){fixMine();if(MQ.v===2)return;const n=MQ.d.length+MQ.g.length;MQ.v=2;
+ const k=['l','c'].filter(k=>MI.a[k]);if(n&&k.length&&!inClaude()){const own=i=>k.includes(i[0]);MQ.d=MQ.d.filter(i=>!own(i));MQ.g=MQ.g.filter(g=>!own(g.i));MQ.w=[];MQ.b=MQ.g.length;MQ.rd=Math.min(MOST,MI.n||Math.min(100,n))}saveMQ()}
+async function look(){tagMine();if(looking||document.hidden||resting())return;looking=true;let bad=0,off=0,E=novaBad||Seek.broken?Scout:Seek;E.start();
+ try{while(!resting()&&!document.hidden){const g=MQ.g[0],z=await GAMES.scan(g,E,Chess,()=>!MI.off&&!document.hidden&&MQ.g.includes(g),E===Seek);if(!MQ.g.includes(g))continue;
+   if(z===null){if(MI.off||document.hidden)break;if(++bad>2)break;const b=E.broken;E.stop();await wait(b?0:1500);if(b)E=Scout;E.start();continue}
+   // no answer about the opening: this game waits at the end of the row until there is internet
+   if(z==='net'){MQ.g=[...MQ.g.filter(x=>x!==g),g];saveMQ();if(++off>=Math.min(MQ.g.length,20))break;continue}
+   bad=off=0;MQ.g=MQ.g.filter(x=>x!==g);MQ.d=[...MQ.d,g.i].slice(-6000);putMine(g,z);saveMQ();found(z.length)}}
+ catch(e){}looking=false;E.stop();found(0)}
+addEventListener('online',()=>{look()});
 // show it where it is seen, but never in the middle of a movement
 function found(n){if(gl||oBusy)return void setTimeout(()=>found(n),700);if(view==='acc'){if(!$('bAcEdit').hidden)acState()}else if(view==='tac'||view==='set'&&openSet==='mine'||n&&view==='home'||n&&view==='open'&&oSid==='mine')refresh()}
 const fresh=()=>MQ.w.filter(g=>MI.a[g.s]&&g.t>since(MI.a[g.s])),since=o=>o.g||o.t/1000;
@@ -954,7 +979,7 @@ function openAcc(from){acFrom=from;show('acc');if(MQ.g.length||MQ.d.length||Obje
 const FAIL={name:s=>SITE[s]+' has no player with this name.',busy:s=>SITE[s]+' is busy. Wait a minute and try again.',net:s=>SITE[s]+' did not answer. Check the name and your internet, then try again.'};
 // how many games: a button, or any number in the field
 let nBtn=50;const nPick=()=>{const v=parseInt($('acO').value,10);return v>0?Math.min(MOST,v):nBtn};
-function nShow(){const n=nPick(),own=$('acO').value.trim()!=='';for(const b of $('acN').querySelectorAll('button'))b.setAttribute('aria-pressed',!own&&+b.dataset.n===nBtn);$('acO').classList.toggle('on',own);$('acNt').textContent=own||document.activeElement===$('acO')?'Any number from 1 to '+MOST:'Often 1 puzzle for every 3 games';const f=$('acF').querySelector('.go span');if(f&&!$('acForm').hidden&&!inClaude())f.textContent='Look through '+nGames(n)}
+function nShow(){const n=nPick(),own=$('acO').value.trim()!=='';for(const b of $('acN').querySelectorAll('button'))b.setAttribute('aria-pressed',!own&&+b.dataset.n===nBtn);$('acO').classList.toggle('on',own);$('acNt').textContent=own||document.activeElement===$('acO')?'Any number from 1 to '+MOST:'Often 3 to 5 puzzles in every game';const f=$('acF').querySelector('.go span');if(f&&!$('acForm').hidden&&!inClaude())f.textContent='Look through '+nGames(n)}
 $('acN').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;nBtn=+b.dataset.n;$('acO').value='';$('acO').blur();nShow()};
 $('acO').oninput=()=>{const e=$('acO'),v=e.value.replace(/\D/g,'').replace(/^0+/,'');e.value=+v>MOST?String(MOST):v;nShow()};$('acO').onfocus=$('acO').onblur=nShow;
 function acStart(err){acPart('acForm');const no=inClaude(),n=MI.n||50;$('acNet').hidden=$('acLk').hidden=no;$('acNo').hidden=!no;if(!no&&!err){const n=k=>((MI.a[k]||GM.a[k])||{}).u||'';$('acL').value=n('l');$('acC').value=n('c')}if(!err){nBtn=[20,50,100].includes(n)?n:50;$('acO').value=nBtn===n?'':n}$('acErr').textContent=err||'';wantH('acPic',1,()=>MAPS.cardPic('desert'));
@@ -1031,7 +1056,7 @@ for(const d of document.querySelectorAll('dialog')){const close=d.close.bind(d),
 // ---------- start ----------
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(fT);flush()}else{if(AC)AC.resume().catch(()=>{});refresh();newGames();if(synced&&Date.now()-lastPull>60000)pull()}});
 setInterval(()=>{if(view==='home'&&!document.querySelector('dialog[open]'))renderHome()},60000);
-(async()=>{applySet();await idbOpen();const all=await idbAll(),ks=Object.keys(all).sort((a,b)=>rank(a)-rank(b));for(const k of ks)if(rank(k)<3)mergeDoc(k,all[k]);assemble();for(const k of ks)if(rank(k)===3)mergeDoc(k,all[k]);assemble();applySet();if(all.mq&&Array.isArray(all.mq.g)){const q=all.mq,d=q.d||[];MQ={g:q.g,d,b:q.b===undefined?q.g.length+d.length:q.b,w:q.w||[],...(q.rd?{rd:q.rd}:{})}};show('home');early();setTimeout(newGames,2500);
+(async()=>{applySet();await idbOpen();const all=await idbAll(),ks=Object.keys(all).sort((a,b)=>rank(a)-rank(b));for(const k of ks)if(rank(k)<3)mergeDoc(k,all[k]);assemble();for(const k of ks)if(rank(k)===3)mergeDoc(k,all[k]);assemble();applySet();if(all.mq&&Array.isArray(all.mq.g)){const q=all.mq,d=q.d||[];MQ={g:q.g,d,b:q.b===undefined?q.g.length+d.length:q.b,w:q.w||[],v:q.v,...(q.rd?{rd:q.rd}:{})}}newWay();show('home');early();setTimeout(newGames,2500);
  syncText()})();
 
 
@@ -1057,7 +1082,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='28 December 2026, 22:55';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='29 December 2026, 00:07';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip

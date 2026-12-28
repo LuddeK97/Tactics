@@ -29,7 +29,7 @@ const mkEngine=(file='stockfish.js',wasm='')=>{let w=null,ready=false,cur=null,q
   clear(){q.forEach(j=>j.res(null));q=[];if(cur){cur.dead=true;w.postMessage('stop')}}}};
 const Engine=mkEngine(),Scout=mkEngine();
 // The analysis after a puzzle has Stockfish 19 (WebAssembly, small net): deeper in the same time, and it stops at once. Best is the one to use: 19 where it runs, otherwise 10
-const Nova=mkEngine('sf19.js','sf19.wasm');
+const Nova=mkEngine('sf19.js','sf19.wasm'),Seek=mkEngine('sf19.js','sf19.wasm'); // Seek looks through your own games, Scout does it where 19 does not run
 // a tiny module with a SIMD instruction: false on an old browser, or where the page may not run WebAssembly
 const canWasm=(()=>{try{return new WebAssembly.Module(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))&&true}catch(e){return false}})();
 let novaBad=!canWasm;const Best=()=>{if(Nova.broken)novaBad=true;return novaBad?Engine:Nova};
