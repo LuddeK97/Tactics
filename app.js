@@ -784,7 +784,9 @@ $('hOpen').onclick=()=>{const s=curBook();if(s)openMap(s.id,'home')};
 
 // ---------- tactics ----------
 const TILE='fpks';
-function renderTac(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);const ls=live(),any=ls.length>0;$('tTh').hidden=!any;$('hEmpty').hidden=any;wantH('tFloor',1,()=>MAPS.tiles(402,350,114));
+// the title gets a ground of its own only when something goes under it
+$('tScroll').addEventListener('scroll',()=>$('vTac').classList.toggle('sc',$('tScroll').scrollTop>1),{passive:true});
+function renderTac(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);const ls=live(),any=ls.length>0;{const pic=!any||todayTxt().tot?'mate':'three';wantH('tPic',pic,()=>'<svg viewBox="0 0 402 230">'+MAPS[pic]()+'</svg>')}$('tTh').hidden=!any;$('hEmpty').hidden=any;wantH('tFloor',1,()=>MAPS.tiles(402,350,114));
  if(any){const own=countThemes(),top=[...four.filter(c=>own[c]),...Object.keys(own).filter(c=>!four.includes(c)&&MOT.find(m=>m[0]===c)[2]===1).sort((a,b)=>own[b]-own[a])].slice(0,4);$('tTh').hidden=!Object.keys(own).length;
   wantH('tFour',top.join(''),()=>top.map(c=>'<button class="g" data-m="'+c+'"><span class="ti">'+sign(c)+'</span>'+moName(c)+'</button>').join(''))}
  const bs=[...ls.filter(s=>s.id!=='mine'),...ls.filter(s=>s.id==='mine')].map(s=>({id:s.id,land:landFor(s.id),title:nameOf(s),done:solved(PZ[s.id]),of:PZ[s.id].length,now:s===curBook(),off:s.on===false}));if(!PZ.mine)bs.push({id:'',land:'desert',title:'My mistakes',tag:'Not started'});if(bs.length%3)bs.push('add');
@@ -995,11 +997,17 @@ function glide(a,b){const A=$(VIEWS[a]),B=$(VIEWS[b]),W=B.clientWidth,rc=e=>e.ge
    add($('oScroll'),e=>[-dx*(1-e),-dy*(1-e),1]);add($('hMap'),e=>[dx*e,dy*e,1-smo(e,.12,.62)]);for(const c of['.hf1','.hf2'])add(H.querySelector(c),e=>[0,0,1-smo(e,0,.55)]);
    add($('hHead'),e=>[0,-46*e,1-smo(e,0,.4)]);add($('hz1'),e=>[0,60*e,1-smo(e,0,.35)]);add($('hz2'),e=>[0,190*e,1-smo(e,0,.45)]);add($('hz3'),e=>[0,190*e,1-smo(e,0,.45)]);add($('hMel'),e=>[0,190*e,1-smo(e,.05,.6)]);
    add($('oHead'),e=>[0,-70*(1-e),smo(e,.35,.9)]);add($('oPan'),e=>[0,90*(1-e),smo(e,.35,.9)])}else return push(a,b)}
+ if(pair==='home,tac'&&live().length&&$('tScroll').scrollTop<2&&!H.scrollTop){mode='tac';back=a==='tac';$('vTac').classList.add('gt');const Z=$('hz2');
+  const hs=rc($('hPic').firstChild),ts=rc($('tPic').firstChild),U=hs.top-ts.top,X=hs.left-ts.left;
+  for(const e of[$('hMap'),H.querySelector('.hf1'),H.querySelector('.hf2'),$('hMel')])add(e,e=>[0,-U*e,1]);add($('hHead'),e=>[0,-U*e,1-smo(e,.02,.22)]);add($('hz1'),e=>[0,-U*e,1-smo(e,.02,.5)]);add($('hz3'),e=>[0,-U*e,1-smo(e,.02,.4)]);
+  add($('hPic'),()=>[0,0,0]);add($('tPic'),e=>[X*(1-e),U*(1-e),1]);for(const c of[Z.querySelector('h2'),$('hPz'),$('hBar'),$('bStart')])add(c,e=>[0,-U*e,1-smo(e,.04,.45)]);
+  add($('tFloor'),e=>[0,U*(1-e),smo(e,.1,.75)]);add($('tHead'),e=>[0,60*(1-e),smo(e,.5,1)]);
+  [...$('tScroll').querySelectorAll('.tsec')].forEach((r,i)=>add(r,e=>[0,(U+i*14)*(1-e),smo(e,.22+i*.03,.75+i*.05)]))}
  if(mode==='slide'){ms=400;ez=SL;const d=TABS.indexOf(b)>TABS.indexOf(a)?1:-1,lag=Math.min(.32*W,150);add(A,e=>[-d*W*e,0,1]);add(B,e=>[d*W*(1-e),0,1]);
   if(a==='home')add($('hMap'),e=>[d*lag*e,0,1]);if(b==='home')add($('hMap'),e=>[-d*lag*(1-e),0,1])}
  const n=Math.round(ms/16.7),T=Array.from({length:n+1},(_,i)=>{const e=ez(i/n);return back?1-e:e});
  const an=L.map(([e,f])=>{const x=e.animate(T.map(e=>{const[x,y,o]=f(e);return{transform:'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)',opacity:o.toFixed(3)}}),{duration:ms,fill:'both'});x.pause();return x});
- const end=()=>{if(!gl||gl.end!==end)return;gl=null;clearTimeout(to);an.forEach(x=>x.cancel());A.classList.remove('gl');H.classList.remove('gt');};let to=0;
+ const end=()=>{if(!gl||gl.end!==end)return;gl=null;clearTimeout(to);an.forEach(x=>x.cancel());A.classList.remove('gl');H.classList.remove('gt');$('vTac').classList.remove('gt')};let to=0;
  // two frames for the new page to be painted, then all parts start together
  gl={end};requestAnimationFrame(()=>requestAnimationFrame(()=>{if(gl&&gl.end===end){an.forEach(x=>x.play());to=setTimeout(end,ms+30)}}));to=setTimeout(end,ms+400)}
 
@@ -1049,7 +1057,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='28 December 2026, 22:47';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='28 December 2026, 22:55';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
