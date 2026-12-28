@@ -513,10 +513,10 @@ const stKey=()=>M.set.storm.t+'|'+([...M.set.storm.mo].sort().join('')||'all');
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function renderStorm(){const o=M.set.storm,b=M.best[stKey()];for(const x of $('stTime').children)x.setAttribute('aria-pressed',+x.dataset.t===o.t);markThemes($('stMot'),o.mo);$('stBest').innerHTML='<span>'+esc(moText(o.mo))+'</span><span>'+(o.t?b?'Best '+b:'No best score yet':'')+'</span>'}
 let stCnt=null;function openStorm(){show('storm');const fill=()=>{themeMenu($('stMot'),c=>stCnt?stCnt[c]||0:!'woU'.includes(c),'Healthy mix','A bit of everything');renderStorm()};if(!$('stMot').children.length)fill();renderStorm();loadStorm().then(()=>{if(stCnt)return;stCnt={};for(const p of ST)for(const c of p.mo)stCnt[c]=(stCnt[c]||0)+1;$('stMot').querySelectorAll('.th').forEach(b=>{if(b.dataset.m)b.querySelector('.tc').textContent=stCnt[b.dataset.m]||0})}).catch(()=>{})}
-$('bStorm').onclick=openStorm;$('bStBack').onclick=()=>show('tac');
+$('bStorm').onclick=openStorm;$('bStBack').onclick=()=>show('home');
 $('stTime').onclick=e=>{const b=e.target.closest('[data-t]');if(b){M.set.storm={...M.set.storm,t:+b.dataset.t};saveSet();renderStorm()}};
 $('stMot').onclick=e=>{if(jumpTo($('stMot'),e))return;const b=e.target.closest('.th');if(b){M.set.storm={...M.set.storm,mo:b.dataset.m?flip(M.set.storm.mo,b.dataset.m):''};saveSet();renderStorm()}};
-$('bStGo').onclick=$('bAgain').onclick=startRun;$('bEndSet').onclick=openStorm;$('bEndX').onclick=()=>show('tac');
+$('bStGo').onclick=$('bAgain').onclick=startRun;$('bEndSet').onclick=openStorm;$('bEndX').onclick=()=>show('home');
 $('bRunEnd').onclick=()=>{if(R&&R.list.length)endRun();else openStorm()};
 let seen=[];try{seen=JSON.parse(localStorage.getItem('pt-seen2'))||[]}catch(e){}
 async function startRun(){try{await loadStorm()}catch(e){toast('The storm puzzles could not be loaded. Try again.');return}
@@ -575,7 +575,7 @@ function drawKnight(){kPut('kN',K.n);kPut('kP',K.p);$('kP').hidden=K.end;for(con
 function kClock(){if(!K)return;const s=(K.end?K.ms:K.t0?performance.now()-K.t0:0)/1000;$('kTime').textContent=s.toFixed(1)+' s';$('kTl').textContent=M.best.knight?'best '+M.best.knight.toFixed(1)+' s':'time'}
 $('kb').onclick=e=>{const n=e.target.dataset&&+e.target.dataset.n;if(!K||K.end||isNaN(n)||!kCan(K.n,n))return;if(!K.t0){K.t0=performance.now();kIv=setInterval(kClock,100);kSay('Catch '+KG+' pawns','Fewest jumps win time')}K.n=n;K.mv++;moveSfx();
  if(n===K.p){K.got++;$('kb').classList.remove('hit');void $('kb').offsetWidth;$('kb').classList.add('hit');if(K.got>=KG){K.end=true;K.ms=performance.now()-K.t0;clearInterval(kIv);const s=Math.round(K.ms/100)/10,nb=!M.best.knight||s<M.best.knight;if(nb){M.best.knight=s;touch('meta')}sfx(nb?'win':'ok');$('kMsg').classList.toggle('new',nb);kSay(nb?'New best, '+s.toFixed(1)+' s':s.toFixed(1)+' s',K.mv+' jumps. The shortest way was '+K.min+'.')}else{sfx('pt');kPawn()}}drawKnight()};
-$('bKnight').onclick=()=>{show('knight');newKnight()};$('bKnBack').onclick=()=>show('tac');$('bKnNew').onclick=newKnight;$('kDots').addEventListener('change',()=>{if(K)drawKnight()});
+$('bKnight').onclick=()=>{show('knight');newKnight()};$('bKnBack').onclick=()=>show('home');$('bKnNew').onclick=newKnight;$('kDots').addEventListener('change',()=>{if(K)drawKnight()});
 
 // ---------- themes in your own games: the puzzles made from your mistakes have no theme names, so look at what happens on the board ----------
 const KDIR=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],NDIR=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],RAYS={b:KDIR.slice(4),r:KDIR.slice(0,4),q:KDIR};
@@ -754,12 +754,13 @@ function renderHome(){renderWeek();const s=curBook(),b=s&&book(s.id),z=b&&state(
  if($('hMap')._k!==k){$('hMap')._k=k;const m=MAPS.home(land,at,4,pr,N-pr);hPawn=m.pawn;$('hMap').innerHTML='<svg width="402" height="640" viewBox="0 0 402 640">'+m.svg+'</svg><svg class="nxt" width="402" height="640" viewBox="0 0 402 640">'+(q?m.bubble:'')+'</svg>'}
  const n=q&&b&&!q.piece?q.l.length-solved(q.l):0;fitH($('hCh'),!b?'Your first book':q?q.ch.name:'Book finished');$('hOpen').hidden=!b;
  $('hLine').innerHTML=!b?'Every book gets its own map':'<span>'+esc(nameOf(s))+'</span><span>, '+solved(a)+' of '+a.length+'</span>';$('bStone').querySelector('span').textContent=!b?'Add your books':!q?'Open the map':q.piece?'Take the test':n===1?'Next puzzle':'Next '+n+' puzzles';
- const any=!!b,x=any&&todayTxt(),pic=!any||x.tot?'mate':'three';$('hPz').innerHTML=any?x.html:'No books on<br>this device yet';$('bStart').className=(any&&x.tot?'primary':'quiet')+' go';$('bStart').querySelector('span').textContent=any?x.btn:'Puzzle storm';
+ const any=!!b,x=any&&todayTxt(),pic=!any||x.tot?'mate':'three';$('hPz').innerHTML=any?x.html:'No books on<br>this device yet';$('hz2').classList.toggle('nob',!any);if(any)$('hBar').firstChild.style.transform='scaleX('+x.part+')';$('bStart').className=(any&&x.tot?'primary':'quiet')+' go';$('bStart').querySelector('span').textContent=any?x.btn:'Train puzzles';
  wantH('hPic',pic,()=>'<svg viewBox="0 0 402 230">'+MAPS[pic]()+'</svg>');wantH('hFloor',1,()=>MAPS.tiles(402,288,120))}
 // what today's puzzles look like, for Home and Tactics
-function todayTxt(){const k=counts(),tot=k.due+k.nw,n=tot||nextPuzzle();return{tot,html:tot?[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+'<br>About '+Math.max(1,Math.round(tot*.7))+' min':n?'Almost done':'Done for today'+(k.next?'<br>Next review '+whenTxt(k.next):''),btn:tot?'Train puzzles':'Extra puzzles'}}
+function todayTxt(){const k=counts(),tot=k.due+k.nw,n=tot||nextPuzzle(),dn=(M.days[dstr()]||{n:0}).n,min=Math.max(1,Math.round(tot*.7))+' min';
+ return{tot,part:tot?dn/(dn+tot):1,html:tot?dn?dn+' of '+(dn+tot)+' done<br>About '+min+' left':[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+'<br>About '+min:n?'Almost done':'Done for today'+(k.next?'<br>Next review '+whenTxt(k.next):''),btn:tot?dn?'Continue':'Train puzzles':'Extra puzzles'}}
 const trainPuzzles=()=>{mixed=free=true;go(null,'home')};
-$('bStart').onclick=()=>{if(!curBook())return openStorm();const k=counts();$('trS').textContent=k.due+k.nw?[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+', all books':'Extra puzzles, all books';$('trI').innerHTML=sign('f');$('dTr').showModal()};
+$('bStart').onclick=()=>{const k=counts();$('trS').textContent=k.due+k.nw?[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+', all books':'Extra puzzles, all books';$('trI').innerHTML=sign('f');$('dTr').showModal()};
 $('bTrRan').onclick=()=>{$('dTr').close();trainPuzzles()};$('bTrTh').onclick=()=>{$('dTr').close();openThemes('home')};
 $('bStone').onclick=()=>{const s=curBook();if(!s)return show('tac');const b=book(s.id),q=b.rows[state(b).N];if(q)playRow(q,'home');else openMap(s.id,'home')};
 $('hOpen').onclick=()=>{const s=curBook();if(s)openMap(s.id,'home')};
@@ -771,8 +772,7 @@ function renderTac(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);const ls=liv
   wantH('tFour',top.join(''),()=>top.map(c=>'<button class="g" data-m="'+c+'"><span class="ti">'+sign(c)+'</span>'+moName(c)+'</button>').join(''))}
  const bs=[...ls.filter(s=>s.id!=='mine'),...ls.filter(s=>s.id==='mine')].map(s=>({id:s.id,land:landFor(s.id),title:nameOf(s),done:solved(PZ[s.id]),of:PZ[s.id].length,now:s===curBook(),off:s.on===false}));if(!PZ.mine)bs.push({id:'',land:'desert',title:'My mistakes',tag:'Not started'});if(bs.length%3)bs.push('add');
  $('bAddH').hidden=bs.includes('add');wantH('hSets',JSON.stringify([bs,fontsIn]),()=>{const d=SHELF.draw(bs);return'<div class="shelf">'+d.svg+bs.map((b,i)=>'<button '+(b==='add'?'data-a aria-label="Add PGN"':(b.id?'data-s="'+esc(b.id)+'"':'data-g')+' aria-label="'+esc(b.title+(b.of?', '+b.done+' of '+b.of:'')+(b.off?', new puzzles are off':''))+'"')+' style="left:'+100*d.at[i][0]+'%;top:'+100*d.at[i][1]+'%;width:'+100*d.at[i][2]+'%;height:'+100*d.at[i][3]+'%"></button>').join('')+'</div><p class="snote" id="hNote"></p>'});
- $('hNote').textContent=MQ.g.length?'My mistakes: '+checkTxt():'';$('hNote').hidden=!MQ.g.length;$('hClock').textContent=ckTxt(M.set.clock.t)+' a puzzle';
- const b=Object.entries(M.best).filter(([k])=>k.startsWith('3|')).map(e=>e[1]);$('hStorm').textContent=b.length?'Best '+Math.max(...b):'3 minutes';$('hKnight').textContent=M.best.knight?'Best '+M.best.knight.toFixed(1)+' s':'10 pawns'}
+ $('hNote').textContent=MQ.g.length?'My mistakes: '+checkTxt():'';$('hNote').hidden=!MQ.g.length;}
 const four=['Fork','Pin','Skewer','Deflection'].map(n=>MOT.find(m=>m[1]===n)).filter(Boolean).map(m=>m[0]);
 $('tFour').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mixed=free=true;go({mo:b.dataset.m},'tac')}};
 
@@ -959,7 +959,7 @@ function glide(a,b){const A=$(VIEWS[a]),B=$(VIEWS[b]),W=B.clientWidth,rc=e=>e.ge
  if(pair==='home,open'&&oGeo){const h=rc($('hMap').firstChild),o=rc($('oPawn')),dx=o.left+70-h.left-hPawn[0],dy=o.top+181-h.top-hPawn[1];
   if(Math.abs(dx)<205&&Math.abs(dy)<150){mode='map';back=a==='open';H.classList.add('gt');
    add($('oScroll'),e=>[-dx*(1-e),-dy*(1-e),1]);add($('hMap'),e=>[dx*e,dy*e,1-smo(e,.12,.62)]);for(const c of['.hf1','.hf2'])add(H.querySelector(c),e=>[0,0,1-smo(e,0,.55)]);
-   add($('hHead'),e=>[0,-46*e,1-smo(e,0,.4)]);add($('hz1'),e=>[0,60*e,1-smo(e,0,.35)]);add($('hz2'),e=>[0,190*e,1-smo(e,0,.45)]);add($('hMel'),e=>[0,190*e,1-smo(e,.05,.6)]);
+   add($('hHead'),e=>[0,-46*e,1-smo(e,0,.4)]);add($('hz1'),e=>[0,60*e,1-smo(e,0,.35)]);add($('hz2'),e=>[0,190*e,1-smo(e,0,.45)]);add($('hz3'),e=>[0,190*e,1-smo(e,0,.45)]);add($('hMel'),e=>[0,190*e,1-smo(e,.05,.6)]);
    add($('oHead'),e=>[0,-70*(1-e),smo(e,.35,.9)]);add($('oPan'),e=>[0,90*(1-e),smo(e,.35,.9)])}else return push(a,b)}
  if(mode==='slide'){ms=400;ez=SL;const d=TABS.indexOf(b)>TABS.indexOf(a)?1:-1,lag=Math.min(.32*W,150);add(A,e=>[-d*W*e,0,1]);add(B,e=>[d*W*(1-e),0,1]);
   if(a==='home')add($('hMap'),e=>[d*lag*e,0,1]);if(b==='home')add($('hMap'),e=>[-d*lag*(1-e),0,1])}
@@ -1015,7 +1015,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='28 December 2026, 20:08';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='28 December 2026, 22:09';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
