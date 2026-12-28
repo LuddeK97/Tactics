@@ -634,20 +634,23 @@ function celebrate(a){const c=a.c,g0=drawMap(c,{r:a.r,done:'',pawn:a.pawn}),q=c.
   if(t>=TE)return fin();id=requestAnimationFrame(loop)};id=requestAnimationFrame(loop)}
 
 // ---------- your own games: which lines do you really meet? Public games as White from Lichess and Chess.com, or from a PGN file ----------
-// GM.a = accounts {l: Lichess, c: Chess.com, f: file} with u = name, t = read at, n = games seen, from = oldest one; GM.g = the Vienna games only:
+// Only the last 6 months count, older games drop out by themselves.
+// GM.a = accounts {l: Lichess, c: Chess.com, f: file} with u = name, t = read at, n = games seen, d = how many of them on each day; GM.g = the Vienna games only:
 // {i: id, t: seconds, r: w/l/d, m: first moves, c: chapter, b: Black's moves that are in the lines, o: Black's first move that is not}
-const SITE={l:'Lichess',c:'Chess.com',f:'PGN file'},YEAR=365*DAY,PLY=30;
+const SITE={l:'Lichess',c:'Chess.com',f:'PGN file'},PLY=30,SINCE=()=>{const d=new Date();d.setMonth(d.getMonth()-6);return d.getTime()};
 const times=n=>n===1?'once':n===2?'twice':n+' times',nGames=n=>pl(n,'game');
 let CNT=new Map(),K2N=new Map();
 const p0=l=>2*parseInt(l.ch.va[l.v].n)-1,hits=i=>CNT.get(i)||0;
 // where a line leaves the ones before it: the first move of Black that they do not have. That move decides how often a line is met
 const keyPly=(l,cov)=>{for(let p=p0(l);p<l.u.length;p+=2)if(!cov.has(l.nd[p]))return p;return -1};
 const cover=(l,cov)=>{for(let p=p0(l);p<l.u.length;p+=2)cov.add(l.nd[p])};
+// what is older than 6 months goes; true if a game went
+function trim(){const s=SINCE(),n=GM.g.length;GM.g=GM.g.filter(g=>g.t*1000>=s);for(const a of Object.values(GM.a))if(a.d){for(const k in a.d)if((+k+1)*DAY<=s)delete a.d[k];a.n=Object.values(a.d).reduce((x,y)=>x+y,0)}return GM.g.length<n}
 function countGames(){CNT=new Map();const by={};for(const g of GM.g){for(const k of(g.b||'').split(' ')){const i=K2N.get(k);if(i!==undefined)CNT.set(i,hits(i)+1)}const x=by[g.c]=by[g.c]||{n:0,w:0,l:0,d:0};x.n++;x[g.r]++}
  for(const c of LN.ch)c.gm=by[c.id]||{n:0,w:0,l:0,d:0}}
 // the road of each chapter. Course order: variation by variation. My games: first the lines that are met, then what is left of each variation
 const mine=()=>GM.by==='my'&&!!GM.ord,chOrder=on=>on||mine()?[...LN.ch].sort((a,b)=>b.gm.n-a.gm.n||a.i-b.i):LN.ch;
-function layRoads(){countGames();for(const c of LN.ch){const left=new Set(c.all),S=[];
+function layRoads(){if(trim()&&mine())reorder();countGames();for(const c of LN.ch){const left=new Set(c.all),S=[];
   if(mine())for(const t of String(GM.ord[c.id]||'').split(';')){const[k,a]=t.split(':'),L=(a||'').split(',').map(n=>LX[n]).filter(l=>l&&l.ch===c&&left.delete(l));if(L.length)S.push(k==='m'?{n:'You meet',my:true,key:c.id+':m',piece:'queen',l:L,mix:L}:{v:+k,l:L})}
   c.va.forEach((v,k)=>{const L=v.l.filter(l=>left.has(l)),s=S.find(s=>s.v===k);if(s)s.l.push(...L);else if(L.length)S.push({v:k,l:L})});
   c.l=[];c.rows=[];c.st=S.map((s,k)=>{const x=s.my?s:{n:c.va[s.v].n,key:c.id+':'+s.v,piece:PCS[s.v],l:s.l,mix:c.va[s.v].l};x.a=c.l.length;for(const l of x.l){l.st=k;l.i=c.l.length;c.l.push(l);c.rows.push({l,n:c.l.length})}x.b=c.l.length-1;c.rows.push({key:x.key,st:k,piece:x.piece,n:null});return x});
@@ -682,11 +685,11 @@ function match(g){const T=TREE,m=g.m.split(' '),b=new Set(),c=new Chess();let ch
  g.c=ch?ch.id:'';g.b=[...b].join(' ');if(off)g.o=off;else delete g.o;return g}
 async function matchAll(list){await tree();let t=Date.now();for(const g of list){match(g);if(Date.now()-t>24){await wait(0);t=Date.now()}}}
 
-// ---------- reading them. newest first; one year, and up to three when there are few games with this opening
+// ---------- reading them. newest first, back to 6 months ago
 const oops=(k,t)=>Object.assign(Error(k),{k,t});
-function taker(src,since,tick,count=since){const now=Date.now(),R={g:[],n:0,from:now,err:''};
+function taker(src,since,tick,count=since){const now=Date.now(),R={g:[],n:0,d:{},from:now};
  // false = enough
- R.add=(id,t,r,m)=>{if(t<since)return false;if(now-t>YEAR&&R.g.length>=60)return false;if(t>=count)R.n++;R.from=Math.min(R.from,t);if(isOp(m))R.g.push({i:src+':'+id,t:Math.round(t/1000),r,m:m.slice(0,PLY).join(' ')});tick(R.n,R.g.length,(now-t)/YEAR);return true};return R}
+ R.add=(id,t,r,m)=>{if(t<since)return false;if(t>=count){const k=Math.floor(t/DAY);R.n++;R.d[k]=(R.d[k]||0)+1}R.from=Math.min(R.from,t);if(isOp(m))R.g.push({i:src+':'+id,t:Math.round(t/1000),r,m:m.slice(0,PLY).join(' ')});tick(R.n,R.g.length,(now-t)/(now-since));return true};return R}
 async function get(url,sig,opt,tries=3){for(let i=0;;i++){let r=null;try{r=await fetch(url,{signal:sig,credentials:'omit',...opt,...(i?{cache:'no-store'}:{})})}catch(e){if(sig.aborted)throw e}
   if(r&&r.ok)return r;if(r&&(r.status===404||r.status===410))throw oops('name');if(i+1>=tries)throw oops(r&&r.status===429?'busy':'net');await wait(r&&r.status===429?i?60000:15000:700*(i+1));if(sig.aborted)throw oops('stop')}}
 // a break on the way (the phone locks, the train enters a tunnel) goes on where it stopped
@@ -711,10 +714,10 @@ async function readFiles(files,R){let txt='';for(const f of files)txt+=PGN.decod
 const READ={l:readLichess,c:readChesscom};
 // takes new games in; true if there are any
 async function takeIn(src,name,R,add){const old=GM.a[src]||{};if(!add)GM.g=GM.g.filter(g=>g.s!==src);const have=new Set(GM.g.map(g=>g.i)),nw=R.g.filter(g=>!have.has(g.i));for(const g of nw)g.s=src;await matchAll(nw);
- GM.g=[...GM.g,...nw].sort((a,b)=>b.t-a.t).slice(0,1500);GM.a[src]={u:name,t:Date.now(),n:(add?old.n||0:0)+R.n,from:Math.min(add?old.from||Infinity:Infinity,R.from)};return nw.length}
+ GM.g=[...GM.g,...nw].sort((a,b)=>b.t-a.t).slice(0,1500);const d=add?{...old.d}:{};for(const k in R.d)d[k]=(d[k]||0)+R.d[k];GM.a[src]={u:name,t:Date.now(),n:0,d};trim();return nw.length}
 // once a day the app looks for new games, quietly
-let peek=0;async function newGames(){const a=['l','c'].filter(k=>GM.a[k]);if(!LN||inClaude()||AB||!a.length||navigator.onLine===false||Date.now()-peek<36e5||a.every(k=>Date.now()-GM.a[k].t<72e6))return;peek=Date.now();let n=0;
- for(const k of a){const R=taker(k,GM.a[k].t-2*DAY,()=>{},GM.a[k].t),ab=new AbortController();try{await READ[k](GM.a[k].u,GM.a[k].t-2*DAY,ab.signal,R);if(AB)return;n+=await takeIn(k,GM.a[k].u,R,true)}catch(e){}}
+let peek=0;async function newGames(){const a=['l','c'].filter(k=>GM.a[k]);if(!LN||inClaude()||AB||!a.length||navigator.onLine===false||Date.now()-peek<36e5||a.every(k=>GM.a[k].d&&Date.now()-GM.a[k].t<72e6))return;peek=Date.now();let n=trim()?1:0;
+ for(const k of a){const o=GM.a[k],all=!o.d,s=all?SINCE():Math.max(SINCE(),o.t-2*DAY),R=taker(k,s,()=>{},all?s:Math.max(s,o.t)),ab=new AbortController();try{await READ[k](o.u,s,ab.signal,R);if(AB||GM.a[k]!==o)return;n+=await takeIn(k,o.u,R,!all)+(all?1:0)}catch(e){}}
  if(!n){GM.upd=Date.now();return touch('gm')}saveGM();const lay=()=>{if(LS||oAnim||oBusy||view==='open'||view==='chs'||gl)return setTimeout(lay,3000);if(GM.ord)reorder();saveGM();layRoads();refresh();early()};lay()}
 const inClaude=()=>!!window.claude;
 
@@ -732,19 +735,19 @@ const acEnd=()=>{AB=null;if(awake)awake.release().catch(()=>{});awake=null},acSt
 let awake=null;const stayOn=ab=>{try{navigator.wakeLock.request('screen').then(l=>{if(AB===ab)awake=l;else l.release()}).catch(()=>{})}catch(e){}}; // the screen stays on while the games are read
 async function acGo(){const todo=[['l',$('acL')],['c',$('acC')]].map(([k,e])=>[k,e.value.trim().replace(/^@/,'').replace(/^.*\//,'')]).filter(x=>x[1]);if(!todo.length){$('acErr').textContent='Type at least one username.';$('acL').focus();return}
  document.activeElement&&document.activeElement.blur();acStop();const ab=AB=new AbortController(),bad=[];stayOn(ab);let good=0;for(const k of['l','c'])if(GM.a[k]&&!todo.some(t=>t[0]===k)){delete GM.a[k];GM.g=GM.g.filter(g=>g.s!==k)}
- for(const[i,[k,u]]of todo.entries()){let sh=0;acWork('Reading your games on '+SITE[k],100*i/todo.length);let last=0;const say=(n,v)=>{last=Date.now();$('acNum').textContent=nGames(n)+' as White, '+v+' with the Vienna';$('acBar').style.width=100*(i+sh)/todo.length+'%'},R=taker(k,Date.now()-3*YEAR,(n,v,y)=>{sh=y<1?y*.9:.9+.1*(y-1)/2;if(Date.now()-last>80)say(n,v)});
-  try{await READ[k](u,Date.now()-3*YEAR,ab.signal,R);if(ab.signal.aborted)return;sh=.97;say(R.n,R.g.length);$('acWhat').textContent='Comparing them with your lines';await takeIn(k,u,R);good+=R.g.length}catch(e){if(ab.signal.aborted)return;bad.push([e.k==='name'||e.k==='busy'?e.k:'net',k])}}
- if(AB===ab)acEnd();saveGM();acDone(good,bad.length>1&&bad.every(x=>x[0]==='net')?'Lichess and Chess.com did not answer. Check your internet, then try again.':bad.map(x=>FAIL[x[0]](x[1])).join(' '),todo.map(t=>SITE[t[0]]).join(' and '))}
-$('fGam').onchange=async e=>{const f=[...e.target.files];if(!f.length)return;acStop();const ab=AB=new AbortController();acWork('Reading your file',30);let last=0;const R=taker('f',0,(n,v)=>{if(Date.now()-last<80)return;last=Date.now();$('acNum').textContent=nGames(n)+', '+v+' with the Vienna'});
- try{const me=await readFiles(f,R);if(ab.signal.aborted)return;await takeIn('f',me,R);if(ab.signal.aborted)return;acEnd();saveGM();acDone(R.g.length,'','this file')}catch(x){if(ab.signal.aborted)return;AB=null;acStart(FAIL.file())}e.target.value=''};
-function acDone(n,bad,where){if(!GM.g.length||bad&&!n){const none=bad?bad:'No games with the Vienna found on '+where+'.';if(mine()&&!GM.g.length){GM.by='';GM.ord=null;saveGM()}layRoads();early();return view==='acc'?acStart(none):undefined}
+ for(const[i,[k,u]]of todo.entries()){let sh=0;acWork('Reading your games on '+SITE[k],100*i/todo.length);let last=0;const say=(n,v)=>{last=Date.now();$('acNum').textContent=nGames(n)+' as White, '+v+' with the Vienna';$('acBar').style.width=100*(i+sh)/todo.length+'%'},since=SINCE(),R=taker(k,since,(n,v,y)=>{sh=.96*Math.min(1,y);if(Date.now()-last>80)say(n,v)});
+  try{await READ[k](u,since,ab.signal,R);if(ab.signal.aborted)return;sh=.97;say(R.n,R.g.length);$('acWhat').textContent='Comparing them with your lines';await takeIn(k,u,R);good+=R.g.length}catch(e){if(ab.signal.aborted)return;bad.push([e.k==='name'||e.k==='busy'?e.k:'net',k])}}
+ if(AB===ab)acEnd();saveGM();acDone(good,bad.length>1&&bad.every(x=>x[0]==='net')?'Lichess and Chess.com did not answer. Check your internet, then try again.':bad.map(x=>FAIL[x[0]](x[1])).join(' '),'on '+todo.map(t=>SITE[t[0]]).join(' and '))}
+$('fGam').onchange=async e=>{const f=[...e.target.files];if(!f.length)return;acStop();const ab=AB=new AbortController();acWork('Reading your file',30);let last=0;const R=taker('f',SINCE(),(n,v)=>{if(Date.now()-last<80)return;last=Date.now();$('acNum').textContent=nGames(n)+', '+v+' with the Vienna'});
+ try{const me=await readFiles(f,R);if(ab.signal.aborted)return;await takeIn('f',me,R);if(ab.signal.aborted)return;acEnd();saveGM();acDone(R.g.length,'','in this file')}catch(x){if(ab.signal.aborted)return;AB=null;acStart(FAIL.file())}e.target.value=''};
+function acDone(n,bad,where){if(!GM.g.length||bad&&!n){const none=bad?bad:'No games with the Vienna from the last 6 months found '+where+'.';if(mine()&&!GM.g.length){GM.by='';GM.ord=null;saveGM()}layRoads();early();return view==='acc'?acStart(none):undefined}
  acMsg=bad;if(mine()){reorder();saveGM()}layRoads();early();if(view==='acc')acResults()}
-function acResults(){acPart('acRes');countGames();const all=GM.g.length,C=chOrder(true),mx=Math.max(1,...C.map(c=>c.gm.n)),src=Object.values(GM.a),mon=Math.round((Date.now()-Math.min(...src.map(a=>a.from)))/DAY/30.4),off={};for(const g of GM.g)if(g.o)off[g.o]=(off[g.o]||0)+1;
+function acResults(){acPart('acRes');countGames();const all=GM.g.length,C=chOrder(true),mx=Math.max(1,...C.map(c=>c.gm.n)),off={};for(const g of GM.g)if(g.o)off[g.o]=(off[g.o]||0)+1;
  const un=Object.entries(off).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,3),res=g=>[g.w+' won',g.l+' lost',g.d?g.d+' drawn':''].filter(Boolean).join(', ');
- $('acRes').innerHTML=(acMsg?'<p class="err">'+esc(acMsg)+'</p>':'')+'<p class="aci">What Black played against you in '+pl(all,'Vienna game')+(mon>=1&&mon<=37?' from the last '+(mon>=34?'3 years':pl(Math.max(1,mon),'month')):'')+'.</p>'
+ $('acRes').innerHTML=(acMsg?'<p class="err">'+esc(acMsg)+'</p>':'')+'<p class="aci">What Black played against you in '+pl(all,'Vienna game')+' from the last 6 months.</p>'
   +C.map(c=>{const L=MAPS.LANDS[c.land];return '<div class="br" style="--lb:'+L.bar+'"><div><b>'+esc(c.name)+'</b><span>'+nGames(c.gm.n)+'</span></div><span class="bar"><i style="width:'+100*c.gm.n/mx+'%"></i></span><small>'+(c.gm.n?res(c.gm)+'. ':'')+lineCount(c)+' of '+c.l.length+' lines learned</small></div>'}).join('')
   +(un.length?'<h2 class="sec">Not in your lines yet</h2>'+un.map(([m,n])=>'<div class="un"><b>'+esc(m)+'</b><span>'+nGames(n)+'</span></div>').join(''):'')
-  +'<p class="muted small acw">'+Object.entries(GM.a).map(([k,a])=>esc(SITE[k]+(k==='f'?'':': '+a.u))+', '+nGames(a.n)+' as White').join('<br>')+'</p>';$('acScr').scrollTop=0;
+  +'<p class="muted small acw">'+Object.entries(GM.a).map(([k,a])=>esc(SITE[k]+(k==='f'?'':': '+a.u))+(a.d?', '+nGames(a.n)+' as White':'')).join('<br>')+'</p>';$('acScr').scrollTop=0;
  const go=()=>{show('open')};acFoot(mine()?[{t:'Open the map',c:'primary go',f:go},{t:'Use the course order',c:'plain',f:()=>{setOrder(false);go()}}]:[{t:'Put common lines first',c:'primary go',f:()=>{setOrder(true);go()}},{t:'Keep the course order',c:'plain',f:()=>{setOrder(false);go()}}])}
 $('bAcX').onclick=()=>{acStop();if(acFrom==='set'){show('home');$('bSet').click()}else show(acFrom)};$('bAcEdit').onclick=()=>{acMsg='';acStart()};$('gAcc').onclick=()=>{$('dSet').close();openAcc('set')};
 for(const i of['acL','acC'])$(i).onkeydown=e=>{if(e.key==='Enter')acGo()};
@@ -903,7 +906,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='28 December 2026, 08:48';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='28 December 2026, 09:21';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
