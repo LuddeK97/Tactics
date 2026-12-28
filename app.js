@@ -140,7 +140,7 @@ const DEEP={set:1,train:1,storm:1,knight:1,clock:1,find:3,fend:4,ckend:4,open:2,
 function reveal(v,stay){if(stay&&v!==view)$(VIEWS[view]).classList.add('gl');view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!hasBar(v)}
 function show(v){token++;const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();if(v!=='run')stopRun();if(v!=='knight')stopKnight();if(v!=='acc')acStop();const slide=a!==v&&!calm();reveal(v,slide);const tab=v==='open'?'tac':v;
  for(const b of $('tabs').children){const on=b.dataset.v===tab;b.classList.toggle('pop',on&&a!==v&&TABS.includes(a)&&TABS.includes(v));b.setAttribute('aria-current',on?'page':'false')}
- if(v!=='find')FP=null;if(v!=='play'){closeAna();stopClock();P=null;scope=null;RN=null;mixed=free=false;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
+ if(v!=='find')FP=null;if(v!=='play'){closeAna();Nova.stop();stopClock();P=null;scope=null;RN=null;mixed=free=false;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
  if(slide&&v==='open'&&oAnim)oLate=430;refresh();if(v==='open'&&a!=='open'&&!oBusy)place(a==='play');
  if(slide){if(a==='run'||v==='run'||v==='end'||a==='fend'||v==='fend'||v==='ckend')soft(v);else if(TABS.includes(a)&&TABS.includes(v)||[a,v].sort().join()==='home,open')glide(a,v);else if(depth(a)!==depth(v))push(a,v);else soft(v);if(!gl||gl.soft)$(VIEWS[a]).classList.remove('gl')}if(v!=='play')look()}
 const refresh=()=>{if(view==='home')renderHome();else if(view==='open'){if(oAnim){const a=oAnim;oAnim=null;celebrate(a)}else renderOpen()}else if(view==='tac')renderTac();else if(view==='prog')renderProg();else if(view==='set')renderSet()};
@@ -399,8 +399,8 @@ const aPart=v=>v.m!==undefined?(v.m>0?100:0):Math.max(4,Math.min(96,50+50*(2/(1+
 const aSay=v=>{if(v.m!==undefined)return sideName(v.m>0?'w':'b')+(v.m?' mates in '+Math.abs(v.m):' has won');const a=Math.abs(v.c),s=sideName(v.c>0?'w':'b');return a<50?'About equal':s+(a<150?' is a bit better':' is winning')};
 const aArrow=(u,c)=>arrowOn(board,u,c);
 const aDraw=h=>{$('board').querySelectorAll('.shp').forEach(x=>x.remove());if(h)$('board').firstChild.insertAdjacentHTML('beforeend',h)};
-function openAna(i,u){if(!P||!P.done)return;Engine.start();wTok++;AN={f:P.fens.slice(),m:P.mv.slice(),at:i,br:1/0,tk:0,th:false,lines:{},my:token};$('vPlay').classList.add('an');$('pInfo').scrollTop=0;$('pLeft').textContent='Stockfish';$('fDone').hidden=true;$('fAna').hidden=false;aSet();if(u)board.play(u)}
-function closeAna(back){if(!AN)return;const at=Math.min(AN.at,AN.br,P?P.u.length:0);AN=null;Engine.clear();aDraw('');$('vPlay').classList.remove('an');$('fAna').hidden=true;if(back&&P){$('fDone').hidden=false;$('pLeft').textContent=P.left;viewAt(at)}}
+function openAna(i,u){if(!P||!P.done)return;Engine.start();if(Best()===Nova)Nova.start();wTok++;AN={f:P.fens.slice(),m:P.mv.slice(),at:i,br:1/0,tk:0,th:false,lines:{},my:token,ab:new AbortController()};$('vPlay').classList.add('an');$('pInfo').scrollTop=0;$('pLeft').textContent='Stockfish';$('fDone').hidden=true;$('fAna').hidden=false;aSet();if(u)board.play(u)}
+function closeAna(back){if(!AN)return;const at=Math.min(AN.at,AN.br,P?P.u.length:0);AN.ab.abort();AN=null;Best().clear();aDraw('');$('vPlay').classList.remove('an');$('fAna').hidden=true;if(back&&P){$('fDone').hidden=false;$('pLeft').textContent=P.left;viewAt(at)}}
 // shows the position AN.at. o.anim: the move that led to it slides
 function aSet(anim){const A=AN,i=A.at;A.tk++;A.th=false;aDraw('');board.set(A.f[i],{last:i?[A.m[i-1].from,A.m[i-1].to]:null,anim,interactive:true});board.onMove=aMove;aMoves();aThink()}
 function aMove(m){const A=AN,i=A.at,x=A.m[i];if(x&&x.from===m.from&&x.to===m.to&&x.promotion===m.promotion){A.at++}else{A.f.length=i+1;A.m.length=i;A.f.push(board.fen);A.m.push(m);if(i<A.br)A.br=i;A.at++}moveSfx();
@@ -420,24 +420,33 @@ function aWins(fen,pv){const M=aSans(fen,pv,14);let n=0;for(let i=0;i<M.length;i
 function aWord(t,fen){const v=aWhite(t,fen);if(v.m!==undefined)return aSay(v);const s=aWins(fen,t.pv);if(Math.abs(v.c)>=150&&!s.startsWith(sideName(v.c>0?'w':'b')))return aSay(v);return s||'No material is won'}
 const aLab=(fen,k,san)=>{const f=fen.split(' '),j=(+f[5]||1)*2+(f[1]==='b'?1:0)+k;return(!k||j%2===0?(j>>1)+(j%2?'…':'.'):'')+san};
 function aShow(v){$('aEv').textContent=v?aTxt(v):'';$('aSay').textContent=v?aSay(v):'Thinking…';if(v)$('aBar2').style.transform='scaleX('+(board.orient==='w'?aPart(v):100-aPart(v))/100+')';$('aBarB').classList.toggle('b',board.orient==='b')}
-async function aThink(){const A=AN,tk=A.tk,fen=A.f[A.at],g=new Chess(fen),ok=()=>AN===A&&A.tk===tk;Engine.clear();$('aThr').setAttribute('aria-pressed','false');$('aThr').disabled=g.isGameOver()||g.inCheck();
+async function aThink(){const A=AN,tk=A.tk,fen=A.f[A.at],g=new Chess(fen),ok=()=>AN===A&&A.tk===tk;aHalt();aFrom();$('aThr').setAttribute('aria-pressed','false');$('aThr').disabled=g.isGameOver()||g.inCheck();
  if(g.isGameOver()){const mate=g.isCheckmate(),v=mate?{m:g.turn()==='w'?-0:0}:{c:0};$('aEv').textContent=mate?'#':'0.0';$('aSay').textContent=mate?sideName(g.turn()==='w'?'b':'w')+' has mated':'Draw';$('aBar2').style.transform='scaleX('+(mate?+((g.turn()==='b')===(board.orient==='w')):.5)+')';$('aLn').innerHTML='';return}
  const pz=A.at<P.u.length&&A.at<=A.br?P.mv[A.at]:null; // what the puzzle plays here
  const draw=(T,x,end)=>{if(!ok())return;aShow(T[0]?aWhite(T[0],fen):null);
   const row=(t,pre,cls)=>{const s=aSans(fen,t.pv,7);return s.length?'<button class="al '+cls+'" data-u="'+s[0].from+s[0].to+(s[0].promotion||'')+'"><b>'+aTxt(aWhite(t,fen))+'</b><span>'+(pre||'')+s.map((m,k)=>(k?'':'<em>')+esc(aLab(fen,k,m.san))+(k?'':'</em>')).join(' ')+'</span><i>'+esc(aWord(t,fen))+'</i></button>':''};
   const pu=pz&&pz.from+pz.to+(pz.promotion||''),inn=T.some(t=>t.pv[0]===pu);
   $('aLn').innerHTML=(pz&&!inn&&x?T.slice(0,2):T).map(t=>row(t,t.pv[0]===pu?'<small>Puzzle</small>':'',t.pv[0]===pu?'pz':'')).join('')+(pz&&!inn&&x?row(x,'<small>Puzzle</small>','pz'):'');if(end&&T[0]&&!A.th)aDraw(aArrow(T[0].pv[0],'#3f9be0'))};
- const c=A.lines[fen];if(c)return draw(c.T,c.x,true);$('aLn').innerHTML='';aShow(null);
- if(Engine.broken){$('aSay').textContent='The engine is not available right now.';return}
+ const c=A.lines[fen];if(c){draw(c.T,c.x,true);return aFrom(c)}$('aLn').innerHTML='';aShow(null);
+ // Lichess and the phone start at the same time. A saved analysis that is deep enough ends the phone's own work
+ const sig=A.ab.signal;let cl=null,E=Best(),j=E.best(fen,3,...aLim(E));Cloud(fen,sig).then(r=>{if(r&&r.at>=18)cl=r});
+ const want=Math.min(3,g.moves().length),full=()=>cl&&cl.top.length>=want;let at=-1;
+ while(ok()){if(full())break;if(j.done){if(j.top.length||E===Engine||E.ready)break;E=Best();if(E===Nova)break;j=E.best(fen,3,...aLim(E));continue} // Stockfish 19 did not start: go on with 10
+  if(j.at>5&&j.at!==at){at=j.at;draw(j.sn.filter(Boolean),null)}await new Promise(r=>setTimeout(r,30))}
+ if(!ok())return;if(full())E.clear();
+ const own=(j.sn||j.top).filter(Boolean),T=cl?[...cl.top,...own.filter(t=>!cl.top.some(c=>c.pv[0]===t.pv[0]))].slice(0,want):own,src=cl?{li:true,d:cl.at}:{d:j.at};
+ if(!T.length){$('aSay').textContent=E.broken?'The engine is not available right now.':'The engine gave no answer.';return}let x=null;
  // the puzzle's own move is always shown, also when it is not among the three best: that is often the question
- const j=Engine.best(fen,3,17,5000);let at=-1;while(!j.done&&ok()){if(j.at>5&&j.at!==at){at=j.at;draw(j.top.filter(Boolean).slice(),null)}await new Promise(r=>setTimeout(r,60))}if(!ok())return;
- const T=j.top.filter(Boolean);if(!T.length){$('aSay').textContent='The engine gave no answer.';return}let x=null;
- if(pz&&!T.some(t=>t.pv[0]===pz.from+pz.to+(pz.promotion||''))){draw(T,null);const h=new Chess(fen),m=uciMove(h,pz.from+pz.to+(pz.promotion||'')),r=h.isGameOver()?{cp:0,pv:[]}:await Engine.eval(h.fen(),16,2000);if(!ok())return;
-  if(r){x=r.mate!==undefined?{mate:-r.mate+(r.mate<0?1:0)}:{cp:-r.cp};x.pv=[m.from+m.to+(m.promotion||''),...r.pv]}}
- A.lines[fen]={T,x};draw(T,x,true)}
+ if(pz&&!T.some(t=>t.pv[0]===pz.from+pz.to+(pz.promotion||''))){draw(T,null);const h=new Chess(fen),m=uciMove(h,pz.from+pz.to+(pz.promotion||''));let r=null;
+  if(h.isGameOver())r=h.isCheckmate()?{mate:0,pv:[]}:{cp:0,pv:[]};else{const q=await Cloud(h.fen(),sig);if(!ok())return;r=q&&q.at>=18?q.top[0]:await E.eval(h.fen(),18,1500);if(!ok())return}
+  if(r){x=r.mate!==undefined?{mate:r.mate>0?-r.mate:1-r.mate}:{cp:-r.cp};x.pv=[m.from+m.to+(m.promotion||''),...r.pv]}}
+ A.lines[fen]={T,x,...src};draw(T,x,true);aFrom(src)}
+// how deep and how long: Stockfish 19 gets further in less time
+const aLim=E=>E===Nova?[24,4000]:[17,5000],aHalt=()=>{Nova.clear();Engine.clear();if(AN){AN.ab.abort();AN.ab=new AbortController()}};
+const aFrom=c=>{$('pLeft').textContent=c&&c.d?(c.li?'Lichess':'Stockfish')+', depth '+c.d:'Stockfish'};
 // what would the other side do if it could move twice?
-async function aThreat(){const A=AN,fen=A.f[A.at],tk=++A.tk,ok=()=>AN===A&&A.tk===tk;A.th=!A.th;$('aThr').setAttribute('aria-pressed',A.th);if(!A.th)return aThink();aDraw('');const f=fen.split(' ');if(f[1]==='b')f[5]=+f[5]+1;f[1]=f[1]==='w'?'b':'w';f[3]='-';const nf=f.join(' ');Engine.clear();$('aSay').textContent='Looking for the threat…';$('aEv').textContent='';$('aLn').innerHTML='';
- const T=await Engine.top(nf,1,14,2000);if(!ok())return;if(!T.length){$('aSay').textContent='The engine gave no answer.';return}const s=aSans(nf,T[0].pv,5),v=aWhite(T[0],nf);$('aEv').textContent='';$('aSay').textContent=sideName(f[1])+' threatens '+s[0].san;aDraw(aArrow(T[0].pv[0],'#e11d48'));
+async function aThreat(){const A=AN,fen=A.f[A.at],tk=++A.tk,ok=()=>AN===A&&A.tk===tk;A.th=!A.th;$('aThr').setAttribute('aria-pressed',A.th);if(!A.th)return aThink();aDraw('');const f=fen.split(' ');if(f[1]==='b')f[5]=+f[5]+1;f[1]=f[1]==='w'?'b':'w';f[3]='-';const nf=f.join(' ');aHalt();aFrom();$('aSay').textContent='Looking for the threat…';$('aEv').textContent='';$('aLn').innerHTML='';
+ const T=await Best().top(nf,1,16,1500);if(!ok())return;if(!T.length){$('aSay').textContent='The engine gave no answer.';return}const s=aSans(nf,T[0].pv,5),v=aWhite(T[0],nf);$('aEv').textContent='';$('aSay').textContent=sideName(f[1])+' threatens '+s[0].san;aDraw(aArrow(T[0].pv[0],'#e11d48'));
  $('aLn').innerHTML='<div class="al"><b>'+aTxt(v)+'</b><span>If '+sideName(f[1])+' could move again: '+s.map((m,k)=>(k?'':'<em>')+esc(aLab(nf,k,m.san))+(k?'':'</em>')).join(' ')+'</span></div>'}
 $('aLn').onclick=e=>{const b=e.target.closest('[data-u]');if(b&&AN)board.play(b.dataset.u)};
 $('aMv').onclick=e=>{if(AN&&e.target.closest('[data-r]'))return aReset();const b=e.target.closest('[data-i]');if(b&&AN){AN.at=+b.dataset.i;aSet()}};
@@ -1009,7 +1018,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='28 December 2026, 18:43';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='28 December 2026, 18:57';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip

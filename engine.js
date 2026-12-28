@@ -1,26 +1,46 @@
-// Stockfish 10 (asm.js build) in a worker. Everything still works if it cannot start.
-// Two of them: Engine answers while you train, Scout looks through your own games in the background.
-const mkEngine=()=>{let w=null,ready=false,cur=null,q=[],started=false,tries=0;
+// Stockfish in workers. Everything still works if they cannot start.
+// Two of them: Engine answers while you train, Scout looks through your own games in the background. Both are Stockfish 10 (asm.js), which runs everywhere.
+const mkEngine=(file='stockfish.js',wasm='')=>{let w=null,ready=false,cur=null,q=[],started=false,tries=0,code='';
  function pump(){if(!ready||cur||!q.length)return;cur=q.shift();if(cur.dead){cur.res(null);cur=null;return pump()}cur.r=null;w.postMessage('setoption name MultiPV value '+(cur.n||1));w.postMessage('position fen '+cur.fen);w.postMessage('go depth '+cur.depth+' movetime '+cur.ms)}
  function line(s){s=String(s&&s.data!==undefined?s.data:s);
   if(s.startsWith('uciok')||s.startsWith('readyok')){ready=true;pump();return}
   if(!cur)return;
-  if(s.startsWith('info')&&!/bound/.test(s)){const m=/ score (cp|mate) (-?\d+)/.exec(s),p=/ pv (.+)$/.exec(s);if(m&&p){const x={[m[1]]:+m[2],pv:p[1].trim().split(/\s+/)};if(cur.n){const k=/ multipv (\d+)/.exec(s);cur.top[(k?+k[1]:1)-1]=x;const d=/ depth (\d+)/.exec(s);if(d&&k&&+k[1]===cur.top.length)cur.at=+d[1]}else cur.r=x}}
+  if(s.startsWith('info')&&!/bound/.test(s)){const m=/ score (cp|mate) (-?\d+)/.exec(s),p=/ pv (.+)$/.exec(s);if(m&&p){const x={[m[1]]:+m[2],pv:p[1].trim().split(/\s+/)};if(cur.n){const k=/ multipv (\d+)/.exec(s);cur.top[(k?+k[1]:1)-1]=x;const d=/ depth (\d+)/.exec(s);if(d&&k&&+k[1]===cur.top.length){cur.at=+d[1];cur.sn=cur.top.slice()}}else cur.r=x}}
   else if(s.startsWith('bestmove')){const c=cur;cur=null;c.done=true;c.res(c.dead?null:c.r);pump()}}
- function boot(url){const me=w=new Worker(url);w.onmessage=e=>{if(w===me)line(e)};w.onerror=e=>{e.preventDefault&&e.preventDefault();if(w!==me)return;if(!ready&&tries++===0)viaBlob();else{ready=false;fail()}};w.postMessage('uci')}
- async function viaBlob(){try{const t=await(await fetch('stockfish.js')).text();if(started)boot(URL.createObjectURL(new Blob([t],{type:'text/javascript'})))}catch(e){fail()}}
+ function boot(url){const me=w=new Worker(url+(wasm?'#'+encodeURIComponent(code):''));w.onmessage=e=>{if(w===me)line(e)};w.onerror=e=>{e.preventDefault&&e.preventDefault();if(w!==me)return;if(!ready&&tries++===0)viaBlob();else{ready=false;fail()}};w.postMessage('uci');
+  // a WebAssembly that does not start says nothing at all, so give up after a while
+  if(wasm)setTimeout(()=>{if(w===me&&!ready){w=null;me.terminate();fail()}},3000)}
+ // the WebAssembly goes to the worker as a blob: then it does not matter how the server labels the file
+ async function load(){try{const r=await fetch(wasm);if(!r.ok)throw 0;const b=await r.arrayBuffer();code=code||URL.createObjectURL(new Blob([b],{type:'application/wasm'}));if(started&&!w)boot(file)}catch(e){if(started)fail()}}
+ async function viaBlob(){try{const t=await(await fetch(file)).text();if(started)boot(URL.createObjectURL(new Blob([t],{type:'text/javascript'})))}catch(e){fail()}}
  function fail(){const all=q.concat(cur||[]);q=[];cur=null;broken=!ready;all.forEach(j=>j.res(null))}
  let broken=false;
- return{start(){if(started)return;started=true;broken=false;try{boot('stockfish.js')}catch(e){tries=1;viaBlob()}},
+ return{start(){if(started)return;started=true;broken=false;if(wasm&&!code){load();return}try{boot(file)}catch(e){tries=1;viaBlob()}},
   get ready(){return ready},
   // true when it could not be started
   get broken(){return broken},
   // ends the worker and gives its memory back
   stop(){if(!started)return;const x=w;w=null;started=ready=false;tries=0;if(x)x.terminate();fail();broken=false},
   eval(fen,depth=12,ms=900){return new Promise(res=>{if(!started){res(null);return}q.push({fen,depth,ms,res});pump()})},
-  // the n best moves. The answer is an object that fills up while the engine works: top (best first), at (depth reached), done
+  // the n best moves. The answer is an object that fills up while the engine works: top (best first), at (depth reached), sn (top when that depth was complete: in between a move can stand there twice), done
   best(fen,n=6,depth=12,ms=2500){const j={fen,n,depth,ms,top:[],at:0,done:!started,res(){j.done=true}};if(started){q.push(j);pump()}return j},
   // the same, but answered when it is done
   top(fen,n,depth,ms){return new Promise(res=>{if(!started){res([]);return}const j={fen,n,depth,ms,top:[],at:0,res:()=>res(j.dead?[]:j.top.filter(Boolean))};q.push(j);pump()})},
   clear(){q.forEach(j=>j.res(null));q=[];if(cur){cur.dead=true;w.postMessage('stop')}}}};
 const Engine=mkEngine(),Scout=mkEngine();
+// The analysis after a puzzle has Stockfish 19 (WebAssembly, small net): deeper in the same time, and it stops at once. Best is the one to use: 19 where it runs, otherwise 10
+const Nova=mkEngine('sf19.js','sf19.wasm');
+// a tiny module with a SIMD instruction: false on an old browser, or where the page may not run WebAssembly
+const canWasm=(()=>{try{return new WebAssembly.Module(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))&&true}catch(e){return false}})();
+let novaBad=!canWasm;const Best=()=>{if(Nova.broken)novaBad=true;return novaBad?Engine:Nova};
+// Analyses that others have saved at Lichess, often deeper than a phone gets. Answers in the shape of best(), or null: not there, no internet, too many questions
+const Cloud=(()=>{const had=new Map();let rest=0,last=0;
+ return async(fen,sig)=>{const k=fen.split(' ').slice(0,4).join(' ');if(had.has(k))return had.get(k);if(window.claude||navigator.onLine===false||Date.now()<rest)return null;
+  try{ // someone who steps quickly through the moves only asks where they stop
+   const w=last+350-Date.now();last=Date.now();if(w>0){await new Promise(r=>setTimeout(r,w));if(sig.aborted)return null}
+   const r=await fetch('https://lichess.org/api/cloud-eval?multiPv=3&fen='+encodeURIComponent(fen),{signal:sig,credentials:'omit',referrerPolicy:'no-referrer'});
+   if(r.status===429){rest=Date.now()+60000;return null}if(r.status===404){had.set(k,null);return null}if(!r.ok)return null;
+   const j=await r.json(),me=fen.split(' ')[1]==='w'?1:-1,top=(j.pvs||[]).filter(p=>p.moves&&(p.cp!==undefined||p.mate!==undefined)).map(p=>({...(p.mate!==undefined?{mate:p.mate*me}:{cp:p.cp*me}),pv:fix(fen,p.moves.split(' '))})).filter(t=>t.pv.length),o=top.length?{top,at:+j.depth||0}:null;had.set(k,o);return o}
+  catch(e){return null}};
+ // Lichess writes castling as the king taking its own rook
+ function fix(fen,l){const g=new ChessLib.Chess(fen),o=[];for(let u of l){const a=g.get(u.slice(0,2)),b=g.get(u.slice(2,4));if(a&&b&&a.type==='k'&&b.type==='r'&&a.color===b.color)u=u.slice(0,2)+(u[2]>u[0]?'g':'c')+u[3];try{if(!g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]}))break}catch(e){break}o.push(u)}return o}})();
