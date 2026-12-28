@@ -17,7 +17,7 @@ let MP={upd:0,cur:'',b:{},l:{}}; // maps: the book you are in, finished stones p
 let MI={upd:0,a:{},off:false}; // own games: accounts {l: Lichess, c: Chess.com, f: file} with u = name, t = read at; off = the check rests
 const EXTRA=['op','gm','mp','mi'];
 let SETS={},PZ={},C={}; // sets, puzzles per set, cards per set
-const live=()=>Object.values(SETS).filter(s=>!s.del&&PZ[s.id]).sort((a,b)=>b.ts-a.ts);
+const live=()=>Object.values(SETS).filter(s=>!s.del&&PZ[s.id]).sort((a,b)=>b.ts-a.ts||(a.id<b.id?-1:1));
 const cut=(sid,k)=>PZ[sid].slice(k*CH,k*CH+CH);
 const docOf=key=>{const [t,sid,k]=key.split('~');
  if(t==='meta')return M;if(t==='op')return OP;if(t==='gm')return GM;if(t==='mp')return MP;if(t==='mi')return MI;if(t==='set')return SETS[sid];if(!PZ[sid])return null;
@@ -802,7 +802,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='28 December 2026, 13:10';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='28 December 2026, 13:13';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
