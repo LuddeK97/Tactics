@@ -689,7 +689,9 @@ function taker(src,since,tick,count=since){const now=Date.now(),R={g:[],n:0,from
  R.add=(id,t,r,m)=>{if(t<since)return false;if(now-t>YEAR&&R.g.length>=60)return false;if(t>=count)R.n++;R.from=Math.min(R.from,t);if(isOp(m))R.g.push({i:src+':'+id,t:Math.round(t/1000),r,m:m.slice(0,PLY).join(' ')});tick(R.n,R.g.length,(now-t)/YEAR);return true};return R}
 async function get(url,sig,opt,tries=3){for(let i=0;;i++){let r=null;try{r=await fetch(url,{signal:sig,credentials:'omit',...opt,...(i?{cache:'no-store'}:{})})}catch(e){if(sig.aborted)throw e}
   if(r&&r.ok)return r;if(r&&(r.status===404||r.status===410))throw oops('name');if(i+1>=tries)throw oops(r&&r.status===429?'busy':'net');await wait(r&&r.status===429?i?60000:15000:700*(i+1));if(sig.aborted)throw oops('stop')}}
-async function readLichess(u,since,sig,R){const r=await get('https://lichess.org/api/games/user/'+encodeURIComponent(u)+'?color=white&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence&since='+Math.max(1356998400070,Math.round(since)),sig,{headers:{Accept:'application/x-ndjson'}});
+// a break on the way (the phone locks, the train enters a tunnel) goes on where it stopped
+async function readLichess(u,since,sig,R){for(let k=0,n=-1;;k++){try{return await lichessPart(u,since,R.n?R.from-1:0,sig,R)}catch(e){if(sig.aborted||e.k||k>7||R.n===n)throw e;n=R.n;await wait(800)}}}
+async function lichessPart(u,since,until,sig,R){const r=await get('https://lichess.org/api/games/user/'+encodeURIComponent(u)+'?color=white&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence&since='+Math.max(1356998400070,Math.round(since))+(until?'&until='+until:''),sig,{headers:{Accept:'application/x-ndjson'}});
  const line=s=>{if(!s.trim())return true;const g=JSON.parse(s),me=((g.players||{}).white||{}).user;if(!me||me.name.toLowerCase()!==u.toLowerCase()||g.initialFen||!g.moves)return true;return R.add(g.id,g.createdAt,g.winner?g.winner==='white'?'w':'l':'d',g.moves.split(' ').map(SAN))};
  if(!r.body||!r.body.getReader){for(const s of(await r.text()).split('\n'))if(!line(s))return;return}
  const rd=r.body.getReader(),dec=new TextDecoder();let rest='';for(;;){const{done,value}=await rd.read();rest+=done?dec.decode():dec.decode(value,{stream:true});const a=rest.split('\n');rest=done?'':a.pop();for(const s of a)if(!line(s)){rd.cancel().catch(()=>{});return}if(done)return}}
@@ -726,14 +728,15 @@ function acStart(err){acPart('acForm');const no=inClaude();$('acNet').hidden=no;
  if(!$('acPic').firstChild)$('acPic').innerHTML='<svg viewBox="10 176 372 136" preserveAspectRatio="xMidYMid slice">'+(()=>{const m=MAPS.home('coast',i=>i<-1?null:{n:6+i,done:i<0?'gold':'',now:!i},4,0,0);return m.svg})()+'</svg>';
  acFoot(no?[{t:'Choose a PGN file',c:'primary go',f:()=>$('fGam').click()}]:[{t:'Find my lines',c:'primary go',f:acGo},{t:'Use a PGN file instead',c:'plain',f:()=>$('fGam').click()}])}
 const acWork=(t,k)=>{acPart('acBusy');$('acWhat').textContent=t;$('acNum').textContent='';$('acBar').style.width=(k||3)+'%';acFoot([{t:'Stop',c:'plain',f:()=>{acStop();acStart()}}])};
-const acStop=()=>{if(AB)AB.abort();AB=null};
+const acEnd=()=>{AB=null;if(awake)awake.release().catch(()=>{});awake=null},acStop=()=>{if(AB)AB.abort();acEnd()};
+let awake=null;const stayOn=ab=>{try{navigator.wakeLock.request('screen').then(l=>{if(AB===ab)awake=l;else l.release()}).catch(()=>{})}catch(e){}}; // the screen stays on while the games are read
 async function acGo(){const todo=[['l',$('acL')],['c',$('acC')]].map(([k,e])=>[k,e.value.trim().replace(/^@/,'').replace(/^.*\//,'')]).filter(x=>x[1]);if(!todo.length){$('acErr').textContent='Type at least one username.';$('acL').focus();return}
- document.activeElement&&document.activeElement.blur();acStop();const ab=AB=new AbortController(),bad=[];let good=0;for(const k of['l','c'])if(GM.a[k]&&!todo.some(t=>t[0]===k)){delete GM.a[k];GM.g=GM.g.filter(g=>g.s!==k)}
+ document.activeElement&&document.activeElement.blur();acStop();const ab=AB=new AbortController(),bad=[];stayOn(ab);let good=0;for(const k of['l','c'])if(GM.a[k]&&!todo.some(t=>t[0]===k)){delete GM.a[k];GM.g=GM.g.filter(g=>g.s!==k)}
  for(const[i,[k,u]]of todo.entries()){let sh=0;acWork('Reading your games on '+SITE[k],100*i/todo.length);let last=0;const say=(n,v)=>{last=Date.now();$('acNum').textContent=nGames(n)+' as White, '+v+' with the Vienna';$('acBar').style.width=100*(i+sh)/todo.length+'%'},R=taker(k,Date.now()-3*YEAR,(n,v,y)=>{sh=y<1?y*.9:.9+.1*(y-1)/2;if(Date.now()-last>80)say(n,v)});
   try{await READ[k](u,Date.now()-3*YEAR,ab.signal,R);if(ab.signal.aborted)return;sh=.97;say(R.n,R.g.length);$('acWhat').textContent='Comparing them with your lines';await takeIn(k,u,R);good+=R.g.length}catch(e){if(ab.signal.aborted)return;bad.push([e.k==='name'||e.k==='busy'?e.k:'net',k])}}
- if(AB===ab)AB=null;saveGM();acDone(good,bad.length>1&&bad.every(x=>x[0]==='net')?'Lichess and Chess.com did not answer. Check your internet, then try again.':bad.map(x=>FAIL[x[0]](x[1])).join(' '),todo.map(t=>SITE[t[0]]).join(' and '))}
+ if(AB===ab)acEnd();saveGM();acDone(good,bad.length>1&&bad.every(x=>x[0]==='net')?'Lichess and Chess.com did not answer. Check your internet, then try again.':bad.map(x=>FAIL[x[0]](x[1])).join(' '),todo.map(t=>SITE[t[0]]).join(' and '))}
 $('fGam').onchange=async e=>{const f=[...e.target.files];if(!f.length)return;acStop();const ab=AB=new AbortController();acWork('Reading your file',30);let last=0;const R=taker('f',0,(n,v)=>{if(Date.now()-last<80)return;last=Date.now();$('acNum').textContent=nGames(n)+', '+v+' with the Vienna'});
- try{const me=await readFiles(f,R);if(ab.signal.aborted)return;await takeIn('f',me,R);if(ab.signal.aborted)return;AB=null;saveGM();acDone(R.g.length,'','this file')}catch(x){if(ab.signal.aborted)return;AB=null;acStart(FAIL.file())}e.target.value=''};
+ try{const me=await readFiles(f,R);if(ab.signal.aborted)return;await takeIn('f',me,R);if(ab.signal.aborted)return;acEnd();saveGM();acDone(R.g.length,'','this file')}catch(x){if(ab.signal.aborted)return;AB=null;acStart(FAIL.file())}e.target.value=''};
 function acDone(n,bad,where){if(!GM.g.length||bad&&!n){const none=bad?bad:'No games with the Vienna found on '+where+'.';if(mine()&&!GM.g.length){GM.by='';GM.ord=null;saveGM()}layRoads();early();return view==='acc'?acStart(none):undefined}
  acMsg=bad;if(mine()){reorder();saveGM()}layRoads();early();if(view==='acc')acResults()}
 function acResults(){acPart('acRes');countGames();const all=GM.g.length,C=chOrder(true),mx=Math.max(1,...C.map(c=>c.gm.n)),src=Object.values(GM.a),mon=Math.round((Date.now()-Math.min(...src.map(a=>a.from)))/DAY/30.4),off={};for(const g of GM.g)if(g.o)off[g.o]=(off[g.o]||0)+1;
@@ -900,7 +903,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,had=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='28 December 2026, 08:43';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='28 December 2026, 08:48';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
