@@ -400,7 +400,7 @@ const aSay=v=>{if(v.m!==undefined)return sideName(v.m>0?'w':'b')+(v.m?' mates in
 const aArrow=(u,c)=>arrowOn(board,u,c);
 const aDraw=h=>{$('board').querySelectorAll('.shp').forEach(x=>x.remove());if(h)$('board').firstChild.insertAdjacentHTML('beforeend',h)};
 function openAna(i,u){if(!P||!P.done)return;Engine.start();wTok++;AN={f:P.fens.slice(),m:P.mv.slice(),at:i,br:1/0,tk:0,th:false,lines:{},my:token};$('vPlay').classList.add('an');$('pInfo').scrollTop=0;$('pLeft').textContent='Stockfish';$('fDone').hidden=true;$('fAna').hidden=false;aSet();if(u)board.play(u)}
-function closeAna(back){if(!AN)return;const at=Math.min(AN.at,AN.br,P?P.u.length:0);AN=null;Engine.clear();aDraw('');$('vPlay').classList.remove('an');$('fAna').hidden=true;if(back&&P){$('fDone').hidden=false;$('pLeft').textContent=P.left;viewAt(at)}}
+function closeAna(back){if(!AN)return;const at=Math.min(AN.at,AN.br,P?P.u.length:0);aHalt();AN=null;aDraw('');$('vPlay').classList.remove('an');$('fAna').hidden=true;if(back&&P){$('fDone').hidden=false;$('pLeft').textContent=P.left;viewAt(at)}}
 // shows the position AN.at. o.anim: the move that led to it slides
 function aSet(anim){const A=AN,i=A.at;A.tk++;A.th=false;aDraw('');board.set(A.f[i],{last:i?[A.m[i-1].from,A.m[i-1].to]:null,anim,interactive:true});board.onMove=aMove;aMoves();aThink()}
 function aMove(m){const A=AN,i=A.at,x=A.m[i];if(x&&x.from===m.from&&x.to===m.to&&x.promotion===m.promotion){A.at++}else{A.f.length=i+1;A.m.length=i;A.f.push(board.fen);A.m.push(m);if(i<A.br)A.br=i;A.at++}moveSfx();
@@ -416,25 +416,39 @@ function aWins(fen,pv){const M=aSans(fen,pv,14);let n=0;for(let i=0;i<M.length;i
  for(const c of[...T.w]){const i=T.b.findIndex(x=>x===c||'bn'.includes(x)&&'bn'.includes(c));if(i>=0){T.b.splice(i,1);T.w.splice(T.w.indexOf(c),1)}}
  const v=l=>l.reduce((s,x)=>s+(x[0]==='+'?VAL[x[1]]-1:VAL[x]),0),say=l=>{const o=[],p=l.filter(x=>x==='p').length;for(const x of l.sort((a,b)=>(VAL[b[b.length-1]]||0)-(VAL[a[a.length-1]]||0)))if(x[0]==='+')o.push('a new '+aName[x[1]]);else if(x!=='p')o.push('a '+aName[x]);if(p)o.push(p>1?p+' pawns':'a pawn');return o.length>2?o.slice(0,-1).join(', ')+' and '+o[o.length-1]:o.join(' and ')};
  const a=v(T.w),b=v(T.b);if(a===b)return'';const[c,x,y]=a>b?['w',T.w,T.b]:['b',T.b,T.w];return sideName(c)+(x[0]&&x.every(z=>z[0]==='+')?' gets ':' wins ')+say(x)+(y.length?' for '+say(y):'')}
+// a short line can stop in the middle of an exchange: words that say the opposite of the number are not shown
+function aWord(t,fen){const v=aWhite(t,fen);if(v.m!==undefined)return aSay(v);const s=aWins(fen,t.pv);if(Math.abs(v.c)>=150&&!s.startsWith(sideName(v.c>0?'w':'b')))return aSay(v);return s||'No material is won'}
 const aLab=(fen,k,san)=>{const f=fen.split(' '),j=(+f[5]||1)*2+(f[1]==='b'?1:0)+k;return(!k||j%2===0?(j>>1)+(j%2?'…':'.'):'')+san};
 function aShow(v){$('aEv').textContent=v?aTxt(v):'';$('aSay').textContent=v?aSay(v):'Thinking…';if(v)$('aBar2').style.transform='scaleX('+(board.orient==='w'?aPart(v):100-aPart(v))/100+')';$('aBarB').classList.toggle('b',board.orient==='b')}
-async function aThink(){const A=AN,tk=A.tk,fen=A.f[A.at],g=new Chess(fen),ok=()=>AN===A&&A.tk===tk;Engine.clear();$('aThr').setAttribute('aria-pressed','false');$('aThr').disabled=g.isGameOver()||g.inCheck();
+async function aThink(more){const A=AN,tk=A.tk,fen=A.f[A.at],g=new Chess(fen),ok=()=>AN===A&&A.tk===tk;aHalt();aMore(null);$('aThr').setAttribute('aria-pressed','false');$('aThr').disabled=g.isGameOver()||g.inCheck();
  if(g.isGameOver()){const mate=g.isCheckmate(),v=mate?{m:g.turn()==='w'?-0:0}:{c:0};$('aEv').textContent=mate?'#':'0.0';$('aSay').textContent=mate?sideName(g.turn()==='w'?'b':'w')+' has mated':'Draw';$('aBar2').style.transform='scaleX('+(mate?+((g.turn()==='b')===(board.orient==='w')):.5)+')';$('aLn').innerHTML='';return}
  const pz=A.at<P.u.length&&A.at<=A.br?P.mv[A.at]:null; // what the puzzle plays here
  const draw=(T,x,end)=>{if(!ok())return;aShow(T[0]?aWhite(T[0],fen):null);
-  const row=(t,pre,cls)=>{const s=aSans(fen,t.pv,7);return s.length?'<button class="al '+cls+'" data-u="'+s[0].from+s[0].to+(s[0].promotion||'')+'"><b>'+aTxt(aWhite(t,fen))+'</b><span>'+(pre||'')+s.map((m,k)=>(k?'':'<em>')+esc(aLab(fen,k,m.san))+(k?'':'</em>')).join(' ')+'</span><i>'+esc(t.mate!==undefined?aSay(aWhite(t,fen)):aWins(fen,t.pv)||'No material is won')+'</i></button>':''};
+  const row=(t,pre,cls)=>{const s=aSans(fen,t.pv,7);return s.length?'<button class="al '+cls+'" data-u="'+s[0].from+s[0].to+(s[0].promotion||'')+'"><b>'+aTxt(aWhite(t,fen))+'</b><span>'+(pre||'')+s.map((m,k)=>(k?'':'<em>')+esc(aLab(fen,k,m.san))+(k?'':'</em>')).join(' ')+'</span><i>'+esc(aWord(t,fen))+'</i></button>':''};
   const pu=pz&&pz.from+pz.to+(pz.promotion||''),inn=T.some(t=>t.pv[0]===pu);
   $('aLn').innerHTML=(pz&&!inn&&x?T.slice(0,2):T).map(t=>row(t,t.pv[0]===pu?'<small>Puzzle</small>':'',t.pv[0]===pu?'pz':'')).join('')+(pz&&!inn&&x?row(x,'<small>Puzzle</small>','pz'):'');if(end&&T[0]&&!A.th)aDraw(aArrow(T[0].pv[0],'#3f9be0'))};
- const c=A.lines[fen];if(c)return draw(c.T,c.x,true);$('aLn').innerHTML='';aShow(null);
+ const c=A.lines[fen];if(c&&!more){draw(c.T,c.x,true);return aMore(c.d)}
+ if(c)return aLonger(fen,c,pz&&pz.from+pz.to+(pz.promotion||''),draw,ok);$('aLn').innerHTML='';aShow(null);
  if(Engine.broken){$('aSay').textContent='The engine is not available right now.';return}
  // the puzzle's own move is always shown, also when it is not among the three best: that is often the question
  const j=Engine.best(fen,3,17,5000);let at=-1;while(!j.done&&ok()){if(j.at>5&&j.at!==at){at=j.at;draw(j.top.filter(Boolean).slice(),null)}await new Promise(r=>setTimeout(r,60))}if(!ok())return;
- const T=j.top.filter(Boolean);if(!T.length){$('aSay').textContent='The engine gave no answer.';return}let x=null;
+ const T=j.top.filter(Boolean),d=j.at;if(!T.length){$('aSay').textContent='The engine gave no answer.';return}let x=null;
  if(pz&&!T.some(t=>t.pv[0]===pz.from+pz.to+(pz.promotion||''))){draw(T,null);const h=new Chess(fen),m=uciMove(h,pz.from+pz.to+(pz.promotion||'')),r=h.isGameOver()?{cp:0,pv:[]}:await Engine.eval(h.fen(),16,2000);if(!ok())return;
   if(r){x=r.mate!==undefined?{mate:-r.mate+(r.mate<0?1:0)}:{cp:-r.cp};x.pv=[m.from+m.to+(m.promotion||''),...r.pv]}}
- A.lines[fen]={T,x};draw(T,x,true)}
+ A.lines[fen]={T,x,d};draw(T,x,true);aMore(d)}
+// the button "Think longer": goes on in the same position for up to 30 s more, as often as you like. The engine remembers what it has seen, so it soon passes the depth it had
+// Stockfish only hears "stop" between two depths, and a deep one takes many seconds: a long search is ended together with its worker, and a fresh one starts at once
+const A_MAX=45,aHalt=()=>{if(AN&&AN.long){AN.long=false;Engine.stop();Engine.start()}else Engine.clear()};
+function aMore(d,on){const b=$('aMore');b.classList.toggle('no',d===null||d>=A_MAX&&!on);b.textContent=on?'Stop':'Think longer';b.dataset.on=on?1:'';$('pLeft').textContent='Stockfish'+(d?', depth '+d:'')}
+async function aLonger(fen,c,pu,draw,ok){const has=T=>!pu||T.some(t=>t.pv[0]===pu);const A=AN;A.long=true;draw(c.T,c.x,true);aMore(c.d,true);
+ const j=Engine.best(fen,3,A_MAX,30000),take=()=>{if(j.at<=c.d)return;const T=j.top.filter(Boolean).slice();if(!has(T)&&!c.x)c.x=c.T.find(t=>t.pv[0]===pu)||null;c.T=T;c.d=j.at;draw(T,c.x,true);aMore(c.d,true)};
+ while(!j.done&&ok()){take();await new Promise(r=>setTimeout(r,100))}if(!ok())return;take();
+ // the puzzle's own move gets longer too when it is not among the best. Not after Stop
+ if(!has(c.T)&&$('aMore').dataset.on){const h=new Chess(fen);uciMove(h,pu);if(!h.isGameOver()){const r=await Engine.eval(h.fen(),Math.max(16,c.d-1),8000);if(!ok())return;if(r){c.x=r.mate!==undefined?{mate:-r.mate+(r.mate<0?1:0)}:{cp:-r.cp};c.x.pv=[pu,...r.pv];draw(c.T,c.x,true)}}}
+ A.long=false;aMore(c.d)}
+$('aMore').onclick=()=>{if(!AN||$('aMore').classList.contains('no'))return;if($('aMore').dataset.on){$('aMore').dataset.on='';aHalt()}else{AN.tk++;aThink(true)}};
 // what would the other side do if it could move twice?
-async function aThreat(){const A=AN,fen=A.f[A.at],tk=++A.tk,ok=()=>AN===A&&A.tk===tk;A.th=!A.th;$('aThr').setAttribute('aria-pressed',A.th);if(!A.th)return aThink();aDraw('');const f=fen.split(' ');if(f[1]==='b')f[5]=+f[5]+1;f[1]=f[1]==='w'?'b':'w';f[3]='-';const nf=f.join(' ');Engine.clear();$('aSay').textContent='Looking for the threat…';$('aEv').textContent='';$('aLn').innerHTML='';
+async function aThreat(){const A=AN,fen=A.f[A.at],tk=++A.tk,ok=()=>AN===A&&A.tk===tk;A.th=!A.th;$('aThr').setAttribute('aria-pressed',A.th);if(!A.th)return aThink();aMore(null);aDraw('');const f=fen.split(' ');if(f[1]==='b')f[5]=+f[5]+1;f[1]=f[1]==='w'?'b':'w';f[3]='-';const nf=f.join(' ');aHalt();$('aSay').textContent='Looking for the threat…';$('aEv').textContent='';$('aLn').innerHTML='';
  const T=await Engine.top(nf,1,14,2000);if(!ok())return;if(!T.length){$('aSay').textContent='The engine gave no answer.';return}const s=aSans(nf,T[0].pv,5),v=aWhite(T[0],nf);$('aEv').textContent='';$('aSay').textContent=sideName(f[1])+' threatens '+s[0].san;aDraw(aArrow(T[0].pv[0],'#e11d48'));
  $('aLn').innerHTML='<div class="al"><b>'+aTxt(v)+'</b><span>If '+sideName(f[1])+' could move again: '+s.map((m,k)=>(k?'':'<em>')+esc(aLab(nf,k,m.san))+(k?'':'</em>')).join(' ')+'</span></div>'}
 $('aLn').onclick=e=>{const b=e.target.closest('[data-u]');if(b&&AN)board.play(b.dataset.u)};
@@ -1007,7 +1021,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='28 December 2026, 18:24';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='28 December 2026, 18:40';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
