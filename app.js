@@ -317,9 +317,9 @@ function countThemes(){const o={};for(const s of live())for(const p of PZ[s.id])
 function renderTrain(){const t=M.set.train;markThemes($('tMot'),t.mo||' ');scope={mo:t.mo};const k=t.mo?counts():{due:0,nw:0};free=true;const n=t.mo&&nextPuzzle();free=false;scope=null;
  const a=Object.keys(ownMot).length?t.mo?moText(t.mo):'Choose one or more':'Your books have no theme names',b=t.mo?k.due+k.nw?(k.due?k.due+' to review, ':'')+k.nw+' new':n?'Extra puzzles':'Nothing left right now':'';
  $('tSum').innerHTML='<span>'+esc(a)+'</span><span>'+esc(b)+'</span>';$('bTrGo').disabled=!n}
-$('bThemes').onclick=()=>{ownMot=countThemes();const t=M.set.train;M.set.train={by:'m',mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};
+let thFrom='tac';const openThemes=from=>{thFrom=from;ownMot=countThemes();const t=M.set.train;M.set.train={by:'m',mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};$('bThemes').onclick=()=>openThemes('tac');
 $('tMot').onclick=e=>{if(jumpTo($('tMot'),e))return;const b=e.target.closest('.th');if(b){M.set.train={...M.set.train,mo:flip(M.set.train.mo,b.dataset.m)};saveSet();renderTrain()}};
-$('bTrGo').onclick=()=>{mixed=free=true;go({mo:M.set.train.mo},'train')};$('bTrX').onclick=()=>show('tac');
+$('bTrGo').onclick=()=>{mixed=free=true;go({mo:M.set.train.mo},'train')};$('bTrX').onclick=()=>show(thFrom);
 $('bQuit').onclick=()=>{if(AN)return closeAna(true);if(CK&&CK.log.length)return ckEnd();if(RN&&RN.done)return toMap();show(backTo);if(backTo==='train')renderTrain()};$('bFlip').onclick=()=>{board.flip();if(AN)aSet()};
 
 // ---------- play ----------
@@ -755,23 +755,23 @@ function renderHome(){renderWeek();const s=curBook(),b=s&&book(s.id),z=b&&state(
  wantH('hPic',pic,()=>'<svg viewBox="0 0 402 230">'+MAPS[pic]()+'</svg>');wantH('hFloor',1,()=>MAPS.tiles(402,288,120))}
 // what today's puzzles look like, for Home and Tactics
 function todayTxt(){const k=counts(),tot=k.due+k.nw,n=tot||nextPuzzle();return{tot,html:tot?[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+'<br>About '+Math.max(1,Math.round(tot*.7))+' min':n?'Almost done':'Done for today'+(k.next?'<br>Next review '+whenTxt(k.next):''),btn:tot?'Train puzzles':'Extra puzzles'}}
-const trainPuzzles=from=>{mixed=free=true;go(null,from)};
-$('bStart').onclick=()=>curBook()?trainPuzzles('home'):openStorm();
+const trainPuzzles=()=>{mixed=free=true;go(null,'home')};
+$('bStart').onclick=()=>{if(!curBook())return openStorm();const k=counts();$('trS').textContent=k.due+k.nw?[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+', all books':'Extra puzzles, all books';$('trI').innerHTML=sign('f');$('dTr').showModal()};
+$('bTrRan').onclick=()=>{$('dTr').close();trainPuzzles()};$('bTrTh').onclick=()=>{$('dTr').close();openThemes('home')};
 $('bStone').onclick=()=>{const s=curBook();if(!s)return show('tac');const b=book(s.id),q=b.rows[state(b).N];if(q)playRow(q,'home');else openMap(s.id,'home')};
 $('hOpen').onclick=()=>{const s=curBook();if(s)openMap(s.id,'home')};
 
 // ---------- tactics ----------
 const TILE='fpks';
-function renderTac(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);const ls=live(),any=ls.length>0;$('tHero').hidden=$('tTh').hidden=!any;$('hEmpty').hidden=any;wantH('tFloor',1,()=>MAPS.tiles(402,350,114));
- if(any){const x=todayTxt();$('tT').textContent=x.tot?x.tot+' for today':'Done for today';$('tD').innerHTML=x.tot?x.html:x.html.replace(/^Done for today(<br>)?/,'')||'Extra puzzles go on without a limit';$('tGo').className=(x.tot?'primary':'quiet')+' go';$('tGo').querySelector('span').textContent=x.btn;const pic=x.tot?'mate':'three';wantH('tPic',pic,()=>'<svg viewBox="0 0 402 230">'+MAPS[pic]()+'</svg>');
-  const own=countThemes(),top=[...four.filter(c=>own[c]),...Object.keys(own).filter(c=>!four.includes(c)&&MOT.find(m=>m[0]===c)[2]===1).sort((a,b)=>own[b]-own[a])].slice(0,4);$('tTh').hidden=!Object.keys(own).length;
+function renderTac(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);const ls=live(),any=ls.length>0;$('tTh').hidden=!any;$('hEmpty').hidden=any;wantH('tFloor',1,()=>MAPS.tiles(402,350,114));
+ if(any){const own=countThemes(),top=[...four.filter(c=>own[c]),...Object.keys(own).filter(c=>!four.includes(c)&&MOT.find(m=>m[0]===c)[2]===1).sort((a,b)=>own[b]-own[a])].slice(0,4);$('tTh').hidden=!Object.keys(own).length;
   wantH('tFour',top.join(''),()=>top.map(c=>'<button class="g" data-m="'+c+'"><span class="ti">'+sign(c)+'</span>'+moName(c)+'</button>').join(''))}
  const bs=[...ls.filter(s=>s.id!=='mine'),...ls.filter(s=>s.id==='mine')].map(s=>({id:s.id,land:landFor(s.id),title:nameOf(s),done:solved(PZ[s.id]),of:PZ[s.id].length,now:s===curBook(),off:s.on===false}));if(!PZ.mine)bs.push({id:'',land:'desert',title:'My mistakes',tag:'Not started'});if(bs.length%3)bs.push('add');
- wantH('hSets',JSON.stringify([bs,fontsIn]),()=>{const d=SHELF.draw(bs);return'<div class="shelf">'+d.svg+bs.map((b,i)=>'<button '+(b==='add'?'data-a aria-label="Add PGN"':(b.id?'data-s="'+esc(b.id)+'"':'data-g')+' aria-label="'+esc(b.title+(b.of?', '+b.done+' of '+b.of:'')+(b.off?', new puzzles are off':''))+'"')+' style="left:'+100*d.at[i][0]+'%;top:'+100*d.at[i][1]+'%;width:'+100*d.at[i][2]+'%;height:'+100*d.at[i][3]+'%"></button>').join('')+'</div><p class="snote" id="hNote"></p>'});
+ $('bAddH').hidden=bs.includes('add');wantH('hSets',JSON.stringify([bs,fontsIn]),()=>{const d=SHELF.draw(bs);return'<div class="shelf">'+d.svg+bs.map((b,i)=>'<button '+(b==='add'?'data-a aria-label="Add PGN"':(b.id?'data-s="'+esc(b.id)+'"':'data-g')+' aria-label="'+esc(b.title+(b.of?', '+b.done+' of '+b.of:'')+(b.off?', new puzzles are off':''))+'"')+' style="left:'+100*d.at[i][0]+'%;top:'+100*d.at[i][1]+'%;width:'+100*d.at[i][2]+'%;height:'+100*d.at[i][3]+'%"></button>').join('')+'</div><p class="snote" id="hNote"></p>'});
  $('hNote').textContent=MQ.g.length?'My mistakes: '+checkTxt():'';$('hNote').hidden=!MQ.g.length;$('hClock').textContent=ckTxt(M.set.clock.t)+' a puzzle';
  const b=Object.entries(M.best).filter(([k])=>k.startsWith('3|')).map(e=>e[1]);$('hStorm').textContent=b.length?'Best '+Math.max(...b):'3 minutes';$('hKnight').textContent=M.best.knight?'Best '+M.best.knight.toFixed(1)+' s':'10 pawns'}
 const four=['Fork','Pin','Skewer','Deflection'].map(n=>MOT.find(m=>m[1]===n)).filter(Boolean).map(m=>m[0]);
-$('tGo').onclick=()=>trainPuzzles('tac');$('tFour').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mixed=free=true;go({mo:b.dataset.m},'tac')}};
+$('tFour').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mixed=free=true;go({mo:b.dataset.m},'tac')}};
 
 // ---------- the map of a book ----------
 let oSid=null,oFrom='tac',oWant=null,oSel=null,oKey='',oGeo=null,oBusy=0,oLate=0; // oWant: the chapter to go to, oLate: milliseconds to wait before the pawn moves
@@ -946,7 +946,7 @@ $('bAcX').onclick=()=>{acStop();if(acFrom==='cfg'){show('home');$('bSet').click(
 for(const i of['acL','acC'])$(i).onkeydown=e=>{if(e.key==='Enter')acGo()};
 
 // ---------- from tab to tab. Only transform and opacity move, that is what a phone can do smoothly ----------
-// Home and a map: the pawn stays on its stone while the small map becomes the whole one. Home and Tactics: the page glides down to the puzzles.
+// Home and a map: the pawn stays on its stone while the small map becomes the whole one. 
 // All others slide next to each other.
 const bez=(x1,y1,x2,y2)=>x=>{if(x<=0)return 0;if(x>=1)return 1;let a=0,b=1,t=x;const f=(p,q,t)=>3*p*t*(1-t)**2+3*q*t*t*(1-t)+t**3;for(let i=0;i<30;i++){t=(a+b)/2;if(f(x1,x2,t)<x)a=t;else b=t}return f(y1,y2,t)};
 const EM=bez(.4,0,.12,1),SL=bez(.25,.7,.2,1),smo=(x,a,b)=>{x=sg(x,a,b);return x*x*(3-2*x)};
@@ -958,17 +958,11 @@ function glide(a,b){const A=$(VIEWS[a]),B=$(VIEWS[b]),W=B.clientWidth,rc=e=>e.ge
    add($('oScroll'),e=>[-dx*(1-e),-dy*(1-e),1]);add($('hMap'),e=>[dx*e,dy*e,1-smo(e,.12,.62)]);for(const c of['.hf1','.hf2'])add(H.querySelector(c),e=>[0,0,1-smo(e,0,.55)]);
    add($('hHead'),e=>[0,-46*e,1-smo(e,0,.4)]);add($('hz1'),e=>[0,60*e,1-smo(e,0,.35)]);add($('hz2'),e=>[0,190*e,1-smo(e,0,.45)]);add($('hMel'),e=>[0,190*e,1-smo(e,.05,.6)]);
    add($('oHead'),e=>[0,-70*(1-e),smo(e,.35,.9)]);add($('oPan'),e=>[0,90*(1-e),smo(e,.35,.9)])}else return push(a,b)}
- if(pair==='home,tac'&&live().length&&$('tScroll').scrollTop<2&&!H.scrollTop){mode='tac';back=a==='tac';$('vTac').classList.add('gt');
-  const U=rc($('hPic')).top-rc($('tPic')).top,X=rc($('hz2').querySelector('h2')).top-rc($('tT')).top,G=rc($('bStart')).top-rc($('tGo')).top;
-  for(const e of[$('hMap'),H.querySelector('.hf1'),H.querySelector('.hf2'),$('hMel')])add(e,e=>[0,-U*e,1]);add($('hHead'),e=>[0,-U*e,1-smo(e,.02,.22)]);add($('hz1'),e=>[0,-U*e,1-smo(e,.02,.5)]);
-  add($('hz2').querySelector('h2'),e=>[0,-X*e,1-smo(e,.15,.5)]);for(const i of['hPic','hPz','bStart'])add($(i),()=>[0,0,0]);
-  add($('tFloor'),e=>[0,U*(1-e),smo(e,.1,.75)]);add($('tHead'),e=>[0,60*(1-e),smo(e,.5,1)]);add($('tPic'),e=>[0,U*(1-e),1]);add($('tT'),e=>[0,X*(1-e),smo(e,.35,.75)]);add($('tD'),e=>[0,X*(1-e),1]);add($('tGo'),e=>[0,G*(1-e),1]);
-  [...$('tScroll').querySelectorAll('.tsec')].forEach((r,i)=>add(r,e=>[0,(U+i*14)*(1-e),smo(e,.05+i*.03,.6+i*.05)]))}
  if(mode==='slide'){ms=400;ez=SL;const d=TABS.indexOf(b)>TABS.indexOf(a)?1:-1,lag=Math.min(.32*W,150);add(A,e=>[-d*W*e,0,1]);add(B,e=>[d*W*(1-e),0,1]);
   if(a==='home')add($('hMap'),e=>[d*lag*e,0,1]);if(b==='home')add($('hMap'),e=>[-d*lag*(1-e),0,1])}
  const n=Math.round(ms/16.7),T=Array.from({length:n+1},(_,i)=>{const e=ez(i/n);return back?1-e:e});
  const an=L.map(([e,f])=>{const x=e.animate(T.map(e=>{const[x,y,o]=f(e);return{transform:'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)',opacity:o.toFixed(3)}}),{duration:ms,fill:'both'});x.pause();return x});
- const end=()=>{if(!gl||gl.end!==end)return;gl=null;clearTimeout(to);an.forEach(x=>x.cancel());A.classList.remove('gl');H.classList.remove('gt');$('vTac').classList.remove('gt')};let to=0;
+ const end=()=>{if(!gl||gl.end!==end)return;gl=null;clearTimeout(to);an.forEach(x=>x.cancel());A.classList.remove('gl');H.classList.remove('gt');};let to=0;
  // two frames for the new page to be painted, then all parts start together
  gl={end};requestAnimationFrame(()=>requestAnimationFrame(()=>{if(gl&&gl.end===end){an.forEach(x=>x.play());to=setTimeout(end,ms+30)}}));to=setTimeout(end,ms+400)}
 
@@ -1018,7 +1012,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='28 December 2026, 18:57';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='28 December 2026, 19:35';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
