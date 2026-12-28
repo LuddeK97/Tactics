@@ -1,0 +1,478 @@
+p1	3k4/8/8/8/8/8/3P4/3K4 w - -	1	King first	The king goes first. Get it in front of the pawn, and push only then.
+p2	8/8/4k3/8/3K4/8/4P3/8 w - -	1	The opposition	Take the opposition: the kings face each other with one square between, and the other side has to move.
+p3	8/8/4k3/8/4PK2/8/8/8 b - -	0	Stand in front	Stay in front of the pawn. When you must step back, step straight back.
+p4	8/8/8/P7/3k4/1K6/8/8 b - -	0	The rook pawn	Against a pawn on the a- or h-file, the king only has to reach the corner in front of it.
+p5	8/8/8/4p3/k3P3/5K2/8/8 w - -	1	Two blocked pawns	Do not hurry to touch the pawn. Come from the far side, so that the other king has to give way.
+p6	8/8/8/8/4k1p1/P1K3P1/8/8 w - -	1	The far pawn	Push the pawn that is far away. While their king runs after it, yours takes the rest.
+p7	2k5/8/p1P5/P2K4/8/8/8/8 w - -	1	Lose a move	Walk in a triangle. You reach the same position again, but now the other side has to move.
+p8	7K/8/k1P5/7p/8/8/8/8 w - -	0	Two aims at once	Walk on the diagonal. Every step comes closer to both pawns, and they cannot stop both plans.
+r1	1K1k4/1P6/8/8/8/8/r7/2R5 w - -	1	The bridge	Rook to the fourth rank first. Then the king comes out, and the rook blocks the checks.
+r2	4k3/7R/8/3KP3/8/8/8/r7 b - -	0	The third rank	Keep the rook on the rank in front of their king. When the pawn steps there, go far back and give checks from behind.
+r3	5k2/R7/4K3/4P3/8/8/8/4r3 b - -	0	The short side	The king goes to the short side of the pawn. The rook keeps the long side for its checks.
+r4	3r4/8/5k2/8/2P5/2K5/8/4R3 w - -	1	Cut off the king	Your rook keeps their king away on the other files. Then your king helps the pawn forward.
+r5	8/8/8/8/1pk5/8/8/R5K1 w - -	1	Rook against pawn	The rook cannot stop the pawn alone. Bring the king back at once.
+r6	R7/P4k2/8/8/8/8/r7/6K1 w - -	1	The trick on the seventh	Rook to h8. If they take the pawn, a check on h7 wins the rook behind the king.
+r7	R7/P5k1/8/8/8/8/r7/6K1 b - -	0	Behind the pawn	Keep the rook behind the pawn and the king on g7 or h7. There it is safe from every trick.
+r8	R7/6k1/P7/1K6/8/8/8/5r2 b - -	0	Checks from the side	With the pawn on the sixth rank, the rook defends from the side. It gives checks when the king comes close.
+q1	7Q/8/8/8/8/8/2kp4/6K1 w - -	1	Queen against pawn	Give checks until their king must step in front of the pawn. Each time it does, your king comes one step closer.
+q2	8/8/8/3K4/8/8/pk6/7Q w - -	1	Pawn on the edge	Only with your king close by does this win. Let the pawn become a queen, and give mate.
+q3	8/8/8/8/3K4/8/2pk4/Q7 w - -	1	King close enough	Stop the pawn from the front or with a pin, and bring the king.
+q4	8/8/8/8/6K1/1Q6/2p5/1k6 b - -	0	Hide in the corner	King to the corner. If the queen takes the pawn, it is stalemate.
+b1	8/5k2/8/5K1P/8/8/8/3B4 b - -	0	The wrong bishop	The bishop cannot attack the corner square h8. Get your king there and never leave it.
+b2	8/3k1b2/8/3PKP2/8/2B5/8/8 b - -	0	Opposite bishops	With bishops of different colours, two pawns more can still be a draw. Block them on the squares their bishop cannot reach.
+b3	8/8/8/3N4/8/pk6/8/3K4 w - -	0	Knight against pawn	The knight may give itself up for time. Your king only has to reach the corner in front of the pawn.
+b4	8/8/2Pk4/8/1K6/8/8/5N2 w - -	1	Knight and pawn	Protect the pawn with the king first. The knight takes away the squares later.
+
+600	2k5/7P/2K5/2P2p2/8/7P/8/5q2 w - -	1	
+600	8/5n2/1P2k3/p7/5K2/8/8/8 w - -	2	
+600	8/8/4k3/4P3/5KN1/6p1/8/8 b - -	2	
+600	8/K7/8/1p6/8/4kQ2/8/8 b - -	4	
+600	8/n7/8/1PK3k1/8/8/8/8 w - -	2	
+604	b7/8/8/2K5/3P4/8/2P2k2/8 w - -	2	
+605	8/5K2/8/6P1/2B5/3k4/4p3/8 b - -	2	
+610	8/8/3K2p1/8/2P1k3/8/8/8 w - -	4	P
+622	1r6/1P6/1R6/6p1/5p1k/5K2/8/8 w - -	1	r
+623	8/7p/8/6Q1/2p5/2k4r/8/2K5 b - -	2	
+637	7k/2P4P/7K/8/P7/8/P7/1q6 w - -	1	
+641	6N1/8/8/1k6/3Pp3/8/K5P1/8 b - -	3	
+665	8/8/8/P7/3R4/5kp1/4r3/6K1 b - -	1	r
+679	8/8/8/p7/2p5/2P3N1/1k1K4/8 b - -	2	
+713	2k5/8/5K2/pr4R1/6P1/8/8/8 b - -	2	r
+716	8/8/8/5K2/3k4/5p2/5P2/8 w - -	2	P
+719	6k1/pP6/5KP1/8/8/r7/7p/8 w - -	1	r
+730	8/8/8/1p1N4/p2K4/1k6/8/8 b - -	2	
+731	6k1/5RP1/8/4K3/3p4/p7/8/8 b - -	3	r
+732	8/5pk1/8/8/8/4K2R/4N2P/r7 b - -	2	
+736	3B4/8/3R1pk1/6p1/8/6n1/5K2/8 b - -	2	
+743	8/5K2/6Bk/7P/8/6p1/8/8 b - -	2	
+743	8/8/1p6/pP1k4/P7/2K5/8/8 b - -	3	P
+744	8/4K3/8/p2P4/Pkp5/8/8/8 b - -	3	P
+745	8/8/8/2KP1pk1/8/8/p7/Bb6 w - -	2	
+746	8/8/p1R2K1k/6r1/8/P7/8/8 b - -	2	r
+751	8/5K1k/8/6r1/8/8/5R2/8 w - -	2	r
+757	5k2/8/1p6/p7/P2R4/2n3K1/8/8 b - -	2	
+758	8/4b3/2k1P1K1/4P3/8/8/8/8 w - -	3	
+767	1r6/7k/1R6/1K5p/P7/8/8/8 b - -	5	r
+774	8/8/8/8/p1K5/P1P5/1k6/8 b - -	5	P
+777	k7/8/pK4p1/6P1/6P1/8/8/8 w - -	4	P
+779	8/Pb6/8/8/4Q1k1/6p1/7p/7K b - -	1	
+781	8/8/8/8/5k2/5PN1/5K2/2q5 w - -	2	
+793	2R5/8/1k6/8/K7/8/8/1r6 w - -	2	r
+798	8/8/p7/8/1Q6/2pp4/P1k5/4K3 b - -	2	
+800	8/8/8/2Kp4/P2P4/1k2n3/8/8 w - -	2	
+803	8/6P1/4rK2/3k4/8/8/8/8 w - -	2	r
+805	8/4k1K1/5p2/1p1n3P/6P1/8/8/8 w - -	3	
+807	8/8/8/3N1P2/5K2/1kp5/8/8 b - -	2	
+819	8/6K1/4q3/6R1/4kP2/6P1/8/8 w - -	2	
+819	8/8/8/7k/8/5qR1/P4P1K/4R3 b - -	2	
+820	8/6K1/7P/4n3/p7/1k6/8/8 w - -	2	
+831	8/6n1/KPk5/8/2p5/3p4/1P6/8 w - -	2	
+832	5R2/8/4kP2/8/p3r3/2K5/8/8 w - -	2	r
+834	Q7/8/8/2p5/1p6/3pk3/4p3/4K3 b - -	1	
+835	8/5K2/6p1/4PkB1/r4P2/8/8/8 w - -	2	
+842	8/1R3K1P/1P5r/6k1/8/8/8/8 b - -	3	r
+848	8/4k3/7K/8/1Q5P/1p4q1/8/8 b - -	2	
+854	8/6R1/1r6/8/5k1K/8/6P1/8 b - -	1	r
+857	8/8/8/r3kPR1/1p6/3K4/8/8 w - -	2	r
+866	8/8/5K1p/6p1/6P1/3k4/8/8 w - -	3	P
+869	8/B7/8/4kp1p/7P/5K2/7b/8 w - -	2	
+873	8/5p2/5K1k/8/5P2/5r2/R7/8 w - -	2	r
+879	8/8/8/8/5K1k/6pp/8/5B2 b - -	2	
+881	8/8/5Kp1/6P1/2k1P2p/8/8/8 b - -	3	P
+882	8/8/7p/5K2/7P/6k1/8/8 w - -	3	P
+887	2R5/8/8/8/1k6/8/5Kp1/1r6 w - -	2	r
+891	8/8/8/5k2/8/3K3R/r6P/8 b - -	2	r
+893	6k1/2r3P1/4PPK1/8/8/8/8/8 w - -	2	r
+899	8/6Kp/8/6kP/8/8/8/8 w - -	3	P
+900	R7/8/4r3/6p1/7k/5K2/8/8 w - -	2	r
+909	5k2/4bp2/8/5P1K/4Q3/1r6/8/8 b - -	3	
+911	8/8/2k4P/1p5K/p6r/8/8/8 w - -	2	r
+913	8/p1K5/Pp6/1k6/8/8/8/8 w - -	4	P
+915	8/8/8/8/Kpk5/1P6/8/8 b - -	2	P
+917	8/6p1/5pK1/3k3P/8/8/8/8 w - -	4	P
+920	8/6p1/8/4p1KP/4kP2/8/8/8 b - -	2	P
+921	8/8/8/1n6/1P5p/3NK1k1/8/8 b - -	3	
+924	8/8/5k2/5r2/6K1/8/2R5/8 w - -	3	r
+926	8/6K1/5P2/6R1/8/1k6/1q6/8 w - -	2	
+929	8/8/6p1/8/r3k1KP/3p1R2/8/8 w - -	2	r
+929	8/Rkp5/8/2K3p1/8/7P/8/8 b - -	2	r
+933	r7/8/4RP2/8/8/5kPK/7P/8 b - -	1	r
+941	8/3rk2p/4p1p1/8/QK6/8/8/8 b - -	2	
+942	8/8/8/8/2P3R1/2k5/P6r/1K6 b - -	2	r
+944	8/5p2/6p1/8/3R4/4kr2/2P3K1/8 w - -	2	r
+953	1R6/6pk/8/5KP1/7p/7r/8/8 w - -	2	r
+953	8/r7/4K3/4R3/5k2/8/8/8 b - -	2	r
+958	8/7K/p1k3n1/8/7P/8/8/8 w - -	5	
+960	8/2p5/7K/6pP/6k1/8/8/8 w - -	4	P
+960	8/8/2B2K2/p7/bk2P3/8/8/8 w - -	2	
+961	8/k5Q1/8/8/6PP/pq6/6K1/8 b - -	3	
+963	8/6k1/4K1P1/n4P2/8/8/8/8 w - -	5	
+977	8/8/8/7p/1K1k1p1P/3P4/4P3/8 b - -	2	P
+978	8/2K5/5R2/P7/7k/8/5p2/7q w - -	2	
+980	8/4r3/2R5/6k1/3B4/6K1/4b3/8 w - -	2	
+981	8/8/1P3pk1/6p1/3Q4/4K3/6q1/8 w - -	2	
+981	8/r4k2/7R/3n1PK1/8/8/8/8 w - -	2	
+984	8/8/8/5pKP/6p1/6k1/8/8 w - -	3	P
+986	7R/8/3k4/5K2/8/8/8/3r4 w - -	2	r
+986	B7/8/8/2K1k1p1/4P3/8/8/8 b - -	3	
+987	8/2b5/3k4/PK6/1P6/8/8/8 w - -	2	
+988	3r3k/6RP/6K1/8/8/8/8/8 b - -	3	r
+991	8/5p2/8/3NP1P1/8/1kpK4/8/8 b - -	2	
+992	8/8/8/8/8/2Q1K3/8/1q1k4 w - -	1	
+1003	8/6Kp/8/pBk5/8/7P/6P1/8 b - -	5	
+1005	8/7p/5K2/7P/6k1/8/8/8 w - -	4	P
+1009	8/8/8/2R3P1/4k3/1p1p4/1Kb5/8 b - -	2	
+1025	3r4/1R6/p4K2/7k/6p1/8/8/8 w - -	1	r
+1026	4k3/2R5/6K1/8/2p5/1p6/8/8 b - -	2	r
+1026	8/8/8/8/1p1k1K2/8/P7/8 b - -	2	P
+1027	8/8/6b1/p1k5/5P2/p1K5/8/1B6 w - -	3	
+1037	8/8/bK6/P7/2p1k3/2P5/8/8 w - -	5	
+1039	8/7n/7P/6K1/5B2/3p4/2k5/8 w - -	2	
+1042	8/2kP4/4K1p1/8/7p/6b1/8/8 w - -	3	
+1043	1K6/3q4/Qk6/8/8/8/8/8 b - -	2	
+1045	8/8/4PK1k/3N4/7P/8/8/r7 w - -	2	
+1047	8/8/p3k3/P4RK1/8/8/7r/8 b - -	3	r
+1048	8/8/5k2/6p1/3rK1P1/5P2/8/8 w - -	2	r
+1058	QK6/2R5/8/8/8/4k3/5p2/r7 b - -	2	
+1063	8/3K4/4p3/4P1P1/1k6/8/b7/8 w - -	3	
+1063	8/4R3/8/8/6pk/2r5/6PK/8 b - -	3	r
+1064	4Q3/6k1/5qp1/8/6K1/6P1/6P1/8 b - -	2	
+1064	8/8/p7/2Q5/k1K5/8/8/7q w - -	1	
+1084	4k3/6R1/7P/8/6K1/p7/8/r7 b - -	4	r
+1084	8/8/8/p6p/5K1k/1P6/1r6/6R1 w - -	2	r
+1084	8/k1p5/r1R5/3PK3/8/8/8/8 w - -	2	r
+1085	R7/8/8/3k2r1/2p2p2/5P2/7K/8 w - -	2	r
+1087	8/8/8/8/8/4K3/5Q2/1qk5 w - -	1	
+1091	1Q6/K7/2q5/k7/8/8/8/8 b - -	1	
+1092	3Q4/8/8/8/4P3/6p1/5k1p/7K b - -	3	
+1092	8/1R6/8/7P/1p1p4/4pK2/3k4/8 b - -	2	r
+1098	8/8/1p6/4r1k1/3r4/P4K2/8/1Q6 w - -	2	
+1099	5R1Q/8/8/8/8/8/2K1k1p1/7r b - -	2	
+1099	8/8/7K/6p1/5kPP/5P2/8/8 b - -	4	P
+1103	8/8/3P1k2/7R/6r1/4p2K/8/8 b - -	2	r
+1103	8/8/5Kp1/6rk/8/8/5R2/8 w - -	3	r
+1104	8/6p1/7p/8/4kP2/1K4P1/7P/8 b - -	3	P
+1110	5KQ1/r7/5k2/8/8/8/8/8 b - -	1	
+1116	2KQ4/r7/2k5/8/8/8/8/8 b - -	1	
+1116	R7/8/8/8/3k3r/3p4/8/2K5 w - -	3	r
+1121	8/8/8/6R1/P7/1P3p2/4r3/2K3k1 b - -	2	r
+1122	8/1P6/K1nk3r/8/P7/2R5/8/8 w - -	2	
+1122	8/8/1P6/2K4p/8/8/3N1kb1/8 b - -	2	
+1124	3Q4/8/7k/3K4/6P1/6q1/8/8 b - -	2	
+1126	8/8/3K4/8/bP6/P3k3/8/8 w - -	2	
+1127	4b3/4P3/3P4/1p2K3/1k6/8/8/8 w - -	3	
+1127	8/k7/8/6Q1/4q1p1/6K1/5P1P/8 b - -	2	
+1130	8/8/8/1pk5/n2N4/1K6/P7/8 b - -	2	
+1131	8/8/4K2p/R5rP/8/5k2/8/8 w - -	4	r
+1135	7Q/8/6q1/5k2/7K/8/8/8 b - -	1	
+1135	8/7K/8/4B3/8/pk6/1P6/8 b - -	2	
+1138	3k4/7R/p2K4/8/8/6r1/8/8 w - -	2	r
+1139	2k5/7R/2K3p1/5r2/8/8/2P5/8 w - -	2	r
+1141	8/8/7p/5r2/4kpKP/8/8/3R4 w - -	2	r
+1149	8/8/1r6/6R1/5p2/1p3K1k/8/8 w - -	1	r
+1150	8/2b5/2Pk4/PK5p/8/7P/8/8 w - -	2	
+1157	8/6k1/6p1/6K1/5P1P/4R3/8/r7 b - -	2	r
+1159	8/8/6p1/4K2p/7P/6P1/4k3/8 b - -	2	P
+1160	8/8/6kr/4R3/4Kp2/8/5P2/8 w - -	3	r
+1160	QK6/3q3p/3k4/8/3P4/8/7P/8 b - -	1	
+1164	8/1P4k1/2K5/8/5p2/8/1r4p1/6R1 w - -	2	r
+1165	8/5p2/6p1/8/4k1P1/2K1P2P/8/8 b - -	2	P
+1171	8/8/8/8/8/7K/8/4Q1qk w - -	2	
+1174	8/1qK5/P7/5pk1/7p/8/8/8 w - -	2	
+1174	8/8/8/8/8/qK6/3Q4/1k6 w - -	2	
+1177	k7/P7/1K5p/6p1/6P1/8/8/8 w - -	5	P
+1179	8/2n5/8/3N4/2PKp3/5k2/P7/8 b - -	4	
+1179	8/8/3k2p1/4p1P1/1pK5/1P6/8/8 w - -	2	P
+1181	6k1/6p1/6K1/4q2Q/7P/8/8/8 b - -	1	
+1185	8/5r2/5k2/6R1/6K1/5p2/5P2/8 w - -	3	r
+1185	8/8/8/8/6k1/4Kp2/6p1/6R1 b - -	2	r
+1188	8/8/P3k3/1B2p2K/1r6/8/8/8 w - -	2	
+1189	8/8/8/p3k2p/P6P/1P5K/8/8 b - -	4	P
+1193	Q7/6pk/6p1/6Kp/2r5/8/8/8 b - -	1	
+1196	8/2R2P2/p7/5rk1/8/4K3/8/8 w - -	2	r
+1196	8/2p5/1p1b4/3rk3/6Q1/4K3/8/8 w - -	2	
+1197	8/8/4k3/3n4/5p2/5K2/4N1P1/8 w - -	2	
+1198	8/8/5pp1/8/4kP1P/6K1/8/8 w - -	3	P
+1200	3b4/8/8/P4P2/6k1/7p/8/7K w - -	2	
+1215	8/4B3/8/4b3/pPk5/8/2K5/8 b - -	2	
+1217	8/3k4/4q3/1Q6/7P/1p4P1/6K1/8 b - -	3	
+1219	8/8/8/8/5R2/3kp3/r7/4KR2 b - -	1	r
+1224	5QK1/1q6/6k1/6Pp/7P/8/8/8 b - -	1	
+1227	8/8/7N/8/4k3/5p2/4pK1P/8 b - -	3	
+1231	8/8/8/4k3/r7/4K2R/5P1P/8 b - -	2	r
+1241	8/p7/K1Rr4/1P1k4/8/8/8/8 w - -	2	r
+1244	8/n2k1K2/4p3/4P1P1/8/8/8/8 w - -	3	
+1253	6k1/p7/8/5KP1/2p5/P7/8/8 w - -	3	P
+1255	8/Q7/7r/8/6K1/1r4p1/4k1P1/8 w - -	2	
+1258	8/5p2/pK6/8/8/1P6/6p1/2Q4k b - -	2	
+1259	3K4/2P5/3R4/6k1/8/6p1/8/2r5 b - -	3	r
+1259	8/8/8/4p3/5p2/5PP1/5K1k/8 w - -	4	P
+1262	7r/N7/KP6/P1k5/8/8/8/8 w - -	4	
+1269	4Q3/8/8/8/1p1p4/5q2/1P1K1k2/8 w - -	2	
+1280	1r6/8/P7/1P6/1KPk4/8/8/8 w - -	2	r
+1280	8/4Q2K/8/8/2p5/4kq2/1P6/8 b - -	4	
+1280	8/8/8/p5k1/6rp/P2R3K/8/8 w - -	3	r
+1288	8/5k2/3KP3/8/2p2p2/5P2/8/8 b - -	3	P
+1291	8/4k3/4P3/5K2/8/8/4r1p1/3R4 b - -	2	r
+1295	5k2/6rK/R6P/8/3b4/8/8/8 w - -	3	
+1295	8/6P1/5k1K/8/8/3p4/P2R4/6r1 b - -	2	r
+1298	8/2kP4/5Kb1/8/8/8/8/8 w - -	2	
+1298	8/6R1/8/3K4/r4k1p/1p5P/8/8 w - -	2	r
+1301	8/8/8/8/8/5K1p/Pk6/8 w - -	3	P
+1308	8/1PK5/5R2/8/8/6p1/6k1/1r6 w - -	3	r
+1308	8/8/1KQ5/8/1p6/3k4/8/1q6 w - -	2	
+1309	8/8/2p5/P7/1k6/3K1p2/8/8 w - -	3	P
+1320	8/8/5K2/1p6/4B3/1P2kr2/8/8 w - -	2	
+1325	8/8/5k2/3p1p2/3P4/4PK2/8/8 w - -	2	P
+1327	4b3/7p/3K4/1P3p2/2P5/4k3/8/8 w - -	3	
+1334	8/5k2/5n2/4R1p1/7p/4K3/6P1/8 b - -	3	
+1334	8/7p/6p1/3k4/5KPP/8/8/8 w - -	2	P
+1334	8/KP1r4/P1k5/7p/8/8/8/8 w - -	2	r
+1338	8/8/4Q3/8/r2p3P/3k4/5r2/3K4 w - -	2	
+1344	8/8/8/8/6p1/5p1k/7p/2R4K b - -	3	r
+1347	8/8/k7/P7/2p1N1K1/7p/8/8 b - -	2	
+1352	8/8/5kp1/7p/3K1P1P/8/8/8 b - -	4	P
+1355	4K3/1k2P2q/3Q4/8/8/8/8/8 b - -	2	
+1360	6R1/P7/8/5k2/5pp1/8/1r3K2/8 w - -	2	r
+1361	8/7P/8/1K6/1p6/2b5/P5k1/8 w - -	2	
+1362	8/8/8/4k1p1/R3r3/6KP/8/8 w - -	2	r
+1365	8/7r/2R3PP/8/8/7K/2pk4/8 b - -	3	r
+1366	8/6P1/2Pkr3/5K2/8/8/8/R3q3 w - -	3	
+1367	8/8/P7/3K2p1/2P4k/8/5b2/8 w - -	3	
+1374	3K4/2P5/8/8/8/6k1/R7/6q1 w - -	2	
+1383	8/8/2p5/1k6/1P1RK3/8/8/7r b - -	3	r
+1408	7R/8/6k1/1PK5/8/6r1/7p/8 b - -	3	r
+1409	8/1R6/r7/P6k/6pp/8/6K1/8 w - -	3	r
+1410	4Q3/2k5/8/8/8/P3KpP1/1r6/8 b - -	2	
+1414	5k2/7q/8/1p3Q2/6P1/8/6K1/8 b - -	4	
+1426	6Q1/8/8/7p/4q2P/6PK/8/2k5 b - -	1	
+1429	6R1/8/7k/8/5R2/6PK/8/3q4 b - -	2	
+1431	8/8/2R5/8/1pk5/7P/P2r4/6K1 b - -	2	r
+1447	8/8/4k1p1/6P1/5P1p/5K2/8/8 b - -	2	P
+1460	8/1PkbP3/6p1/4K1P1/8/8/8/8 w - -	3	
+1461	3R4/8/8/4pk1K/8/5Pr1/8/8 b - -	1	r
+1462	8/1k6/1P6/3K4/1p6/8/8/8 b - -	2	P
+1462	8/1p6/1K4P1/p1P5/k2b4/8/8/8 w - -	3	
+1462	8/8/8/5Qpk/q7/7K/6P1/8 w - -	1	
+1467	8/5BPb/8/8/5p2/2pk1K2/8/8 w - -	2	
+1468	8/8/4p1K1/8/7Q/4k1P1/8/3q4 w - -	2	
+1475	8/8/8/R7/1P1P4/P1k5/7r/K7 b - -	3	r
+1481	8/5pK1/4k1p1/8/2P4P/8/8/8 b - -	2	P
+1490	1Q6/8/3K3p/7P/4k3/P7/8/2q5 b - -	2	
+1492	8/5K1p/8/5k2/7P/8/8/8 b - -	3	P
+1492	8/7k/4K1Pp/8/6P1/8/8/8 b - -	5	P
+1497	k7/P7/1K6/1N6/2n5/4p1p1/8/8 w - -	2	
+1498	8/8/8/3p4/5p1R/r3k3/6K1/8 w - -	3	r
+1510	8/8/5B2/7P/4p3/pkb1K3/8/8 w - -	4	
+1513	8/8/6Q1/p7/8/1P6/1K5k/3q4 w - -	2	
+1516	8/8/2p4k/1pP2P1P/6K1/8/8/8 b - -	4	P
+1518	8/4N3/3k4/3p4/1P1K4/6r1/8/8 w - -	4	
+1518	8/7k/8/3R2KP/8/8/3pr3/8 b - -	2	r
+1528	8/8/1r6/8/8/K2k4/R7/8 b - -	3	r
+1535	8/1R4r1/8/7P/8/8/kp4K1/8 w - -	3	r
+1540	2k5/8/PK2P3/1P6/8/8/8/5r2 w - -	2	r
+1557	8/4k1p1/7p/5P1P/5K2/8/8/8 b - -	4	P
+1559	8/8/6B1/4kp2/4b1PP/4K3/8/8 b - -	2	
+1560	8/8/8/8/Pp1rk3/1K6/3R4/8 w - -	5	r
+1562	7R/8/8/1P6/P1K5/6r1/6kp/8 b - -	3	r
+1564	8/8/8/7p/5p2/7P/6Pk/5K2 w - -	3	P
+1565	8/8/5kp1/7p/5P1P/5K2/8/8 b - -	4	P
+1568	4r3/5k1K/5PR1/3p4/8/4P3/8/8 b - -	2	r
+1575	5k2/5p1p/8/4KPP1/8/8/8/8 w - -	2	P
+1579	8/1R4p1/7p/8/4r3/3K1kP1/8/8 w - -	2	r
+1579	8/P1k5/8/1KP5/5p1p/5P2/8/8 b - -	5	P
+1580	8/8/8/p4p2/1P6/P1K3k1/8/8 w - -	4	P
+1581	5k2/7p/3P2p1/1R6/8/7r/K7/8 w - -	2	r
+1584	6K1/3Q2P1/6k1/4q3/8/8/8/8 b - -	2	
+1584	8/8/4N3/2k2n2/1p3K1P/8/8/8 b - -	3	
+1594	8/4N3/P2k4/3p4/2n1p3/8/4K3/8 w - -	2	
+1599	8/4r3/8/7p/6k1/4R1P1/4K3/8 b - -	3	r
+1604	8/8/4k1P1/8/6K1/5p2/8/8 b - -	3	P
+1605	8/8/k1K3p1/2p5/7r/8/8/1R6 w - -	2	r
+1615	8/4RNkP/1r6/6K1/8/8/8/1q6 w - -	1	
+1615	8/8/8/8/3N1kP1/r4pR1/5K2/8 b - -	2	
+1622	8/8/5k2/5p1p/7P/4K1P1/8/8 w - -	5	P
+1625	8/8/8/6k1/P3Kpb1/8/2B5/8 b - -	2	
+1629	8/1p6/4k1p1/6P1/2PK4/8/8/8 w - -	2	P
+1643	8/8/8/1P6/3n4/P6k/K5p1/6N1 b - -	3	
+1643	8/8/P6R/8/8/4b1pk/5p2/5K2 b - -	2	
+1662	8/8/4k1p1/7p/5P1P/5K2/8/8 b - -	5	P
+1670	8/8/5k1K/8/2p4P/2N5/1p6/8 b - -	4	
+1671	8/8/8/3B2k1/2P2p2/6p1/8/1K6 b - -	3	
+1681	8/8/8/3K2kp/2P5/4P3/8/8 b - -	5	P
+1683	8/1K6/1nB5/1Pk5/8/6p1/8/8 b - -	3	
+1686	4r3/2P5/6k1/1R6/8/1K3p2/8/8 w - -	3	r
+1700	8/p7/8/PP6/5k2/4p1n1/4K3/8 w - -	3	
+1703	6R1/8/4K3/8/4P3/6k1/7p/7r b - -	2	r
+1703	8/8/p5p1/6k1/1P6/5K2/P7/8 w - -	3	P
+1715	8/8/1p6/3q4/6k1/5RP1/5R1K/8 b - -	3	
+1715	8/8/6Kp/3N4/p5P1/1k6/8/8 b - -	2	
+1716	8/p7/2k2K2/8/4P3/8/8/8 w - -	3	P
+1734	4r3/1K5p/P7/2P5/3k3P/8/8/8 w - -	2	r
+1734	8/8/8/8/1k2P3/8/4r3/RK6 b - -	3	r
+1739	8/p7/1p4p1/1k1K4/8/4P3/8/8 w - -	3	P
+1745	8/8/8/pK6/1pP5/k7/P7/8 b - -	4	P
+1751	8/8/8/6p1/6Pp/4k2K/7N/8 b - -	2	
+1754	8/8/8/5p2/p6P/P3k3/8/5K2 b - -	2	P
+1755	8/6pk/8/5KP1/p1R5/8/8/r7 w - -	2	r
+1755	8/8/8/5q1k/P1Q3p1/8/6K1/8 w - -	4	
+1758	8/8/8/P3kp2/1KQ5/8/8/6q1 w - -	2	
+1763	8/7k/8/4K3/1pp5/1pP5/1P6/8 w - -	2	P
+1765	8/6pk/8/5Q1r/6K1/8/8/8 b - -	3	
+1792	4k3/5p2/3K2p1/8/3P4/8/8/8 w - -	3	P
+1799	8/8/8/4k3/1P6/3K1p2/8/8 b - -	5	P
+1807	8/1R3k2/8/5PP1/6K1/8/1p6/1r6 b - -	5	r
+1813	4K3/8/4k3/1Q6/8/P4q2/8/8 b - -	2	
+1821	3k4/8/8/8/8/1p3qp1/2R5/2R3K1 w - -	3	
+1822	8/8/8/1p6/4K1Pp/2k5/2P5/8 w - -	6	P
+1822	kr3r2/3Q4/4K3/1P6/P7/8/8/8 b - -	3	
+1831	8/1p6/8/P1k5/8/2K5/8/8 b - -	2	P
+1850	8/8/8/8/1n1R4/1kpp1B2/8/2K5 b - -	3	
+1853	8/8/7p/3k3P/5Kp1/6P1/8/8 w - -	2	P
+1853	8/8/8/5k2/2R1q3/2P5/2K5/8 w - -	4	
+1859	8/8/4P1k1/3K2p1/5b2/8/8/8 w - -	4	
+1872	8/8/8/1pP5/2p2p2/2k2K2/8/8 w - -	5	P
+1872	8/8/8/3K1p2/5P1k/8/8/8 b - -	2	P
+1872	8/P7/1K6/5r2/8/7k/5p2/6R1 w - -	2	r
+1874	8/4k3/4p3/6p1/4K1P1/8/5P2/8 w - -	2	P
+1874	8/8/8/4K1pp/6Pk/5P2/8/8 w - -	3	P
+1878	2b5/8/8/1P6/p1PK4/Pk6/8/8 w - -	2	
+1878	8/8/8/3p1K2/1k1P4/8/8/8 w - -	3	P
+1892	8/8/8/2K5/1P4r1/2k5/6p1/6R1 b - -	2	r
+1895	8/8/8/4k3/4p1p1/6P1/4KP2/8 w - -	3	P
+1896	8/5pK1/4k1p1/6P1/5P2/8/8/8 w - -	4	P
+1899	8/7r/R5KP/4k3/P7/5p2/8/8 b - -	3	r
+1902	8/8/5k2/1PK5/1P6/8/1P4b1/8 w - -	2	
+1904	8/8/5K2/6p1/6kp/6P1/7P/8 b - -	5	P
+1906	8/8/R2r4/2k5/3p4/3K4/2P5/8 w - -	3	r
+1918	2Q5/8/8/8/4Pp2/8/3k1KP1/1q6 b - -	2	
+1928	8/6k1/p7/4P3/2q3Q1/6PK/8/8 b - -	3	
+1929	6K1/8/8/6P1/8/7r/2kp2R1/8 b - -	2	r
+1929	8/1k3p2/1P3P1p/8/4K3/8/8/8 b - -	2	P
+1935	8/8/2k5/7p/2P1p2P/2K5/8/8 b - -	3	P
+1944	8/8/1K6/2p1k1p1/8/5B2/P7/8 b - -	3	
+1947	8/2k5/P5p1/4K3/5P1p/8/8/8 w - -	4	P
+1950	K7/6k1/8/6p1/6R1/7p/8/8 b - -	3	r
+1952	8/6K1/8/P1R3pp/5k1r/8/8/8 w - -	5	r
+1953	8/3Q4/k7/1r6/r7/2PK4/8/8 w - -	3	
+1961	5b2/8/3k1K2/4p1P1/4P3/8/8/8 w - -	3	
+1961	8/8/3k1KP1/8/5r2/8/7p/7R w - -	2	r
+1963	8/7k/1p2K2P/1P2P3/8/6b1/8/8 w - -	3	
+1964	8/8/6RP/8/1p1kr3/4p3/4K3/8 w - -	3	r
+1964	8/8/8/4pkP1/7K/8/8/8 w - -	6	P
+1973	8/8/4k2p/7P/6K1/p7/P7/8 b - -	2	P
+1978	8/8/4k3/6p1/3P1p2/3K1P2/8/8 w - -	4	P
+1982	8/8/8/pP6/2K5/4k3/n7/8 w - -	3	
+1986	8/P5R1/5K2/r7/6k1/6p1/8/8 b - -	2	r
+1997	8/8/3k4/1pp5/4K3/1P1N4/1b6/8 w - -	3	
+2007	2R5/5P2/4K2p/8/8/8/1pr5/2k5 w - -	2	r
+2023	8/8/8/4kp1p/7P/5K2/5P2/8 w - -	3	P
+2024	8/3n4/5pKp/7P/3k1P2/8/8/8 w - -	2	
+2027	8/8/7p/4p1kP/6P1/6K1/8/8 b - -	3	P
+2043	8/5pk1/8/1K4p1/P4q2/6Q1/8/8 w - -	4	
+2045	6R1/8/5p2/6PK/5r2/7k/8/8 b - -	2	r
+2056	8/5p2/6k1/3pP3/3P4/6K1/8/8 b - -	2	P
+2058	8/7p/5K1p/8/4kP2/8/8/8 w - -	2	P
+2067	2b5/6k1/1R6/8/5Kpp/8/8/8 w - -	3	
+2072	8/8/8/5Kp1/5p2/8/4kPP1/8 w - -	2	P
+2081	8/p7/4k2K/1p5P/8/8/P7/8 b - -	2	P
+2092	8/1p1k4/4q3/8/6Q1/6PK/5P2/8 b - -	4	
+2092	8/3B4/8/5p2/6pp/8/5kPK/8 b - -	4	
+2094	8/7P/2k3K1/8/8/8/p6r/7R w - -	2	r
+2095	8/8/8/pP6/P3k1p1/5pK1/8/8 w - -	4	P
+2096	8/8/8/8/p3P3/k2K4/8/8 b - -	3	P
+2102	7r/PK6/3k4/8/2p5/2P5/1P6/8 w - -	4	r
+2102	8/8/8/5K1p/4r3/R3Pk2/8/8 b - -	2	r
+2105	8/7R/8/3r4/5p1P/6k1/4K3/8 b - -	2	r
+2112	8/8/4k1PK/8/3P4/1p6/8/8 b - -	2	P
+2116	8/8/6p1/7p/4K3/6P1/5k1P/8 b - -	2	P
+2116	8/pB6/1p1K4/8/P2k4/6p1/8/8 b - -	2	
+2120	8/5K2/8/8/p1Pk4/1p6/1P6/2B5 b - -	4	
+2123	8/8/8/8/1pp4R/1k1p4/8/1K6 b - -	2	r
+2125	8/8/8/5p2/6p1/4K1P1/5P2/6k1 b - -	4	P
+2133	8/5Q2/8/3P4/4K2p/6q1/6k1/8 b - -	2	
+2134	6R1/8/5P2/8/4K2p/8/7k/r7 w - -	2	r
+2140	8/3k4/7p/3K2p1/7P/6P1/8/8 w - -	2	P
+2140	8/8/5p2/kpP2p2/3K1P2/8/8/8 w - -	3	P
+2142	8/8/8/5p2/8/3KpBk1/3p2P1/8 b - -	2	
+2142	8/8/8/6pp/8/4n1K1/4R1P1/6k1 b - -	3	
+2149	8/8/4k3/2K1P3/5rpP/8/4R3/8 b - -	3	r
+2150	R7/8/4p3/5kp1/3K4/6p1/8/8 b - -	3	r
+2151	8/8/8/1p6/4kP2/8/5K2/8 b - -	5	P
+2152	3k4/8/3P1K2/4P3/r4N2/8/8/8 w - -	4	
+2152	6k1/6p1/4P3/1K6/7p/3P4/8/8 w - -	3	P
+2159	8/8/4kp1p/7P/5P2/4K3/8/8 b - -	2	P
+2167	8/8/1p6/8/2k3K1/5P2/8/8 b - -	3	P
+2169	8/8/1KPk4/1P6/Pr6/8/8/8 w - -	2	r
+2171	8/8/8/8/6pp/7k/P7/4K2B b - -	2	
+2176	8/b7/5k2/2PK4/6Pp/7P/8/8 w - -	2	
+2193	1R6/7p/5P2/1pk1K3/8/8/8/7r w - -	2	r
+2200	8/1p6/2p2k2/7P/6P1/7K/8/8 b - -	3	P
+2201	8/8/8/8/6k1/4pr2/R5KP/8 w - -	4	r
+2205	8/8/8/4P3/3k1Kpp/6P1/8/8 w - -	3	P
+2206	8/5k2/8/P1n3P1/P5K1/8/8/8 w - -	2	
+2211	Q7/8/3B4/2p5/1rkn4/K7/8/8 b - -	3	
+2221	8/8/8/8/pK6/8/P1k5/8 w - -	3	P
+2232	6K1/8/p7/2k5/8/1P6/P7/8 b - -	3	P
+2233	8/8/6p1/3k2P1/5KPp/8/6P1/8 b - -	3	P
+2235	8/8/8/7p/4N3/6pk/4K3/8 b - -	3	
+2240	8/6Kp/8/3k4/8/7P/8/8 w - -	3	P
+2241	8/8/1P2kp2/6p1/K7/P7/8/8 b - -	3	P
+2242	3r4/5PK1/7p/7P/5kP1/8/8/8 w - -	3	r
+2252	8/8/p7/1p6/8/PPK1k3/8/8 w - -	3	P
+2253	8/5k2/5P2/5R1P/8/3p2K1/8/3r4 b - -	2	r
+2255	8/8/4Kpp1/7p/3N2kP/8/8/8 b - -	5	
+2255	8/8/8/5p2/5P2/3k2Kp/7P/8 b - -	4	P
+2255	8/p7/8/8/4pK2/3k4/8/3B4 b - -	2	
+2265	8/8/8/8/3r1kpR/8/6PK/8 b - -	3	r
+2269	4b3/4P3/p7/8/1K6/1P6/P1k5/8 w - -	2	
+2277	7Q/6K1/6n1/6k1/5b2/8/1p6/1R6 b - -	2	
+2286	4k3/6KR/5P2/8/8/5r1p/8/8 w - -	3	r
+2286	8/6kp/5p2/3P1pPK/8/8/8/8 w - -	6	P
+2287	8/5p2/2k1p3/6P1/3K1P2/8/8/8 w - -	6	P
+2289	8/8/8/7p/8/6pk/8/5KB1 b - -	3	
+2292	8/3k4/8/6n1/6KP/8/8/8 w - -	4	
+2299	8/2k5/2P5/8/R7/p1r5/6K1/8 b - -	2	r
+2302	5n2/3k4/8/6K1/7P/8/6P1/8 w - -	2	
+2324	8/8/8/5K1P/5p2/1P2kP2/3b4/8 w - -	2	
+2326	8/3k4/4p3/PPK1P3/8/8/8/7b w - -	2	
+2331	8/3r4/8/1k6/1P1pK3/P6R/8/8 b - -	3	r
+2332	5R2/P7/8/8/6k1/2b3pp/8/7K b - -	5	
+2341	1R6/1P6/1r6/8/8/8/3K1p2/5k2 b - -	2	r
+2355	3q4/8/8/1PK1Q2p/3p2k1/8/8/8 w - -	4	
+2357	8/8/6kp/8/5pP1/5K1P/8/8 w - -	3	P
+2363	8/8/6pp/8/3K1pN1/6kP/8/8 b - -	2	
+2366	8/1PKnk3/8/6P1/p6P/8/8/8 w - -	2	
+2379	8/8/5p2/2K1k3/2pp4/8/4B3/8 b - -	5	
+2392	8/2p5/p7/8/2P2K2/1Pk5/P7/8 b - -	3	P
+2405	8/8/3k4/8/p3r3/P2K4/1P6/8 w - -	3	r
+2428	8/8/1p4P1/5N1n/k2K4/8/8/8 w - -	3	
+2446	8/8/8/7p/5P1k/6pP/7K/8 w - -	5	P
+2461	8/5k1K/8/4nPP1/8/8/8/8 w - -	4	
+2465	8/8/8/bPP1k3/4P3/3K4/8/8 w - -	3	
+2470	8/8/8/8/2pk1P2/8/5r2/2KR4 b - -	4	r
+2499	8/4n3/4P3/6N1/8/3pk3/8/4K3 b - -	3	
+2519	8/7k/5K2/4P3/6r1/R6p/8/8 b - -	5	r
+2526	8/8/8/5p2/5k2/3p1P1p/3N1K2/8 b - -	3	
+2541	3r4/8/R4P2/8/8/8/p1k5/4K3 w - -	4	r
+2551	8/8/8/1k2NK2/8/8/5PP1/6r1 w - -	3	
+2552	8/8/5p2/6k1/3K3p/8/3N4/8 b - -	2	
+2560	2R5/8/8/1p6/nk6/1p6/8/1K6 b - -	5	
+2575	8/8/3p4/pkpP1K2/8/8/1N6/8 b - -	2	
+2585	8/6p1/8/5p1k/7p/7K/5N2/8 b - -	5	
+2588	8/8/2N5/8/p2p4/Pkp5/8/2K5 b - -	4	
+2589	5k2/1R6/7p/4KP1r/8/8/8/8 w - -	4	r
+2597	8/6K1/3n1P1p/8/3N3k/8/8/8 w - -	4	
+2644	8/1k4n1/8/8/KPP5/P7/8/8 w - -	2	
+2647	8/8/8/p7/k1p5/3K4/5P2/8 w - -	6	P
+2655	3b4/8/6k1/8/P3PK1P/8/8/8 w - -	5	
+2656	5r1k/8/R4pK1/5P2/8/8/8/8 w - -	2	r
+2656	8/8/3k1P2/8/1p2PK2/1Br5/8/8 w - -	4	
+2660	8/8/4p3/3pK3/8/2pN4/8/1k6 b - -	5	
+2662	8/1R5P/4K1k1/8/5p1r/8/8/8 b - -	3	r
+2670	8/8/6k1/6P1/KP6/P7/8/2b5 w - -	4	
+2683	8/4B3/8/7K/3b1p2/5k1P/8/8 b - -	2	
+2690	2R2r2/1P6/8/1K6/5k2/8/8/6q1 w - -	2	
+2706	8/6p1/N7/P4k1p/3K2n1/8/8/8 w - -	3	
+2717	r7/P7/R7/8/7p/4K3/6k1/8 w - -	4	r
+2773	8/R4K1k/p4P2/8/1p6/4r3/8/8 w - -	3	r

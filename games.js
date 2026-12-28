@@ -2,8 +2,6 @@
 // A game: {i: id, s: l Lichess / c Chess.com / f file, t: seconds, c: your colour, v: speed, m: 'e4 e5 …', e: evaluations if the site has them}
 const GAMES=(()=>{
 const DAY=864e5,wait=ms=>new Promise(r=>setTimeout(r,ms));
-// only the last 6 months count
-const since=()=>{const d=new Date();d.setMonth(d.getMonth()-6);return d.getTime()};
 const oops=k=>Object.assign(Error(k),{k});
 async function get(url,sig,opt,tries=3){for(let i=0;;i++){let r=null;try{r=await fetch(url,{signal:sig,credentials:'omit',...opt,...(i?{cache:'no-store'}:{})})}catch(e){if(sig.aborted)throw e}
   if(r&&r.ok)return r;if(r&&(r.status===404||r.status===410))throw oops('name');if(i+1>=tries)throw oops(r&&r.status===429?'busy':'net');await wait(r&&r.status===429?i?60000:15000:700*(i+1));if(sig.aborted)throw oops('stop')}}
@@ -73,4 +71,4 @@ async function puzzle(g,E,Chess,F,V,p){const S=F[p],my=uci(V[p]);let r=await aft
   u.push(q.pv[0],Z[0].pv[0]);play(c,q.pv[0]);play(c,Z[0].pv[0])}
  if(!kind&&!c.isCheckmate())return null;
  const o={id:'m'+g.i+'-'+p,f:S,u:u.join(' '),c:kind,t:KIND[kind],y:{u:my,s:V[p].san,w:g.s,t:g.t,v:g.v}};if(Object.keys(a).length)o.a=a;if(THEME[kind])o.mo=THEME[kind];return o}
-return{since,read:{l:lichess,c:chesscom},file,scan,KIND,sans}})();
+return{read:{l:lichess,c:chesscom},file,scan,KIND,sans}})();

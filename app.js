@@ -15,13 +15,14 @@ let M={upd:0,set:{...SET0},days:{},nd:{d:'',n:0},best:{},runs:[]}; // best: high
 let OP={upd:0,ch:'',c:{},b:{},m:{}},GM={upd:0,by:'',a:{},g:[],ord:null}; // progress in the opening lines and the games for it: only kept, saved and backed up
 let MP={upd:0,cur:'',b:{},l:{}}; // maps: the book you are in, finished stones per book {key: {g: gold or green, t: when, n: puzzles}}, the land of a book
 let MI={upd:0,a:{},off:false}; // own games: accounts {l: Lichess, c: Chess.com, f: file} with u = name, t = read at; off = the check rests
+let EP={upd:0,r:1100,k:{},s:[]}; // Endgames: r = your level, k = the ones to know that you have played {id: [when, 1 = right first time]}, s = positions seen lately
 let TM={upd:0,l:[]}; // Beat the clock: [when, themes, milliseconds] of the latest 400 puzzles that were solved
-const EXTRA=['op','gm','mp','mi','tm'];
+const EXTRA=['op','gm','mp','mi','tm','eg'];
 let SETS={},PZ={},C={}; // sets, puzzles per set, cards per set
 const live=()=>Object.values(SETS).filter(s=>!s.del&&PZ[s.id]).sort((a,b)=>b.ts-a.ts||(a.id<b.id?-1:1));
 const cut=(sid,k)=>PZ[sid].slice(k*CH,k*CH+CH);
 const docOf=key=>{const [t,sid,k]=key.split('~');
- if(t==='meta')return M;if(t==='op')return OP;if(t==='gm')return GM;if(t==='mp')return MP;if(t==='mi')return MI;if(t==='tm')return TM;if(t==='set')return SETS[sid];if(!PZ[sid])return null;
+ if(t==='meta')return M;if(t==='op')return OP;if(t==='gm')return GM;if(t==='mp')return MP;if(t==='mi')return MI;if(t==='tm')return TM;if(t==='eg')return EP;if(t==='set')return SETS[sid];if(!PZ[sid])return null;
  if(t==='pz')return{json:JSON.stringify(cut(sid,+k))};
  const o={};for(const p of cut(sid,+k))if(C[sid][p.id])o[p.id]=C[sid][p.id];return{json:JSON.stringify(o)}};
 
@@ -42,6 +43,7 @@ function mergeDoc(key,r){ // take a stored document into memory; true if memory 
  if(t==='op'){const a=OP,b=JSON.parse(JSON.stringify(r)),nw=(b.upd||0)>(a.upd||0)?b:a,c=b.c||{},g=b.b||{},m=b.m||{};let more=!!a.ch&&nw===a&&a.ch!==b.ch;for(const k in a.c)if(!c[k]||a.c[k].last>c[k].last){c[k]=a.c[k];more=true}for(const k in a.b)if(!g[k]||a.b[k].last>g[k].last){g[k]=a.b[k];more=true}for(const k in a.m)if(!(m[k]>=a.m[k])){m[k]=a.m[k];more=true}OP={upd:nw.upd||0,ch:nw.ch||'',c,b:g,m};return more}
  if(t==='gm'){if((r.upd||0)>GM.upd){GM={by:'',a:{},g:[],ord:null,...JSON.parse(JSON.stringify(r))};delete GM.k;return false}return GM.upd>(r.upd||0)}
  if(t==='mi'){if((r.upd||0)>MI.upd){MI={a:{},off:false,...JSON.parse(JSON.stringify(r))};delete MI.k;return false}return MI.upd>(r.upd||0)}
+ if(t==='eg'){const a=EP,b=r,n=(b.upd||0)>a.upd?b:a,k={...b.k};let more=a.upd>(b.upd||0);for(const i in a.k)if(!k[i]||a.k[i][0]>k[i][0]||a.k[i][1]>k[i][1]){k[i]=[Math.max(a.k[i][0],k[i]?k[i][0]:0),Math.max(a.k[i][1],k[i]?k[i][1]:0)];more=true}EP={upd:n.upd||0,r:n.r||1100,s:[...(n.s||[])],k:JSON.parse(JSON.stringify(k))};return more}
  if(t==='tm'){const a=TM.l,b=r.l||[],m=new Map([...b,...a].map(x=>[x[0],x]));TM={upd:Math.max(TM.upd,r.upd||0),l:[...m.values()].map(x=>[...x]).sort((x,y)=>x[0]-y[0]).slice(-400)};return a.some(x=>!b.some(y=>y[0]===x[0]))}
  if(t==='mp'){const a=MP,b={upd:0,cur:'',b:{},l:{},...JSON.parse(JSON.stringify(r))},n=b.upd>a.upd?b:a,o=n===b?a:b;let more=a.upd>b.upd;for(const s in a.b){const x=b.b[s]=b.b[s]||{};for(const k in a.b[s])if(!x[k]||a.b[s][k].t>x[k].t){x[k]=a.b[s][k];more=true}}MP={upd:n.upd,cur:n.cur||o.cur,b:b.b,l:{...o.l,...n.l}};return more}
  if(t==='meta'){const a=M,b=r,nw=(b.upd||0)>(a.upd||0)?b:a;const days={...b.days};for(const d in a.days){const x=a.days[d],y=days[d],l=Math.max(x.l||0,y&&y.l||0);days[d]={...(!y||x.n>y.n?x:y)};if(l)days[d].l=l}
@@ -133,14 +135,14 @@ function moveSfx(){if(!M.set.sound||!AC)return;if(!mBuf){const sr=AC.sampleRate,
 let view='home',P=null,token=0,openSet=null,tT=null;
 const board=Board($('board'),Chess);
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.remove('bye');e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{e.classList.add('bye');tT=setTimeout(()=>e.hidden=true,220)},2700)};
-const VIEWS={home:'vHome',open:'vOpen',acc:'vAcc',tac:'vTac',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight',clock:'vClock',ckend:'vCkEnd',find:'vFind',fend:'vFEnd'},TABS=['home','tac','prog'];
+const VIEWS={home:'vHome',open:'vOpen',acc:'vAcc',tac:'vTac',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight',clock:'vClock',ckend:'vCkEnd',find:'vFind',fend:'vFEnd',ends:'vEnds'},TABS=['home','tac','prog'];
 // how many pages deep a page lies; the map keeps the tab bar
-const DEEP={set:1,train:1,storm:1,knight:1,clock:1,find:3,fend:4,ckend:4,open:2,acc:2,play:3,run:4,end:4},depth=v=>DEEP[v]||0,hasBar=v=>TABS.includes(v)||v==='open';
+const DEEP={set:1,train:1,storm:1,knight:1,clock:1,ends:1,find:3,fend:4,ckend:4,open:2,acc:2,play:3,run:4,end:4},depth=v=>DEEP[v]||0,hasBar=v=>TABS.includes(v)||v==='open';
 // stay: the page that is left goes on being shown, because it slides away. It must never be hidden in between, or its own animations start again
 function reveal(v,stay){if(stay&&v!==view)$(VIEWS[view]).classList.add('gl');view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!hasBar(v)}
 function show(v){token++;const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();if(v!=='run')stopRun();if(v!=='knight')stopKnight();if(v!=='acc')acStop();const slide=a!==v&&!calm();reveal(v,slide);const tab=v==='open'?'tac':v;
  for(const b of $('tabs').children){const on=b.dataset.v===tab;b.classList.toggle('pop',on&&a!==v&&TABS.includes(a)&&TABS.includes(v));b.setAttribute('aria-current',on?'page':'false')}
- if(v!=='find')FP=null;if(v!=='play'){closeAna();Nova.stop();stopClock();P=null;scope=null;RN=null;mixed=free=false;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
+ if(v!=='find')EG=null;if(v==='ends'){Nova.stop();renderEnds();$('vEnds').querySelector('.scroll').scrollTop=0}if(v!=='play'){closeAna();if(v!=='find')Nova.stop();stopClock();P=null;scope=null;RN=null;mixed=free=false;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
  if(slide&&v==='open'&&oAnim)oLate=430;refresh();if(v==='open'&&a!=='open'&&!oBusy)place(a==='play');
  if(slide){if(a==='run'||v==='run'||v==='end'||a==='fend'||v==='fend'||v==='ckend')soft(v);else if(TABS.includes(a)&&TABS.includes(v)||[a,v].sort().join()==='home,open')glide(a,v);else if(depth(a)!==depth(v))push(a,v);else soft(v);if(!gl||gl.soft)$(VIEWS[a]).classList.remove('gl')}if(v!=='play')look()}
 const refresh=()=>{if(view==='home')renderHome();else if(view==='open'){if(oAnim){const a=oAnim;oAnim=null;celebrate(a)}else renderOpen()}else if(view==='tac')renderTac();else if(view==='prog')renderProg();else if(view==='set')renderSet()};
@@ -323,7 +325,7 @@ function renderTrain(){const t=M.set.train;markThemes($('tMot'),t.mo||' ');scope
 let thFrom='tac';const openThemes=from=>{thFrom=from;ownMot=countThemes();const t=M.set.train;M.set.train={by:'m',mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};$('bThemes').onclick=()=>openThemes('tac');
 $('tMot').onclick=e=>{if(jumpTo($('tMot'),e))return;const b=e.target.closest('.th');if(b){M.set.train={...M.set.train,mo:flip(M.set.train.mo,b.dataset.m)};saveSet();renderTrain()}};
 $('bTrGo').onclick=()=>{mixed=free=true;go({mo:M.set.train.mo},'train')};$('bTrX').onclick=()=>show(thFrom);
-$('bQuit').onclick=()=>{if(AN)return closeAna(true);if(CK&&CK.log.length)return ckEnd();if(RN&&RN.done)return toMap();show(backTo);if(backTo==='train')renderTrain()};$('bFlip').onclick=()=>{board.flip();if(AN)aSet()};
+$('bQuit').onclick=()=>{if(P&&P.eg)return egFrom();if(AN)return closeAna(true);if(CK&&CK.log.length)return ckEnd();if(RN&&RN.done)return toMap();show(backTo);if(backTo==='train')renderTrain()};$('bFlip').onclick=()=>{board.flip();if(AN)aSet()};
 
 // ---------- play ----------
 // in the two books every other move that is just as good was worked out before (field a, and this list), so a wrong move needs no engine
@@ -453,13 +455,13 @@ async function aThreat(){const A=AN,fen=A.f[A.at],tk=++A.tk,ok=()=>AN===A&&A.tk=
  $('aLn').innerHTML='<div class="al"><b>'+aTxt(v)+'</b><span>If '+sideName(f[1])+' could move again: '+s.map((m,k)=>(k?'':'<em>')+esc(aLab(nf,k,m.san))+(k?'':'</em>')).join(' ')+'</span></div>'}
 $('aLn').onclick=e=>{const b=e.target.closest('[data-u]');if(b&&AN)board.play(b.dataset.u)};
 $('aMv').onclick=e=>{if(AN&&e.target.closest('[data-r]'))return aReset();const b=e.target.closest('[data-i]');if(b&&AN){AN.at=+b.dataset.i;aSet()}};
-$('aBack').onclick=()=>aGo(-1);$('aFwd').onclick=()=>aGo(1);$('aThr').onclick=aThreat;$('aDone').onclick=()=>closeAna(true);
+$('aBack').onclick=()=>aGo(-1);$('aFwd').onclick=()=>aGo(1);$('aThr').onclick=aThreat;$('aDone').onclick=()=>P&&P.eg?egFrom():closeAna(true);
 // away from your own moves, back to the ones of the puzzle
 function aReset(){const A=AN;A.f=P.fens.slice();A.m=P.mv.slice();A.at=Math.min(A.br,A.m.length);A.br=1/0;aSet()}
 let wTok=0;
 $('wTry').onclick=()=>{if(P&&P.done)openAna(P.view)};
 $('wChips').onclick=e=>{const b=e.target.closest('[data-k]');if(b&&P&&P.done){const w=P.wrong[+b.dataset.k];openAna(w.i,w.u)}};
-document.addEventListener('keydown',e=>{if(view!=='play'||!P||!P.done||document.querySelector('dialog[open]'))return;if(AN){if(e.key==='ArrowLeft')aGo(-1);else if(e.key==='ArrowRight')aGo(1);else if(e.key==='Escape')closeAna(true);return}if(e.key==='Enter'&&e.target.tagName!=='BUTTON')$('bNext').click();else if(/^[1-4]$/.test(e.key)&&!P.keep)setGrade(+e.key);else if(e.key==='ArrowLeft')$('bPrev').click();else if(e.key==='ArrowRight')$('bFwd').click()});
+document.addEventListener('keydown',e=>{if(view!=='play'||!P||!P.done||document.querySelector('dialog[open]'))return;if(AN){if(e.key==='ArrowLeft')aGo(-1);else if(e.key==='ArrowRight')aGo(1);else if(e.key==='Escape')$('aDone').click();return}if(P.eg)return;if(e.key==='Enter'&&e.target.tagName!=='BUTTON')$('bNext').click();else if(/^[1-4]$/.test(e.key)&&!P.keep)setGrade(+e.key);else if(e.key==='ArrowLeft')$('bPrev').click();else if(e.key==='ArrowRight')$('bFwd').click()});
 
 // ---------- add a PGN ----------
 let draft=null;
@@ -496,7 +498,7 @@ bind('gNew','newPer',0,500);bind('gRet','ret',70,97);bind('gOrder','order');bind
 $('bSet').onclick=()=>{$('gMsg').textContent='';syncText();$('dSet').showModal()};$('bSetClose').onclick=()=>$('dSet').close();$('dSet').addEventListener('close',refresh);
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()}));
 let DL=null;
-$('bExport').onclick=async()=>{const data=JSON.stringify({app:'pocket-tactics',meta:M,op:OP,gm:GM,mp:MP,mi:MI,tm:TM,sets:live().map(s=>({set:s,pz:PZ[s.id],cards:C[s.id]}))}),filename='tactics-backup-'+dstr()+'.json';
+$('bExport').onclick=async()=>{const data=JSON.stringify({app:'pocket-tactics',meta:M,op:OP,gm:GM,mp:MP,mi:MI,tm:TM,eg:EP,sets:live().map(s=>({set:s,pz:PZ[s.id],cards:C[s.id]}))}),filename='tactics-backup-'+dstr()+'.json';
  const f=[new File([data],filename,{type:'application/json'}),new File([data],filename.replace('.json','.txt'),{type:'text/plain'})].find(f=>navigator.canShare&&navigator.canShare({files:[f]}));
  try{if(f&&matchMedia('(pointer:coarse)').matches)await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click()}$('gMsg').textContent='Backup made.'}catch(e){$('gMsg').textContent='The backup was not saved.'}};
 $('bImport').onclick=()=>$('fBack').click();
@@ -657,55 +659,70 @@ $('ckTime').onclick=e=>{const b=e.target.closest('[data-t]');if(b){ckSet({t:+b.d
 $('ckMot').onclick=e=>{if(jumpTo($('ckMot'),e))return;const b=e.target.closest('.th');if(b){const m=b.dataset.m,old=M.set.clock.mo.replace('*','');ckSet({mo:m==='*'?'*':m?flip(old,m):''});renderClock()}};
 $('bCeSlow').onclick=()=>{if(ckSlow())ckSet({mo:'*'});startClock()};$('ceL').onclick=e=>{const b=e.target.closest('[data-m]');if(b){ckSet({mo:b.dataset.m});startClock()}};
 
-// ---------- find or pass: ten positions from real games, in about half of them there is nothing to find ----------
-// calm.txt: rating, position, score, a good calm move, the tempting move and its answer, points it loses. From the same games as Puzzle storm (Lichess, CC0)
+// ---------- endgames: play them out against the engine. Every move that keeps the result is right ----------
+// endings.txt: the ones to know (id, position, 1 win / 0 draw, name, rule), an empty line, then positions from real games (rating, position, moves, P pawns / r rooks), all of them won.
+// The positions with at most 7 men come from Puzzle storm (Lichess, CC0). Every result was checked with the Lichess tablebase
 const arrowOn=(B,u,c)=>{const xy=n=>{const x=n.charCodeAt(0)-96.5,y=8.5-n[1];return B.orient==='w'?[x,y]:[8-x,8-y]},[x1,y1]=xy(u),[x2,y2]=xy(u.slice(2)),L=Math.hypot(x2-x1,y2-y1),a=(x2-x1)/L,b=(y2-y1)/L,h=L<1.6?.32:.4,w=L<1.6?.2:.23,ex=x2-a*.1,ey=y2-b*.1,bx=ex-a*h,by=ey-b*h;
  return '<svg class="shp" viewBox="0 0 8 8"><g opacity=".88" fill="'+c+'"><path d="M'+(x1+a*.15)+' '+(y1+b*.15)+'L'+(bx+a*.06)+' '+(by+b*.06)+'" stroke="'+c+'" stroke-width=".13" stroke-linecap="round"/><path d="M'+ex+' '+ey+'L'+(bx-b*w)+' '+(by+a*w)+'L'+(bx+b*w)+' '+(by-a*w)+'Z"/></g></svg>'};
-const fBoard=Board($('fBoard'),Chess);let FP=null,CALM=null,fSeen=[];try{fSeen=JSON.parse(localStorage.getItem('pt-calm'))||[]}catch(e){}
-const loadCalm=async()=>{if(!CALM)CALM=(await(await fetch('calm.txt')).text()).trim().split('\n').map(l=>{const[r,f,v,q,t,d]=l.split('\t');return{id:hash(f),r:+r,f:f+' 0 1',v:+v,q,t:t.split(' '),d:+d,calm:true}});return CALM};
-const fLab=(k,san,b)=>(1+((k+b)>>1))+((k+b)%2?'…':'.')+san;
-async function startFind(){try{await Promise.all([loadStorm(),loadCalm()])}catch(e){toast('The positions could not be loaded. Try again.');return}
- const old=new Set(fSeen),n=4+Math.random()*3|0,fresh=(a,k)=>{const x=shuf(a.filter(p=>!old.has(p.id)));return(x.length>=k?x:shuf(a)).slice(0,k)};
- // the ones with a tactic: the same strength, a start without check, and won material or a mate
- const T=ST.filter(p=>p.r>=950&&p.r<=1750).map(p=>{if(!p.id)p.id='L'+hash(p.f+p.u);return p}),L=shuf([...fresh(CALM,n),...fresh(T,10-n)]);
- fSeen=[...fSeen,...L.map(p=>p.id)].slice(-900);try{localStorage.setItem('pt-calm',JSON.stringify(fSeen))}catch(e){}
- FP={l:L,i:0,log:[]};show('find');Engine.start();fShow()}
-function fShow(fade){const p=FP.l[FP.i],g=new Chess(p.f);let u=[];if(!p.calm){const a=p.u.split(' ');uciMove(g,a[0]);u=a.slice(1)}const f=g.fen().split(' ');f[4]='0';f[5]='1';const F=f.join(' ');
- FP.p={p,f:F,u,k:0,me:g.turn(),done:false,tk:++fTok};$('fLeft').textContent=(FP.l.length-FP.i)+' left';$('fTurn').hidden=false;$('fTurn').querySelector('i').className=FP.p.me==='b'?'b':'';$('fTurn').querySelector('span').textContent=sideName(FP.p.me)+' to play';$('fRes').innerHTML='';$('fAsk').hidden=false;$('fNx').hidden=true;$('fScr').scrollTop=0;
- fBoard.onMove=fMove;fBoard.set(F,{orient:FP.p.me,interactive:true,fade})}
-let fTok=0;
-function fArrow(u){const b=fBoard;$('fBoard').querySelectorAll('.shp').forEach(x=>x.remove());if(u)$('fBoard').firstChild.insertAdjacentHTML('beforeend',arrowOn(b,u,'#e8a317'))}
-function fSay(ok,t,x,rows='',two){const q=FP.p;$('fTurn').hidden=true;$('fRes').innerHTML='<div class="msg'+(ok?' win':ok===false?' no':'')+'"><b>'+esc(t)+'</b>'+esc(x)+'</div>'+rows;$('fAsk').hidden=true;$('fNx').hidden=false;$('bFTry').hidden=!two;$('fNx').classList.toggle('two',!!two);$('bFNext').textContent=FP.i+1<FP.l.length?'Next position':'See the result'}
-// one answer for each position; what you do afterwards does not count any more
-function fEnd(ok){const q=FP.p;if(q.done)return;q.done=true;FP.log.push([q.p,ok]);const t=dstr(),d=M.days[t]=M.days[t]||{n:0,ok:0};d.n++;if(ok)d.ok++;touch('meta');sfx(ok?'win':'no');fBoard.flash(ok?'win':'no');fBoard.lock()}
-const fPts=d=>d===1?'a point':d===3?'a piece':d===5?'a rook':d>=9?'the queen':d+' points';
-// the moves of a line in words
-function fLine(f,u){const g=new Chess(f),b=g.turn()==='b'?1:0,o=[];for(const x of u){const m=uciMove(g,x);o.push(m.san)}return o.map((s,k)=>(k&&(k+b)%2?'':fLab(k,'',b))+s)}
-const fTempt=q=>{const s=fLine(q.f,q.p.t);return'<div class="al2"><b>'+esc(s[0])+'</b><span>Tempting, but '+esc((q.me==='w'?'1…':'2.')+s.slice(1).join(' ').replace(/^\d+(…|\.)/,''))+' costs you '+fPts(-q.p.d)+'.</span></div>'};
-const fCalm=q=>{const s=fLine(q.f,[q.p.q]);return'A calm move like '+s[0]+' is best.'};
-$('bPass').onclick=()=>{const q=FP&&FP.p;if(!q||q.done||q.wait)return;if(q.p.calm){fEnd(true);fSay(true,'Right, nothing here',fCalm(q),fTempt(q));fArrow(q.p.t[0])}
- else{fEnd(false);const s=fLine(q.f,[q.u[q.k]]);fMissed(q);fSay(false,'There was something',s[0]+' was the move: '+fTheme(q)+'. It comes back as a puzzle.','',true);fArrow(q.u[q.k])}};
-const fTheme=q=>{const c=[...q.p.mo].find(c=>MOT.find(m=>m[0]===c)[2]>0&&MOT.find(m=>m[0]===c)[2]<5);return(c?moName(c):'a tactic').toLowerCase()};
-function fMissed(q){keepMissed([q.p],'Missed puzzles')}
-async function fMove(m){const q=FP&&FP.p;if(!q||q.wait)return;moveSfx();const u=m.from+m.to+(m.promotion||''),tk=q.tk;fArrow('');
- if(!q.p.calm){const ok=u===q.u[q.k]||m.san.includes('#');if(ok){q.k++;if(m.san.includes('#')||q.k>=q.u.length){const was=q.done;if(!was)fEnd(true);else{fBoard.flash('ok');sfx('ok')}fBoard.lock();fSay(true,'You found it',cap(fTheme(q))+'.');return}
-   q.wait=true;fBoard.lock();$('fAsk').hidden=true;setTimeout(()=>{if(!FP||FP.p!==q)return;const g=new Chess(fBoard.fen),r=uciMove(g,q.u[q.k++]);fBoard.set(g.fen(),{last:[r.from,r.to],interactive:true,anim:r});moveSfx();q.wait=false},420);return}
-  if(q.done){fBoard.flash('no');sfx('no');q.wait=true;const g0=q.at||q.f;setTimeout(()=>{if(FP&&FP.p===q){q.wait=false;fBack(q)}},500);return}
-  fEnd(false);fMissed(q);const s=fLine(q.f,q.u.slice(0,q.k+1)),s2=s[s.length-1].replace(/^\d+(…|\.)/,'');fSay(false,'Not '+m.san,(q.k?'':'But there is something here. ')+s2+' was the move: '+fTheme(q)+'. It comes back as a puzzle.','',true);fBackSoon(q);return}
- // a calm position: a sound move is fine, a move that loses something is not
- q.wait=true;fBoard.lock();const slow=setTimeout(()=>{if(FP&&FP.p===q)$('fTurn').querySelector('small').textContent='Checking your move…'},500);const r=u===q.p.q?{v:q.p.v}:u===q.p.t[0]?{v:-9999}:await after(fBoard.fen,13,1200);clearTimeout(slow);$('fTurn').querySelector('small').textContent=FASK;if(!FP||FP.p!==q)return;q.wait=false;
- const good=!r||r.v>=q.p.v-90;if(good){fEnd(true);fSay(true,'A sound move','But there is no tactic here, so "Nothing here" was the answer to look for.',u===q.p.t[0]?'':fTempt(q))}
- else{fEnd(false);let why='';if(u===q.p.t[0])why=fTempt(q);else{const pv=(r.pv||[]).slice(0,2),s=pv.length?fLine(q.f,[u,...pv]):[];why=s.length>1?'<div class="al2"><b>'+esc(s[0])+'</b><span>The answer is '+esc((q.me==='w'?'1…':'2.')+s[1].replace(/^\d+(…|\.)/,''))+'.</span></div>':''}fSay(false,'There was nothing',fCalm(q),why)}}
-const FASK='Play a move, or say there is nothing';
-// back to the position where the right move has to be found
-function fPos(q){const g=new Chess(q.f);let m=null;for(let i=0;i<q.k;i++)m=uciMove(g,q.u[i]);return[g.fen(),m]}
-function fBack(q,on=true){const[f,m]=fPos(q);fBoard.set(f,{last:m?[m.from,m.to]:null,interactive:on})}
-function fBackSoon(q){setTimeout(()=>{if(FP&&FP.p===q&&q.done&&!q.wait&&!fBoard.interactive){fBack(q,false);fArrow(q.u[q.k])}},900)}
-$('bFTry').onclick=()=>{const q=FP&&FP.p;if(!q)return;fArrow('');fBack(q);$('fRes').innerHTML='';$('fTurn').hidden=false;$('fTurn').querySelector('small').textContent='Find the best move';$('bFTry').hidden=true;$('fNx').classList.remove('two')};
-$('bFNext').onclick=()=>{if(!FP)return;fArrow('');$('fTurn').querySelector('small').textContent=FASK;if(++FP.i<FP.l.length)return fShow(true);fResult()};
-function fResult(){const L=FP.log,n=a=>a.filter(x=>x[1]).length,c=L.filter(x=>x[0].calm),t=L.filter(x=>!x[0].calm);FP=null;fTok++;show('fend');$('feN').textContent=n(L);$('feW').textContent='of '+L.length+' right';$('feS').textContent=n(c)<c.length?(n(t)<t.length?'Look for checks and captures, then for the answer to them.':'You see tactics that are not there. Look for the answer to your move.'):n(t)<t.length?'You passed too early. Look at every check and capture first.':'You knew when to look and when to stop.';
- $('feStats').innerHTML=[[n(t)+' / '+t.length,'tactics found'],[n(c)+' / '+c.length,'calm ones seen']].map(x=>'<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('')}
-$('bFind').onclick=$('bFeAgain').onclick=startFind;$('bFX').onclick=()=>{if(FP&&FP.log.length)fResult();else show('tac')};$('bFFlip').onclick=()=>{fBoard.flip();fArrow('')};$('bFeX').onclick=$('bFeDone').onclick=()=>show('tac');
+const fBoard=Board($('fBoard'),Chess),EGG=[['p','g','Pawn endings'],['r','r','Rook endings'],['q','Q','Queen endings'],['b','B','Bishops and knights']],EGR=[['','E','Mixed','10 positions, the level follows you'],['P','g','Pawns','Only pawns'],['r','r','Rooks','Rooks and pawns']];
+let ED=null,EG=null,egTok=0; // EG = the round: {k: kind, l: positions, i, log, real} and its position q: {p, g: result to keep, me, f, h: [[position, move]], n: right moves, clean, see}
+const loadEnds=async()=>{if(!ED){const[a,b]=(await(await fetch('endings.txt')).text()).trim().split('\n\n').map(t=>t.split('\n').map(l=>l.split('\t')));ED={know:a.map(([id,f,g,n,t])=>({id,f:f+' 0 1',g:+g,n,t})),real:b.map(([r,f,m,c])=>({id:hash(f),r:+r,f:f+' 0 1',g:1,m:+m,c}))}}return ED};
+const egBad=()=>toast('The endgames could not be loaded. Try again.'),egDone=id=>EP.k[id];
+async function openEnds(){try{await loadEnds()}catch(e){return egBad()}show('ends')}
+function renderEnds(){if(!ED)return;const row=(d,c,t,n,x)=>'<button class="eg" data-k="'+d+'"><span class="ti">'+sign(c)+'</span><b>'+t+'</b><em>'+n+'</em>'+x+'</button>';
+ $('egK').innerHTML=EGG.map(([k,c,t])=>{const l=ED.know.filter(p=>p.id[0]===k),n=l.filter(p=>egDone(p.id)).length;return row(k,c,t,n+' of '+l.length,'<span class="bar"><i style="width:'+100*n/l.length+'%"></i></span>')}).join('');$('egR').innerHTML=EGR.map(([k,c,t,x])=>row('*'+k,c,t,'','<small>'+x+'</small>')).join('')}
+$('vEnds').onclick=e=>{const b=e.target.closest('[data-k]');if(b)startEnds(b.dataset.k)};
+function startEnds(k){let l,i=0;if(k[0]==='*'){const c=k.slice(1),old=new Set(EP.s),all=ED.real.filter(p=>!c||p.c===c),d=p=>Math.abs(p.r-EP.r)+Math.random()*260+(old.has(p.id)?2000:0);l=all.map(p=>[d(p),p]).sort((a,b)=>a[0]-b[0]).slice(0,10).map(x=>x[1]).sort((a,b)=>a.r-b.r)}
+ else{l=ED.know.filter(p=>p.id[0]===k);i=Math.max(0,l.findIndex(p=>!egDone(p.id)))}
+ EG={k,l,i,log:[],real:k[0]==='*'};show('find');Engine.start();if(Best()===Nova)Nova.start();egShow()}
+const egMen=f=>f.split(' ')[0].replace(/[^a-z]/gi,'').length;
+function egShow(fade){const p=EG.l[EG.i],me=p.f.split(' ')[1];EG.q={p,g:p.g,me,f:p.f,h:[],n:0,clean:true,see:null,wait:false,d0:egMat(new Chess(p.f),me).d};egTok++;$('fLeft').textContent=(EG.real?'':EGG.find(x=>x[0]===EG.k)[2]+', ')+(EG.i+1)+' of '+EG.l.length;$('fTurn').querySelector('i').className=me==='b'?'b':'';$('fTurn').querySelector('span').textContent=sideName(me)+' to play and '+(p.g?'win':'draw');$('fScr').scrollTop=0;egAsk();fBoard.onMove=egMove;fBoard.set(p.f,{orient:me,interactive:true,fade});egLook()}
+// the two buttons below the board
+const egFoot=(...b)=>{$('fAsk').innerHTML=b.map(([t],i)=>'<button data-i="'+i+'"'+(i?' class="primary"':'')+'>'+t+'</button>').join('');$('fAsk').onclick=e=>{const x=e.target.closest('[data-i]');if(x)b[+x.dataset.i][1]()}};
+function egAsk(){$('fTurn').hidden=false;$('fRes').innerHTML='';$('fTurn').querySelector('small').textContent=EG.q.g?'Any move that keeps the win is right':'Any move that keeps the draw is right';egFoot(['Hint',egHint],['Show move',egHelp]);$('fAsk').querySelector('.primary').className=''}
+const egSay=(k,t,x)=>{$('fTurn').hidden=true;$('fRes').innerHTML='<div class="msg '+k+'"><b>'+esc(t)+'</b>'+esc(x)+'</div>'};
+function fArrow(u){$('fBoard').querySelectorAll('.shp').forEach(x=>x.remove());if(u)$('fBoard').firstChild.insertAdjacentHTML('beforeend',arrowOn(fBoard,u,'#3f9be0'))}
+// what a position is worth for the side to move: 1 win, 0 draw, -1 loss. m = all moves with their worth, when the answer comes from the Lichess tablebase, which is exact up to 7 men (only the position is sent).
+// Without internet Stockfish 19 decides; in 746 positions with known result it was wrong 3 times
+const TBW={'win':1,'syzygy-win':1,'maybe-win':1,'loss':-1,'syzygy-loss':-1,'maybe-loss':-1,'cursed-win':0,'blessed-loss':0,'draw':0},tbHad=new Map();let tbRest=0;
+async function egTable(f){const k=f.split(' ').slice(0,4).join(' ');if(tbHad.has(k))return tbHad.get(k);if(egMen(f)>7||window.claude||navigator.onLine===false||Date.now()<tbRest)return null;const ab=new AbortController(),t=setTimeout(()=>ab.abort(),1500);
+ try{const r=await fetch('https://tablebase.lichess.ovh/standard?fen='+encodeURIComponent(k+' 0 1'),{signal:ab.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(r.status===429)tbRest=Date.now()+60000;if(!r.ok)return null;const j=await r.json();if(!(j.category in TBW))return null;
+  const o={c:TBW[j.category],m:j.moves.map(m=>({u:m.uci,san:m.san,c:-TBW[m.category],d:Math.abs(m.dtm||m.dtz||0)}))};if(o.m.some(m=>isNaN(m.c)))return null;tbHad.set(k,o);return o}catch(e){if(e.name==='AbortError'||e instanceof TypeError)tbRest=Date.now()+20000;return null}finally{clearTimeout(t)}}
+const egTop=async(f,n,ms)=>{const run=async E=>{const j=E.best(f,n,E===Nova?26:16,ms);while(!j.done)await wait(15);return(j.sn||j.top).filter(Boolean)};let T=await run(Best());if(!T.length&&Best()===Engine)T=await run(Engine);return T};
+const cp=x=>x.mate!==undefined?(x.mate>0?1e5:-1e5):x.cp;
+async function egSee(f){const g=new Chess(f);if(g.isCheckmate())return{c:-1,m:[]};if(g.isStalemate()||g.isInsufficientMaterial())return{c:0,m:[]};const t=await egTable(f);if(t)return t;const T=await egTop(f,1,700);if(!T.length)return null;const v=cp(T[0]);return{c:v>=150?1:v<=-150?-1:0,pv:T[0].pv}}
+// a good move here: the quickest win, the longest defence, or in a draw the one Stockfish likes among those that hold
+async function egBest(f,see){if(see&&see.m){const top=Math.max(...see.m.map(m=>m.c)),l=see.m.filter(m=>m.c===top);if(!l.length)return'';if(top)return l.sort((a,b)=>top*(a.d-b.d))[0].u;if(l.length===1)return l[0].u;const T=await egTop(f,Math.min(5,see.m.length),450);const x=T.find(t=>l.some(m=>m.u===t.pv[0]));return x?x.pv[0]:l[0].u}
+ if(see&&see.pv)return see.pv[0];const T=await egTop(f,1,700);return T.length?T[0].pv[0]:''}
+const egLook=()=>{const q=EG.q,f=q.f;q.see=egSee(f)}; // looked up while you think, so help comes at once
+// pieces of both sides, d = how much more you have
+function egMat(g,me){const o={d:0,w:[],b:[]};for(const r of g.board())for(const p of r)if(p&&p.type!=='k'){o[p.color].push(p.type);o.d+=p.color===me?VAL[p.type]:-VAL[p.type]}return{d:o.d,my:o[me],op:o[foe(me)]}}
+// is it over? In a won ending when the rest is easy, in a draw when nothing can happen any more
+function egOver(q,g){const m=egMat(g,q.me);if(EG.real&&q.n>=q.p.m)return true;if(q.g)return m.my.some(t=>'qr'.includes(t))&&(!m.op.length||m.d>=Math.max(5,q.d0+4));return g.isGameOver()||q.n>=8||q.d0<0&&m.d>=0}
+async function egMove(m){const q=EG&&EG.q;if(!q||q.wait)return;const tk=++egTok,on=()=>EG&&EG.q===q&&egTok===tk;q.wait=true;fArrow('');moveSfx();fBoard.lock();const f0=q.f,f=fBoard.fen,g=new Chess(f),key=f.split(' ').slice(0,4).join(' ');
+ const small=$('fTurn').querySelector('small'),slow=setTimeout(()=>{if(on())small.textContent='Checking your move…'},600),before=await q.see,mv=before&&before.m&&before.m.find(x=>x.u===m.from+m.to+(m.promotion||''));let see=null,c=mv?mv.c:null;
+ if(g.isCheckmate())c=1;else if(g.isStalemate()||g.isInsufficientMaterial())c=0;if(!g.isGameOver())see=await egSee(f);if(c===null)c=see?-see.c:null;clearTimeout(slow);if(!on())return;
+ if(c===null){q.wait=false;fBoard.set(f0,{interactive:true});small.textContent='The engine gave no answer. Try the move again.';return}
+ const again=q.g&&q.h.filter(x=>x[2]===key).length>1;
+ if(c<q.g||again)return egWrong(q,m,f,see,c,again,on);
+ q.h.push([f0,m,key]);q.n++;if(g.isCheckmate()||g.isGameOver())return egEnd(q);const u=await egBest(f,see);if(!on())return;await wait(330);if(!on())return;
+ if(EG.real&&q.n>=q.p.m)return egEnd(q);const r=u&&uciMove(g,u);if(!r)return egEnd(q);q.h.push([f,r,'']);q.f=g.fen();fBoard.set(q.f,{last:[r.from,r.to],interactive:true,anim:r});moveSfx();q.wait=false;
+ if(g.isGameOver()||egOver(q,g))return egEnd(q);small.textContent=q.g?'Any move that keeps the win is right':'Any move that keeps the draw is right';egLook()}
+async function egWrong(q,m,f,see,c,again,on){q.clean=false;sfx('no');fBoard.flash('no');fBoard.tint('bd');const no=1+(q.h.length+(q.p.f.split(' ')[1]==='b'?1:0)>>1),b=q.me==='b',mine=no+(b?'…':'.')+m.san;let x='';
+ if(again)x='The same position three times is a draw.';else{const u=c<1&&!new Chess(f).isGameOver()?await egBest(f,see):'';if(!on())return;const g=new Chess(f),r=u&&uciMove(g,u);x=!r?mine+' is stalemate.':mine+(c<0?' loses to ':' lets '+sideName(foe(q.me))+' hold with ')+(b?(no+1)+'.':no+'…')+r.san+'.';if(!r&&!g.isStalemate())x=mine+' leaves too few pieces to win.'}
+ egSay('no',again||c===0?'That is only a draw':'That loses',x);egFoot(['Analyse',()=>egAna(q,m,f)],['Try again',()=>egBack(q)])}
+function egBack(q){egTok++;q.wait=false;const l=q.h[q.h.length-1];egAsk();fBoard.set(q.f,{last:l?[l[1].from,l[1].to]:null,interactive:true})}
+async function egHint(){const q=EG&&EG.q;if(!q||q.wait)return;const tk=egTok,u=await egBest(q.f,await q.see);if(!EG||EG.q!==q||egTok!==tk||q.wait||!u)return;q.clean=false;fBoard.hint(u.slice(0,2))}
+async function egHelp(){const q=EG&&EG.q;if(!q||q.wait)return;const tk=egTok,u=await egBest(q.f,await q.see);if(!EG||EG.q!==q||egTok!==tk||q.wait||!u)return;q.clean=false;fArrow(u)}
+function egEnd(q){egTok++;q.wait=true;fBoard.lock();fArrow('');fBoard.flash(q.clean?'win':'ok');sfx('win');if(!EG.log[EG.i]){EG.log[EG.i]=[q.p,q.clean];const t=dstr(),d=M.days[t]=M.days[t]||{n:0,ok:0};d.n++;if(q.clean)d.ok++;touch('meta');
+  if(EG.real){EP.r=Math.round(Math.max(600,Math.min(2600,EP.r+(q.clean?40:-40))));EP.s=[...EP.s.filter(x=>x!==q.p.id),q.p.id].slice(-300)}}
+ if(!EG.real){const o=EP.k[q.p.id];EP.k[q.p.id]=[Date.now(),q.clean||o&&o[1]?1:0]}EP.upd=Date.now();touch('eg');
+ egSay('win',q.g?'Won':'Draw',q.p.t||(q.clean?'You kept the win with every move.':'You got there in the end.'));const last=EG.i+1>=EG.l.length;egFoot(['Play again',()=>egShow(true)],[last?EG.real?'See the result':'Done':'Next',()=>{if(!last){EG.i++;return egShow(true)}if(EG.real)egResult();else show('ends')}])}
+function egResult(){const L=EG.log.filter(Boolean),n=L.filter(x=>x[1]).length,k=EG.k;show('fend');$('feN').textContent=n;$('feW').textContent='of '+L.length+' right first time';$('bFeAgain').onclick=()=>startEnds(k)}
+// the analysis is the same as after a puzzle: it gets the moves so far, the wrong one last
+function egAna(q,m,f){const h=[...q.h,[q.f,m]],G=EG;P={eg:{G,q},done:true,p:{f:q.p.f,sid:'',id:''},fens:[...h.map(x=>x[0]),f],mv:h.map(x=>x[1]),u:[],wrong:[],view:h.length,ply:0};board.orient=fBoard.orient;for(const i of['pMsg','pMoves','pNote','wChips'])$(i).innerHTML='';$('fSolve').hidden=true;show('play');openAna(h.length)}
+function egFrom(){const{G,q}=P.eg;closeAna();P=null;show('find');EG=G;egTok++;fBoard.orient=board.orient;const l=q.h[q.h.length-1];q.wait=false;egAsk();fBoard.set(q.f,{last:l?[l[1].from,l[1].to]:null,interactive:true})}
+$('bEnds').onclick=openEnds;$('bEnX').onclick=()=>show('tac');$('bFX').onclick=()=>{if(EG&&EG.real&&EG.log.filter(Boolean).length)egResult();else show('ends')};$('bFFlip').onclick=()=>{fBoard.flip();fArrow('')};$('bFeX').onclick=$('bFeDone').onclick=()=>show('ends');
 
 // ---------- the maps. Every book is one road: a stone holds up to 6 puzzles in the order of the book, a gate stands before each chapter, a king at its end is a mixed test ----------
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -772,7 +789,7 @@ function renderTac(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);const ls=liv
   wantH('tFour',top.join(''),()=>top.map(c=>'<button class="g" data-m="'+c+'"><span class="ti">'+sign(c)+'</span>'+moName(c)+'</button>').join(''))}
  const bs=[...ls.filter(s=>s.id!=='mine'),...ls.filter(s=>s.id==='mine')].map(s=>({id:s.id,land:landFor(s.id),title:nameOf(s),done:solved(PZ[s.id]),of:PZ[s.id].length,now:s===curBook(),off:s.on===false}));if(!PZ.mine)bs.push({id:'',land:'desert',title:'My mistakes',tag:'Not started'});if(bs.length%3)bs.push('add');
  $('bAddH').hidden=bs.includes('add');wantH('hSets',JSON.stringify([bs,fontsIn]),()=>{const d=SHELF.draw(bs);return'<div class="shelf">'+d.svg+bs.map((b,i)=>'<button '+(b==='add'?'data-a aria-label="Add PGN"':(b.id?'data-s="'+esc(b.id)+'"':'data-g')+' aria-label="'+esc(b.title+(b.of?', '+b.done+' of '+b.of:'')+(b.off?', new puzzles are off':''))+'"')+' style="left:'+100*d.at[i][0]+'%;top:'+100*d.at[i][1]+'%;width:'+100*d.at[i][2]+'%;height:'+100*d.at[i][3]+'%"></button>').join('')+'</div><p class="snote" id="hNote"></p>'});
- $('hNote').textContent=MQ.g.length?'My mistakes: '+checkTxt():'';$('hNote').hidden=!MQ.g.length;}
+ {const on=MQ.g.length||fresh().length;$('hNote').textContent=on?'My mistakes: '+checkTxt():'';$('hNote').hidden=!on}}
 const four=['Fork','Pin','Skewer','Deflection'].map(n=>MOT.find(m=>m[1]===n)).filter(Boolean).map(m=>m[0]);
 $('tFour').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mixed=free=true;go({mo:b.dataset.m},'tac')}};
 
@@ -889,64 +906,81 @@ function celebrate(a){oSid=a.sid;const b=book(a.sid),R=b.rows,late=oLate/1000;oL
  let t0=0,said=false;const loop=tick=>{if(oBusy.stop!==fin)return;if(!t0){t0=tick+late*1000;an.forEach(x=>{x.play();x.startTime=t0})}const t=(tick-t0)/1000;id=requestAnimationFrame(loop);if(t<0)return;for(const r of A)F[r].draw(look(r,t));if(far)S.scrollTop=y0-shift*io(sg(t,TH+.05,TH+.05+TC));
   if(t>T0+.05&&!said){said=true;sfx(big?'ok':'pt');$('oSub').textContent=subTxt(b);$('oRing').innerHTML=''}if(t>=TX)fin()};id=requestAnimationFrame(loop)}
 
-// ---------- My mistakes: a book made of your own games from Lichess, Chess.com or a PGN file. Only the last 6 months count.
-// MQ stays on this device: g = games still to check, d = ids of the checked ones. Scout looks at them one by one while the app is open and adds what it finds to the book
-let MQ={g:[],d:[]},looking=false;
+// ---------- My mistakes: a book made of your own games from Lichess, Chess.com or a PGN file. You choose how many of the latest games.
+// MQ stays on this device: g = games still to check, d = ids of the checked ones, b = how many the current round has, w = new games that you have not added yet.
+// Scout looks at them one by one while the app is open and adds what it finds to the book.
+// MI goes to all devices: a = accounts {u: name, t: last look, g: time of the newest game that was added}, n = how many games you chose, at = last time games were added
+let MQ={g:[],d:[],b:0,w:[]},looking=false;const MOST=500;
 const saveMI=()=>{MI.upd=Date.now();touch('mi')},saveMQ=()=>idbPut('mq',MQ),nGames=n=>pl(n,'game'),inClaude=()=>!!window.claude;
-const names=()=>['l','c','f'].map(k=>((MI.a[k]||GM.a[k])||{}).u).filter(Boolean),unsolved=()=>(PZ.mine||[]).filter(p=>!card(p)).length,ENOUGH=150;
+const names=()=>['l','c','f'].map(k=>((MI.a[k]||GM.a[k])||{}).u).filter(Boolean),real=g=>g.m.split(' ').length>=14; // shorter games have nothing to learn from
 // newest games first, bullet last: there most mistakes come from the clock
-function enqueue(list){const from=GAMES.since()/1000,have=new Set([...MQ.d,...MQ.g.map(g=>g.i)]),nw=list.filter(g=>g.t>=from&&!have.has(g.i)&&g.m.split(' ').length>=14);MQ.g=[...MQ.g.filter(g=>g.t>=from),...nw].sort((a,b)=>(a.v==='bullet')-(b.v==='bullet')||b.t-a.t);saveMQ();return nw.length}
-function forget(){MQ={g:[],d:[]};MI.a={};MI.off=false;GM.a={};GM.upd=Date.now();touch('gm');if(RD)RD.abort();RD=null;saveMI();saveMQ()}
-const resting=()=>MI.off||!MQ.g.length||unsolved()>=ENOUGH;
+function enqueue(list){const have=new Set([...MQ.d,...MQ.g.map(g=>g.i)]),nw=list.filter(g=>!have.has(g.i)&&real(g)&&have.add(g.i));MQ.b=(MQ.g.length?MQ.b:0)+nw.length;MQ.g=[...MQ.g,...nw].sort((a,b)=>(a.v==='bullet')-(b.v==='bullet')||b.t-a.t);saveMQ();return nw.length}
+function forget(){MQ={g:[],d:[],b:0,w:[]};MI.a={};MI.off=false;delete MI.at;GM.a={};GM.upd=Date.now();touch('gm');if(RD)RD.abort();RD=null;saveMI();saveMQ()}
+const resting=()=>MI.off||!MQ.g.length;
 async function look(){tagMine();if(looking||document.hidden||resting())return;looking=true;let bad=0;Scout.start();
  try{while(!resting()&&!document.hidden){const g=MQ.g[0],z=await GAMES.scan(g,Scout,Chess,()=>!MI.off&&!document.hidden&&MQ.g.includes(g));if(!MQ.g.includes(g))continue;
    if(z===null){if(MI.off||document.hidden)break;if(++bad>2)break;Scout.stop();await wait(1500);Scout.start();continue}
    bad=0;MQ.g=MQ.g.filter(x=>x!==g);MQ.d=[...MQ.d,g.i].slice(-6000);if(z.length){if(PZ.mine)grow('mine',z);else addSet('mine','My mistakes',GAMES.KIND,z)}saveMQ();found(z.length)}}
  catch(e){}looking=false;Scout.stop();found(0)}
 // show it where it is seen, but never in the middle of a movement
-function found(n){if(gl||oBusy)return void setTimeout(()=>found(n),700);if(view==='acc')acState();else if(view==='tac'||view==='set'&&openSet==='mine'||n&&view==='home'||n&&view==='open'&&oSid==='mine')refresh()}
-const checkTxt=()=>{const l=MQ.g.length,t=l+MQ.d.length;return!t?'':!l?nGames(t)+' checked':MI.off?'Paused, '+MQ.d.length+' of '+t+' games checked':unsolved()>=ENOUGH?'Enough for now, '+MQ.d.length+' of '+t+' games checked':'Checking your games, '+MQ.d.length+' of '+t};
+function found(n){if(gl||oBusy)return void setTimeout(()=>found(n),700);if(view==='acc'){if(!$('bAcEdit').hidden)acState()}else if(view==='tac'||view==='set'&&openSet==='mine'||n&&view==='home'||n&&view==='open'&&oSid==='mine')refresh()}
+const fresh=()=>MQ.w.filter(g=>MI.a[g.s]&&g.t>since(MI.a[g.s])),since=o=>o.g||o.t/1000;
+const checkTxt=()=>{const l=MQ.g.length,t=MQ.b,w=fresh().length;return l?(MI.off?'Paused, ':'Checking your games, ')+(t-l)+' of '+t:w?pl(w,'new game')+' to add':MQ.d.length?nGames(MQ.d.length)+' checked':''};
 const accTxt=()=>['l','c'].filter(k=>MI.a[k]).map(k=>SITE[k]).join(', ')||(MI.a.f?'PGN file':'Lichess, Chess.com');
 const gamesRow=()=>'<span>Your games<small>'+esc(checkTxt()||'From '+accTxt())+'</small></span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
 // Reading takes a while (Lichess sends about 20 games a second), so the games go into the queue 50 at a time and the check starts at once.
-// x = {k: site, o: the account, L: read but not in the queue yet, n: how many}. The account counts from the moment it is in MI.a; o.t stays 0 until everything is read, so a break is made good next time
+// x = {k: site, o: the account, L: read but not in the queue yet, all: everything read}. The account counts from the moment it is in MI.a
 let RD=null;const queue=x=>{if(MI.a[x.k]===x.o&&x.L.length){enqueue(x.L);x.L=[]}};
-async function readGames(x,from,sig,on){const now=Date.now(),used=MI.a[x.k]===x.o;let on1=used;await GAMES.read[x.k](x.o.u,from,sig,g=>{const m=MI.a[x.k]===x.o;if(g.t*1000<from||on1&&!m)return false;on1=m;x.L.push(g);x.n++;if(x.L.length>=50)queue(x);if(on)on();return true});x.o.t=now;queue(x);if(MI.a[x.k]===x.o)saveMI()}
-// a few times a day the app looks for new games, quietly
-let peek=0;async function newGames(){look();const a=['l','c'].filter(k=>MI.a[k]);if(inClaude()||AB||RD||!a.length||navigator.onLine===false||Date.now()-peek<6e5)return;peek=Date.now();
- for(const k of a){const o=MI.a[k];if(Date.now()-o.t<6*36e5)continue;try{await readGames({k,o,L:[],n:0},Math.max(GAMES.since(),o.t-2*DAY),new AbortController().signal)}catch(e){}found(0)}look()}
+async function readGames(x,max,sig,on){let on1=false;await GAMES.read[x.k](x.o.u,0,sig,g=>{const m=MI.a[x.k]===x.o;if(on1&&!m)return false;on1=m;if(!real(g))return true;x.L.push(g);x.all.push(g);if(x.L.length>=50)queue(x);if(on)on();return x.all.length<max})}
+// both sites are read: only the latest ones of them together stay in the queue
+function latest(X,max){const keep=new Set(X.flatMap(x=>x.all).sort((a,b)=>b.t-a.t).slice(0,max).map(g=>g.i)),n=MQ.g.length;MQ.g=MQ.g.filter(g=>keep.has(g.i));MQ.b-=n-MQ.g.length;delete MQ.rd;saveMQ()}
+// the app was closed while it read your games: read them again. What is there already is not taken twice
+async function goOn(){const max=MQ.rd,ab=RD=new AbortController(),X=['l','c'].filter(k=>MI.a[k]).map(k=>({k,o:MI.a[k],L:[],all:[]}));let ok=true;await Promise.all(X.map(async x=>{try{await readGames(x,max,ab.signal)}catch(e){ok=false}queue(x)}));if(RD===ab)RD=null;if(ab.signal.aborted)return;if(ok){for(const x of X)if(x.all.length)newest(x.o,x.all);latest(X,max);saveMI()}found(0);look()}
+// a few times a day, and when you open the page, the app looks for games that you have played since. It only counts them: you add them yourself
+let peek=0,peeking=false;async function newGames(now){look();const a=['l','c'].filter(k=>MI.a[k]);if(inClaude()||AB||RD||peeking||!a.length||navigator.onLine===false||Date.now()-peek<(now?3e4:6e5))return;peek=Date.now();if(MQ.rd)return goOn();peeking=true;
+ for(const k of a){const o=MI.a[k];if(!now&&Date.now()-o.t<6*36e5)continue;const L=[],from=since(o);try{await GAMES.read[k](o.u,from*1000+1,new AbortController().signal,g=>{if(g.t<=from||MI.a[k]!==o)return false;if(real(g))L.push(g);return L.length<MOST});if(MI.a[k]!==o)continue;
+   const seen=new Set([...MQ.d,...MQ.g.map(g=>g.i)]);if(!o.g)o.g=from;MQ.w=[...MQ.w.filter(g=>g.s!==k),...L.filter(g=>!seen.has(g.i))];o.t=Date.now();saveMI();saveMQ()}catch(e){}}
+ peeking=false;found(0)}
+const newest=(o,L)=>{o.g=L.reduce((m,g)=>Math.max(m,g.t),o.g||0)||Math.round(Date.now()/1000)};
+function addNew(){const w=fresh();for(const k of['l','c'])if(MI.a[k])newest(MI.a[k],w.filter(g=>g.s===k));MQ.w=[];MI.off=false;MI.at=Date.now();enqueue(w);saveMI();acMsg='';acState();look()}
 
 // the pages: names, reading, what was found
 let AB=null,acFrom='tac',acPeople=null;
 const acPart=p=>{for(const k of['acForm','acBusy','acRes'])$(k).hidden=k!==p;$('bAcEdit').hidden=p!=='acRes'};
 const acFoot=b=>{$('acF').innerHTML=b.map((x,i)=>'<button data-b="'+i+'" class="'+x.c+'">'+(x.c.includes('go')?'<span>'+esc(x.t)+'</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>':esc(x.t))+'</button>').join('');$('acF').onclick=e=>{const q=e.target.closest('[data-b]');if(q)b[+q.dataset.b].f()}};
-function openAcc(from){acFrom=from;show('acc');if(MQ.g.length||MQ.d.length)acState();else acStart()}
+function openAcc(from){acFrom=from;show('acc');if(MQ.g.length||MQ.d.length||Object.keys(MI.a).length)acState();else acStart();newGames(true)}
 const FAIL={name:s=>SITE[s]+' has no player with this name.',busy:s=>SITE[s]+' is busy. Wait a minute and try again.',net:s=>SITE[s]+' did not answer. Check the name and your internet, then try again.'};
-function acStart(err){acPart('acForm');const no=inClaude();$('acNet').hidden=no;$('acNo').hidden=!no;if(!no&&!err){const n=k=>((MI.a[k]||GM.a[k])||{}).u||'';$('acL').value=n('l');$('acC').value=n('c')}$('acErr').textContent=err||'';wantH('acPic',1,()=>MAPS.cardPic('desert'));
- acFoot(no?[{t:'Choose a PGN file',c:'primary go',f:()=>$('fGam').click()}]:[{t:'Find my mistakes',c:'primary go',f:acGo},{t:'Use a PGN file instead',c:'plain',f:()=>$('fGam').click()}])}
+// how many games: a button, or any number in the field
+let nBtn=50;const nPick=()=>{const v=parseInt($('acO').value,10);return v>0?Math.min(MOST,v):nBtn};
+function nShow(){const n=nPick(),own=$('acO').value.trim()!=='';for(const b of $('acN').querySelectorAll('button'))b.setAttribute('aria-pressed',!own&&+b.dataset.n===nBtn);$('acO').classList.toggle('on',own);$('acNt').textContent=own||document.activeElement===$('acO')?'Any number from 1 to '+MOST:'Often 1 puzzle for every 3 games';const f=$('acF').querySelector('.go span');if(f&&!$('acForm').hidden&&!inClaude())f.textContent='Look through '+nGames(n)}
+$('acN').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;nBtn=+b.dataset.n;$('acO').value='';$('acO').blur();nShow()};
+$('acO').oninput=()=>{const e=$('acO'),v=e.value.replace(/\D/g,'').replace(/^0+/,'');e.value=+v>MOST?String(MOST):v;nShow()};$('acO').onfocus=$('acO').onblur=nShow;
+function acStart(err){acPart('acForm');const no=inClaude(),n=MI.n||50;$('acNet').hidden=$('acLk').hidden=no;$('acNo').hidden=!no;if(!no&&!err){const n=k=>((MI.a[k]||GM.a[k])||{}).u||'';$('acL').value=n('l');$('acC').value=n('c')}if(!err){nBtn=[20,50,100].includes(n)?n:50;$('acO').value=nBtn===n?'':n}$('acErr').textContent=err||'';wantH('acPic',1,()=>MAPS.cardPic('desert'));
+ acFoot(no?[{t:'Choose a PGN file',c:'primary go',f:()=>$('fGam').click()}]:[{t:'Look through',c:'primary go',f:acGo},{t:'Use a PGN file instead',c:'plain',f:()=>$('fGam').click()}]);$('acF')._k='';nShow()}
 const acWork=(t,k)=>{acPart('acBusy');$('acWhat').textContent=t;$('acNum').textContent='';$('acBar').style.width=(k||3)+'%';acFoot([{t:'Stop',c:'plain',f:()=>{acStop();acStart()}}])};
 const acEnd=()=>{AB=null;if(awake)awake.release().catch(()=>{});awake=null},acStop=()=>{if(AB)AB.abort();acEnd()};
 let awake=null;const stayOn=ab=>{try{navigator.wakeLock.request('screen').then(l=>{if(AB===ab)awake=l;else l.release()}).catch(()=>{})}catch(e){}}; // the screen stays on while the games are read
 async function acGo(){const todo=[['l',$('acL')],['c',$('acC')]].map(([k,e])=>[k,e.value.trim().replace(/^@/,'').replace(/\/+$/,'').replace(/^.*\//,'')]).filter(x=>x[1]);if(!todo.length){$('acErr').textContent='Type at least one username.';$('acL').focus();return}
- document.activeElement&&document.activeElement.blur();acStop();if(RD)RD.abort();const ab=AB=RD=new AbortController(),bad=[],from=GAMES.since();stayOn(ab);for(const k of['l','c'])if(MI.a[k]&&!todo.some(t=>t[0]===k&&t[1].toLowerCase()===MI.a[k].u.toLowerCase())){delete MI.a[k];MQ.g=MQ.g.filter(g=>g.s!==k)}
- acWork('Reading your games');const X=todo.map(([k,u])=>({k,o:{u,t:0},L:[],n:0})),sum=()=>X.reduce((a,x)=>a+x.n,0);let last=0,go;const first=new Promise(r=>go=r);
+ document.activeElement&&document.activeElement.blur();acStop();if(RD)RD.abort();const ab=AB=RD=new AbortController(),bad=[],max=nPick();MI.n=max;stayOn(ab);for(const k of['l','c'])if(MI.a[k]&&!todo.some(t=>t[0]===k&&t[1].toLowerCase()===MI.a[k].u.toLowerCase())){delete MI.a[k];MQ.g=MQ.g.filter(g=>g.s!==k)}
+ acWork('Reading your games');const X=todo.map(([k,u])=>({k,o:{u,t:Date.now()},L:[],all:[]})),sum=()=>X.reduce((a,x)=>a+x.all.length,0),few=Math.min(30,max);let last=0,go;const first=new Promise(r=>go=r);
  // the first games are enough to begin, the rest is read behind the next page
- const see=()=>{if(X.every(x=>x.end||x.n>=30)||sum()>=200)return go();if(Date.now()-last>80){last=Date.now();$('acNum').textContent=nGames(sum());$('acBar').style.width=5+95*X.reduce((a,x)=>a+(x.end?1:Math.min(1,x.n/30)),0)/X.length+'%'}};
- const all=Promise.all(X.map(async x=>{try{await readGames(x,from,ab.signal,see)}catch(e){x.bad=!x.n;if(x.bad)bad.push([e.k==='name'||e.k==='busy'?e.k:'net',x.k])}x.end=true;if(ab.signal.aborted)go();else see()}));
- await first;if(ab.signal.aborted)return;if(AB===ab)acEnd();for(const x of X)if(!x.bad){MI.a[x.k]=x.o;queue(x)}MI.off=false;saveMI();saveMQ();
+ const see=()=>{if(X.every(x=>x.end||x.all.length>=few)||sum()>=200)return go();if(Date.now()-last>80){last=Date.now();$('acNum').textContent=nGames(Math.min(max,sum()));$('acBar').style.width=5+95*X.reduce((a,x)=>a+(x.end?1:Math.min(1,x.all.length/few)),0)/X.length+'%'}};
+ const all=Promise.all(X.map(async x=>{try{await readGames(x,max,ab.signal,see);queue(x)}catch(e){x.bad=!x.all.length;x.cut=!x.bad;queue(x);if(x.bad)bad.push([e.k==='name'||e.k==='busy'?e.k:'net',x.k])}x.end=true;if(ab.signal.aborted)go();else see()}));
+ await first;if(ab.signal.aborted)return;if(AB===ab)acEnd();if(X.some(x=>x.all.length)){MQ.g=[];MQ.b=0;MQ.w=[];MQ.rd=max;MI.at=Date.now()}for(const x of X)if(!x.bad){newest(x.o,x.all);MI.a[x.k]=x.o;queue(x)}MI.off=false;saveMI();saveMQ();
  const err=bad.length>1&&bad.every(x=>x[0]==='net')?'Lichess and Chess.com did not answer. Check your internet, then try again.':bad.map(x=>FAIL[x[0]](x[1])).join(' '),good=sum();
- all.then(()=>{if(RD===ab)RD=null;if(good&&!ab.signal.aborted)found(0)});if(view!=='acc')return look();if(!good)return acStart(err||'No games from the last 6 months found on '+todo.map(t=>SITE[t[0]]).join(' and ')+'.');acMsg=err;acState();look()}
+ // everything is read: keep the latest ones of both sites together
+ all.then(()=>{if(RD===ab)RD=null;if(!good||ab.signal.aborted)return;latest(X,max);if(X.some(x=>x.cut))acMsg='The connection broke. '+nGames(Math.min(max,sum()))+' were read.';else if(!MQ.b)toast('You have already looked through these games');found(0)});if(view!=='acc')return look();if(!good)return acStart(err||'No games found on '+todo.map(t=>SITE[t[0]]).join(' and ')+'.');acMsg=err;acState();look()}
 let acMsg='';
 async function acFile(txt,who){const L=[];try{const r=await GAMES.file(txt,who||names(),g=>L.push(g));if(r.ask){acPart('acRes');$('bAcEdit').hidden=true;$('acRes').innerHTML='<h2>Which player are you?</h2><p class="aci">Both names are in this file equally often.</p>';acFoot([...r.ask.map(n=>({t:n,c:'',f:()=>acFile(txt,[n])})),{t:'Cancel',c:'plain',f:()=>acStart()}]);return}
-  const n=L.filter(g=>g.t*1000>=GAMES.since()).length;if(!n)return acStart(L.length?'All '+nGames(L.length)+' in this file are older than 6 months.':'No games found in this file.');MI.a.f={u:r.me,t:Date.now()};MI.off=false;saveMI();enqueue(L);acMsg='';acState();look()}catch(e){acStart('No games found in this file.')}}
+  const n=L.filter(real);if(!n.length)return acStart('No games found in this file.');MI.n=nPick();MI.at=Date.now();MI.a.f={u:r.me,t:Date.now()};MI.off=false;saveMI();const add=enqueue(n.slice(0,MI.n));acMsg='';if(!add)toast('You have already looked through these games');acState();look()}catch(e){acStart('No games found in this file.')}}
 $('fGam').onchange=async e=>{const f=[...e.target.files];if(!f.length)return;acStop();acWork('Reading your file',30);let t='';try{for(const x of f)t+=PGN.decode(await x.arrayBuffer()).replace(/^\uFEFF/,'')+'\n\n'}catch(x){}e.target.value='';acFile(t)};
 // how far the check is and what it found
-function acState(){if(AB||!$('acForm').hidden&&view==='acc'&&document.activeElement&&document.activeElement.tagName==='INPUT')return;acPart('acRes');const a=PZ.mine||[],l=MQ.g.length||+!!RD,t=MQ.g.length+MQ.d.length,on=l>0&&(!resting()||!MQ.g.length),full=l>0&&!MI.off&&!on;
- $('acRes').innerHTML=(acMsg?'<p class="err">'+esc(acMsg)+'</p>':'')+'<h2>'+(!l?'All games checked':on?'Checking your games':MI.off?'The check is paused':'Enough puzzles for now')+'</h2><p class="aci">'+(!l?nGames(t)+' from the last 6 months. '+(MI.a.l||MI.a.c?'New games are added by themselves.':'Add a newer file when you have played more.'):MQ.d.length+' of '+nGames(t)+(RD?' so far':'')+(MI.off?'.':', newest first. '+(full?'It goes on when you have solved some.':'You can train meanwhile. It goes on while the app is open.')))+'</p><span class="bar"><i style="width:'+100*MQ.d.length/Math.max(1,t)+'%"></i></span>'
-  +'<div class="g panel" id="acK">'+GAMES.KIND.map((k,i)=>'<div class="row"><span>'+k+'</span><span>'+a.filter(p=>p.c===i).length+'</span></div>').join('')+'</div><p class="muted small acw">'+Object.entries(MI.a).map(([k,x])=>esc(k==='f'?'PGN file: '+x.u:SITE[k]+': '+x.u)).join('<br>')+'</p>';
- const k=a.length+'|'+(l>0)+MI.off+acFrom;if($('acF')._k===k&&$('acF').children.length)return;acFoot([a.length?{t:'Open the book',c:'primary go',f:()=>{openSet='mine';show('set')}}:{t:'Back to my books',c:'primary',f:()=>show('tac')},...(l?[{t:MI.off?'Go on':'Pause the check',c:'plain',f:()=>{MI.off=!MI.off;saveMI();acState();look()}}]:[])]);$('acF')._k=k}
+function acState(){if(AB||!$('acForm').hidden&&view==='acc'&&document.activeElement&&document.activeElement.tagName==='INPUT')return;acPart('acRes');const a=PZ.mine||[],l=MQ.g.length||+!!RD,w=l?0:fresh().length,row=(t,n)=>'<div class="row"><span>'+t+'</span><span>'+n+'</span></div>';
+ $('acRes').innerHTML=(acMsg?'<p class="err">'+esc(acMsg)+'</p>':'')+'<h2>'+(l?MI.off?'The check is paused':'Checking your games':w?pl(w,'new game')+' to add':'All games checked')+'</h2><p class="aci">'+(l?(MQ.b-MQ.g.length)+' of '+nGames(MQ.b)+(RD?' so far':'')+(MI.off?'.':', newest first. You can train meanwhile. It goes on while the app is open.'):w?'You have played since the last time. Your puzzles and your progress stay as they are.':MI.a.l||MI.a.c?'When you have played more, you can add the new games here.':'Add a newer file when you have played more.')+'</p>'+(l?'<span class="bar"><i style="width:'+100*(MQ.b-MQ.g.length)/Math.max(1,MQ.b)+'%"></i></span>':'')
+  +'<div class="g panel acK">'+row('Games looked through',MQ.d.length)+row('Puzzles in the book',a.length)+row('Solved',solved(a))+(MI.at?row('Last added',new Date(MI.at).toLocaleDateString('en-GB',{day:'numeric',month:'long'})):'')+'</div><h2 class="ach">Found so far</h2><div class="g panel acK">'+GAMES.KIND.map((k,i)=>row(k,a.filter(p=>p.c===i).length)).join('')+'</div><p class="muted small acw">'+Object.entries(MI.a).map(([k,x])=>esc(k==='f'?'PGN file: '+x.u:SITE[k]+': '+x.u)).join('<br>')+'</p>';
+ const k=[a.length>0,l>0,w,MI.off,acFrom].join('|');if($('acF')._k===k&&$('acF').children.length)return;const other={t:'Choose another number',c:'plain',f:()=>acStart()};acFoot([w?{t:'Add '+pl(w,'new game'),c:'primary go',f:addNew}:a.length?{t:'Open the book',c:'primary go',f:()=>{openSet='mine';show('set')}}:{t:'Back to my books',c:'primary',f:()=>show('tac')},l?{t:MI.off?'Go on':'Pause the check',c:'plain',f:()=>{MI.off=!MI.off;saveMI();acState();look()}}:other]);$('acF')._k=k}
 $('bAcX').onclick=()=>{acStop();if(acFrom==='cfg'){show('home');$('bSet').click()}else{if(acFrom==='set')openSet='mine';show(acFrom==='set'&&!PZ.mine?'tac':acFrom)}};$('bAcEdit').onclick=()=>acStart();$('gAcc').onclick=()=>{$('dSet').close();openAcc('cfg')};
-for(const i of['acL','acC'])$(i).onkeydown=e=>{if(e.key==='Enter')acGo()};
+for(const i of['acL','acC','acO'])$(i).onkeydown=e=>{if(e.key==='Enter'){if(i==='acO')e.target.blur();else acGo()}};
 
 // ---------- from tab to tab. Only transform and opacity move, that is what a phone can do smoothly ----------
 // Home and a map: the pawn stays on its stone while the small map becomes the whole one. 
@@ -989,7 +1023,7 @@ for(const d of document.querySelectorAll('dialog')){const close=d.close.bind(d),
 // ---------- start ----------
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(fT);flush()}else{if(AC)AC.resume().catch(()=>{});refresh();newGames();if(synced&&Date.now()-lastPull>60000)pull()}});
 setInterval(()=>{if(view==='home'&&!document.querySelector('dialog[open]'))renderHome()},60000);
-(async()=>{applySet();await idbOpen();const all=await idbAll(),ks=Object.keys(all).sort((a,b)=>rank(a)-rank(b));for(const k of ks)if(rank(k)<3)mergeDoc(k,all[k]);assemble();for(const k of ks)if(rank(k)===3)mergeDoc(k,all[k]);assemble();applySet();if(all.mq&&Array.isArray(all.mq.g))MQ={g:all.mq.g,d:all.mq.d||[]};show('home');early();setTimeout(newGames,2500);
+(async()=>{applySet();await idbOpen();const all=await idbAll(),ks=Object.keys(all).sort((a,b)=>rank(a)-rank(b));for(const k of ks)if(rank(k)<3)mergeDoc(k,all[k]);assemble();for(const k of ks)if(rank(k)===3)mergeDoc(k,all[k]);assemble();applySet();if(all.mq&&Array.isArray(all.mq.g)){const q=all.mq,d=q.d||[];MQ={g:q.g,d,b:q.b===undefined?q.g.length+d.length:q.b,w:q.w||[],...(q.rd?{rd:q.rd}:{})}};show('home');early();setTimeout(newGames,2500);
  syncText()})();
 
 
@@ -1015,7 +1049,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='28 December 2026, 22:09';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='28 December 2026, 22:47';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
