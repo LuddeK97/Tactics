@@ -1,8 +1,8 @@
 # Tactics
 
-A chess trainer for the phone. Tactics: add your own PGN files and train them with spaced repetition, at random or by motif; also has Puzzle storm and Knight dash. Openings: lines as stones on a hand-drawn map, with short explanations and reviews, in the order in which you meet them in your own games. Works offline once it has been opened from the home screen with internet.
+A chess tactics trainer for the phone. Add your own PGN files and train them with spaced repetition, at random or by motif. Every file is a road on its own hand-drawn map. The book "My mistakes" is made from your own games: Stockfish looks for missed mates, missed wins, lost pieces and missed defences on the phone. Also has Puzzle storm and Knight dash. Works offline once it has been opened from the home screen with internet.
 
-Your files and progress stay on your device. Nothing is uploaded. If you type in a Lichess or Chess.com username, the app reads that player's public games straight from that site to put the lines you meet most often first.
+Your files and progress stay on your device. Nothing is uploaded. If you type in a Lichess or Chess.com username, the app reads that player's public games of the last 6 months straight from that site.
 
 ## Third-party parts
 

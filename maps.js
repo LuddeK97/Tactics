@@ -1,4 +1,4 @@
-// The opening maps. Every chapter gets a land: MAPS.build() draws the whole road of a chapter in one still picture
+// The maps of the tactics books. Every book gets a land: MAPS.build() draws its whole road in one still picture
 // plus a few parts that move by themselves (live). MAPS.home() draws the small map on the start page.
 // Needs art.js (A stones and pieces, SC road and pier, TW town, FO forest, WL jungle).
 const MAPS=(()=>{
@@ -23,7 +23,13 @@ forest:{ink:'#17153a',a:'#1a4634',b:'#20513d',sh:'#123528',tint:'13,38,29',btn:'
 jungle:{ink:'#0b2a28',a:'#2a3a17',b:'#33451c',sh:'#1c280e',tint:'22,32,11',btn:'#1c8376',bar:'#35bba9',stone:'#1c280e',page:'15,22,8',
  lit:{base:'#35bba9',rim:'#30ae9e',ridge:'#1f857a',tl:'#2aa192',bl:'#2da797',tr:'#176a62',br:'#176a62',mid:'#1e7d73'},
  dim:{base:'#258a7e',line:'#17655c',rim:'#258a7e',ridge:'#1a6b62',tl:'#20796f',bl:'#227f74',tr:'#13534c',br:'#13534c',mid:'#175f57'},
- sign:{sh:'#1c280e',legD:'#5d3b28',edge:'#5d3b28',rim:'#a9744c',face:'#f1e2c6',t:'#123c38',t2:'#1e7d73'}}};
+ sign:{sh:'#1c280e',legD:'#5d3b28',edge:'#5d3b28',rim:'#a9744c',face:'#f1e2c6',t:'#123c38',t2:'#1e7d73'}},
+desert:{ink:'#35130b',a:'#6b301b',b:'#783820',sh:'#4d1f11',tint:'53,23,14',btn:'#c4492c',bar:'#ee7a58',stone:'#4d1f11',page:'36,15,9',
+ lit:{base:'#e8694a',rim:'#dd6041',ridge:'#b3472d',tl:'#cf5637',bl:'#d45b3c',tr:'#963822',br:'#963822',mid:'#ac4129'},
+ dim:{base:'#b04a30',line:'#87331e',rim:'#b04a30',ridge:'#8d3a25',tl:'#9c4029',bl:'#a1442c',tr:'#742c1a',br:'#742c1a',mid:'#81331f'},
+ sign:{sh:'#4d1f11',legD:'#5d3b28',edge:'#5d3b28',rim:'#a9744c',face:'#f1e2c6',t:'#43190e',t2:'#a5452b'}}};
+// a land with the colours of the two sides: me = whose pawn walks the road, opp = whose pieces stand on the big stones
+const landOf=(land,me='w')=>({...LANDS[land],me,opp:me==='w'?'b':'w'});
 
 // checkered floor as plain squares: a pattern can show thin seams when it is scaled
 function floor(a,b,ox,oy,x0,y0,x1,y1){let d='';for(let j=Math.floor((y0-oy)/SY)-1;oy+(j-1)*SY<y1;j++)for(let i=Math.floor((x0-ox)/SX)-1;ox+(i-1)*SX<x1;i++)if(!(i&1)&&!(j&1))d+=`M${f(ox+i*SX)} ${f(oy+(j-1)*SY)}l${SX} ${SY}l${-SX} ${SY}l${-SX} ${-SY}z`;
@@ -37,12 +43,12 @@ function stone(L,q,r,fx={}){const mk=B=>{const C={...B,ink:L.ink,sh:L.stone};if(
  if(gp>0){const G=A.stone(mk(win),null,{k:K});
   if(gp>=1)s+=G;else{const X=-78+gp*160;s+=clip(poly([[-120,-60],[X+26,-60],[X-26,70],[-120,70]]),G)+clip(rp(A.dia(37*K,31.6*K),9),p(poly([[X+26,-60],[X+37,-60],[X-15,70],[X-26,70]]),'#fff6da','opacity=".85"'))}
   if(!q.piece&&!q.now){const c=fx.chk??1;if(c>0)s+=A.check(win.chk,c)}}
- if(q.piece){const fall=fx.fall??(q.done?1:0);s+=g(0,3,S.piece(q.piece,'b',fall),1.02)}
+ if(q.piece){const fall=fx.fall??(q.done?1:0);s+=g(0,3,S.piece(q.piece,L.opp||'b',fall),1.02)}
  // how often the line was met: a tag on the side where the road does not go on
  if(q.met)s+=g(tri(r+1)>tri(r)?-28:28,-25,A.badge(q.met+'×',{ink:L.ink}));
  return s}
 const sel=(L,big)=>{const K=big?1.13:1;return st(rp(A.dia(41.5*K,35.6*K,3),10),'#fff',3)};
-const pawnAt=(sx=1,sy=1,rot=0,z=0)=>(z>.5?el(-1.5-z*.1,4,20*(1-z*.006),15*(1-z*.006),'#000',`opacity="${f(.24*(1-z*.009))}"`):'')+`<g transform="translate(0 ${f(-1-z)}) rotate(${f(rot)}) scale(${f(1.02*sx)} ${f(1.02*sy)})">${z>.5?A.noShadow(()=>A.pawn('w')):A.pawn('w')}</g>`;
+const pawnAt=(sx=1,sy=1,rot=0,z=0,me='w')=>(z>.5?el(-1.5-z*.1,4,20*(1-z*.006),15*(1-z*.006),'#000',`opacity="${f(.24*(1-z*.009))}"`):'')+`<g transform="translate(0 ${f(-1-z)}) rotate(${f(rot)}) scale(${f(1.02*sx)} ${f(1.02*sy)})">${z>.5?A.noShadow(()=>A.pawn(me)):A.pawn(me)}</g>`;
 
 // ---------- the objects beside the road. y = middle of the bay (the road is on the other side there).
 // Each gives {under, o: [[y, picture], ...], live: [...]}; land: outlines of land in the sea; low = room for a sign below
@@ -90,10 +96,28 @@ jungle:{
  right:[
   (y,low)=>({sign:[320,y+104],under:el(308,y+(low?-14:14),84,64,LANDS.jungle.sh),o:[[y+44,g(320,y+(low?-24:4),WL.cenote(),.94)]]}),
   (y,low)=>({sign:[318,y+94],under:el(352,y+(low?-12:12),42,15,LANDS.jungle.sh)+el(300,y+(low?26:64),40,14,LANDS.jungle.sh),o:[[y+8,g(366,y+(low?-18:6),WL.jungleTree(),1)],[y+110,g(384,y+(low?40:108),WL.bloom(),.86)]],
-   live:[live(306,y+(low?14:52),g(0,0,WL.plant(1,0,.6),.8),'sway2',[-80,-80,160,110])]})]}};
+   live:[live(306,y+(low?14:52),g(0,0,WL.plant(1,0,.6),.8),'sway2',[-80,-80,160,110])]})]},
+desert:{
+ left:[
+  (y,low)=>({sign:[66,y+126],under:g(82,y+(low?40:64),p('M-4 2L-88 -46L-118 -28L-34 22Z',LANDS.desert.sh)),o:[[y+30,g(70,y+(low?46:70),WL.hacienda(),1.02)]]}),
+  (y,low)=>({sign:[62,y+92],under:el(40,y+(low?16:58),34,11,LANDS.desert.sh)+el(100,y+(low?30:80),11,5,LANDS.desert.sh)+(low?'':el(26,y-56,20,8,LANDS.desert.sh)),
+   o:[[y+56,g(48,y+(low?12:54),WL.nopal(),1)],[y+78,g(104,y+(low?28:78),WL.pot(),.72)]],live:low?[]:[live(30,y-60,g(0,0,WL.agave(1),.86),'sway2',[-50,-60,100,80])]})],
+ right:[
+  (y,low)=>{let u='';const o=[];for(const[a,b]of low?[[0,0],[1,0],[2,0],[1,-1],[2,-1],[3,0],[2,1],[3,1]]:[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[1,2],[2,2],[0,2],[1,-1],[2,-1],[3,0],[3,1]]){const x=262+(a+b)*27,v=y+(low?-2:0)+(b-a)*23;if(x>430)continue;u+=el(x-4,v+4,20,8,LANDS.desert.sh);o.push([v,g(x,v,WL.agave(1,Math.sin(x*.7+v)*1.4),.86)])}return{sign:[318,y+98],under:u,o}},
+  (y,low)=>({sign:[318,y+96],under:g(334,y+(low?24:46),p('M10 0L-60 34L-104 20L-60 -30Z',LANDS.desert.sh)),o:[[y+36,g(340,y+(low?28:50),WL.mesa(),.92)]]}),
+  (y,low)=>({sign:[318,y+94],under:el(338,y+(low?22:58),34,10,LANDS.desert.sh)+el(386,y+(low?-34:6),26,9,LANDS.desert.sh)+(low?'':el(296,y+92,20,8,LANDS.desert.sh)),o:[[y+56,g(350,y+(low?20:56),WL.saguaro(),1.04)],[y+2,g(390,y+(low?-38:2),WL.nopal(),.7)]],
+   live:low?[]:[live(300,y+88,g(0,0,WL.agave(1),.86),'sway3',[-50,-60,100,80])]})]}};
 
-// ---------- one chapter. rows = stones from the bottom up, signs = [{row, name, sub}]
-function build(land,rows,signs){const L=LANDS[land],R=rows.length,H=TOP+(R-1)*SY+FOOT,Y=r=>H-FOOT-r*SY,X=r=>MID+tri(r)*SX,yb=Y(0)-4;
+// ---------- one book. rows from the bottom up: a stone, {gap} = a step with nothing on it, {gap, gate: {n, s}} = a gate with the name of the chapter
+// a wooden gate over the road with the name of a chapter. A long name gets smaller letters, a very long one is cut
+const GN=27,gateW=n=>Math.max(58,Math.min(n.length,GN)*5.1*Math.min(1,20/Math.max(20,Math.min(n.length,GN)))+18);
+const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const gate=(L,t,land)=>{const n=t.n.length>GN?t.n.slice(0,GN-1).trim()+'…':t.n,W2=gateW(n),fs=f(15.5*20/Math.max(20,n.length)),post=(x)=>el(x-7,9,15,6,L.sh,'opacity=".75"')+(land==='coast'?st('M'+(x-9)+' 8a9 4 0 1 0 18 0a9 4 0 1 0 -18 0','#1c6488',2.4):'')+p(rp([[x-5,-80],[x+5,-80],[x+5,8],[x,11],[x-5,8]],1.5),'#7f5236')+p(rp([[x+1,-80],[x+5,-80],[x+5,8],[x+1,10]],1),'#5d3b28')+p(rp([[x-7,-86],[x+7,-86],[x+7,-78],[x-7,-78]],2),'#a9744c');
+ return post(-W2+9)+post(W2-9)+g(0,-55,p(rp([[-W2,-22],[W2,-22],[W2,22],[-W2,22]],5),'#4b2d1e')+p(rp([[-W2,-24],[W2,-24],[W2,18],[-W2,18]],5),'#a9744c')+p(rp([[-W2+4,-20],[W2-4,-20],[W2-4,14],[-W2+4,14]],3),L.btn)+p(rp([[-W2+4,-20],[W2-4,-20],[W2-4,-16.500],[-W2+4,-16.500]],1),'#fff','opacity=".16"')
+  +`<text x="0" y="-2" font-family="Mont" font-weight="900" font-size="${fs}" text-anchor="middle" fill="#fff">${esc(n)}</text><text x="0" y="10.500" font-family="Mont" font-weight="800" font-size="9.8" text-anchor="middle" fill="#fff" opacity=".86">${esc(t.s)}</text>`)};
+// the gate stands over the road, but never outside the screen
+const gateX=(x,n)=>{const w=gateW(n)+9;return Math.max(w,Math.min(W-w,x))};
+function build(land,rows,signs,me){const L=landOf(land,me),R=rows.length,H=TOP+(R-1)*SY+FOOT,Y=r=>H-FOOT-r*SY,X=r=>MID+tri(r)*SX,yb=Y(0)-4;
  let s=floor(L.a,L.b,MID,yb,-WIDE,-200,W+WIDE,H+200),under='',over='';const O=[],LV=[],lands=[],pines=[];
  // bays: right at rows 0, 8, 16…, left at rows 4, 12, 20…
  const bays=[];for(let r=0;r<R-1;r+=4)bays.push({r,side:r%8?'left':'right',y:Y(r),sign:null});
@@ -126,23 +150,25 @@ function build(land,rows,signs){const L=LANDS[land],R=rows.length,H=TOP+(R-1)*SY
  if(land!=='coast'){const y0=Y(0),y9=Y(R-1); // something to stand below the first stone and above the last one
   if(land==='town'){under+=el(330,y0+256,27,13,L.sh)+el(40,y0+206,27,13,L.sh)+el(60,y9-112,27,13,L.sh)+el(330,y9-120,27,13,L.sh);O.push([y0+250,g(338,y0+250,TW.orangeTree(1),.96)],[y0+200,g(48,y0+200,TW.orangeTree(2),.9)],[y9-118,g(68,y9-118,TW.orangeTree(0),.9)],[y9-126,g(338,y9-126,TW.orangeTree(3),.9)])}
   if(land==='forest')pines.push([44,y0+210,1.05],[96,y0+190,.7],[356,y0+262,1],[306,y0+236,.74],[60,y9-108,.9],[108,y9-140,.7],[330,y9-116,1],[288,y9-150,.7]);
+  if(land==='desert'){under+=el(330,y0+252,34,11,L.sh)+el(36,y0+214,34,10,L.sh)+el(48,y9-112,34,10,L.sh)+el(344,y9-116,26,9,L.sh)+el(110,y0+250,20,8,L.sh);O.push([y0+248,g(340,y0+248,WL.nopal(),1)],[y0+212,g(48,y0+212,WL.saguaro(),.98)],[y0+247,g(114,y0+246,WL.agave(1),.86)],[y9-114,g(60,y9-114,WL.saguaro(),.9)],[y9-120,g(350,y9-120,WL.nopal(),.8)])}
   if(land==='jungle'){under+=el(330,y0+246,48,16,L.sh)+el(40,y0+216,40,14,L.sh)+el(50,y9-114,42,14,L.sh)+el(336,y9-112,42,14,L.sh);LV.push(live(340,y0+232,g(0,0,WL.plant(1,1,1.7),1.02),'sway',[-90,-90,180,130]),live(46,y0+204,g(0,0,WL.plant(1,0,2.6),.9),'sway2',[-90,-90,180,130]));O.push([y9-124,g(56,y9-124,WL.plant(1,0,.3),.9)],[y9-120,g(344,y9-120,WL.jungleTree(),.9)])}}
  for(const[x,y,k]of pines){under+=g(x,y,p('M4 3L-30 26L-46 40L-58 26L-40 18Z',L.sh),k);O.push([y,g(x,y,FO.pine(112,38),k)])}
  O.sort((a,b)=>a[0]-b[0]);
- let road='';for(let r=R-1;r>=0;r--)road+=`<g data-r="${r}" transform="translate(${f(X(r))} ${f(Y(r)-4)})">${stone(L,rows[r],r)}</g>`;
+ let road='';for(let r=R-1;r>=0;r--)if(rows[r].gap){if(rows[r].gate)road+=g(gateX(X(r),rows[r].gate.n),Y(r)-4,gate(L,rows[r].gate,land))}else road+=`<g data-r="${r}" transform="translate(${f(X(r))} ${f(Y(r)-4)})">${stone(L,rows[r],r)}</g>`;
  return{L,H,X,Y,still:s+under+over+O.map(q=>q[1]).join(''),road,live:LV}}
 
 // ---------- the small map on the start page: the next stone and what comes after it, drawn for the space it has.
 // at(i) gives the stone i steps from the pawn (null = no stone there)
-function home(land,at,up=4,par=0,nb=0){const L=LANDS[land],DX=34,y0=300,y1=y0-4,ph=5,c=r=>S.tri[((r+ph)%8+8)%8],X=MID+DX;let s=floor(L.a,L.b,X+SX,y1,-WIDE,-420,W+WIDE,700);
+function home(land,at,up=4,par=0,nb=0,me='w'){const L=landOf(land,me),DX=34,y0=300,y1=y0-4,ph=5,c=r=>S.tri[((r+ph)%8+8)%8],X=MID+DX;let s=floor(L.a,L.b,X+SX,y1,-WIDE,-420,W+WIDE,700);
  if(land==='coast'){const cells=[];for(let r=-3;r<=16;r++)cells.push([c(r),r]);const P=S.pier(cells,y1,wood),d=cr([[352,120],[332,150],[324,184],[336,218],[368,240],[430,244],[470,200],[430,110]]);
   s+=st(d,sea.s1,40)+st(d,sea.s2,20)+st(d,sea.foam,6)+p(d,'#c08c47')+clip(d,g(370,222,A.palmShadow(66,-8,.8,sand)));for(const[x,y]of[[40,190],[60,346],[258,206],[214,338]])s+=S.wave(x,y,sea.wv);
   s+=g(DX,0,g(-9,16,`<g opacity=".55">${cells.map(([a,r])=>{const[x,y]=S.xy(a,r,y1);return p(poly(A.dia(54,46.2,y,x)),L.sh)}).join('')}</g>`)+P.post+P.s);const b=boat(74,278,.7);s+=g(372,222,A.palm(66,-8,.8))+b.under+g(74,278,b.live[0].s)}
  if(land==='town')s+=g(74,328,TW.churchShadow(L.sh),.72)+g(74,328,TW.church(),.72)+el(350,252,26,12,L.sh)+g(364,244,TW.orangeTree(0),.84);
  if(land==='forest')s+=g(80,330,p('M0 0L-50 -42L-80 -26L-30 20Z',L.sh),.9)+[[24,232,.7],[376,232,.86],[340,196,.62]].map(([x,y,k])=>g(x,y,p('M4 3L-30 26L-46 40L-58 26L-40 18Z',L.sh)+FO.pine(112,38),k)).join('')+g(82,328,FO.cabin(),.9)+g(24,346,FO.pine(112,38),.6);
+ if(land==='desert')s+=g(84,322,p('M-4 2L-88 -46L-118 -28L-34 22Z',L.sh),.8)+g(74,326,WL.hacienda(),.8)+el(352,240,30,9,L.sh)+g(364,238,WL.saguaro(),.86)+el(318,262,18,7,L.sh)+g(322,259,WL.agave(1),.78);
  if(land==='jungle')s+=g(78,330,p('M0 0L-89 -75L-122 -58L-34 18Z',L.sh),.7)+g(78,330,WL.pyramid(),.7)+el(362,238,40,14,L.sh)+g(368,230,WL.plant(1,1),.86)+g(330,250,WL.bloom(),.7);
  let road='';for(let r=up;r>=-1;r--){const q=at(r);if(!q)continue;road+=g(X+c(r)*SX,y0-r*SY-4,stone(L,r===up?{...q,n:null}:q,(r+par)&1))}
- const px=X+c(0)*SX;return{L,svg:s+road+g(px,y0-1,pawnAt()),pawn:[px,y0],bubble:nb?S.bubble(X+c(1)*SX,y0-SY-93,L.ink):S.bubble(px,y0-70,L.ink)}}
+ const px=X+c(0)*SX;return{L,svg:s+road+g(px,y0-1,pawnAt(1,1,0,0,me)),pawn:[px,y0],bubble:nb?S.bubble(X+c(1)*SX,y0-SY-93,L.ink):S.bubble(px,y0-70,L.ink)}}
 
 // ---------- pictures for the pages: chapter cards and the puzzle corner
 const GR={a:'#16181b',b:'#1e2125',ink:'#0d0e10',sh:'#0c0d0f'},GS={base:'#585e67',line:'#3b4047',rim:'#555b64',ridge:'#41464d',tl:'#4c525a',bl:'#4f555d',tr:'#31353b',br:'#31353b',mid:'#3d4249',ink:GR.ink,sh:GR.sh},GG={...S.GOLD,ink:GR.ink,sh:GR.sh,line:null};
@@ -155,6 +181,7 @@ const CARD={
 coast:()=>{const b=boat(252,122,.82);return isle(cr([[318,-30],[306,14],[322,46],[356,62],[420,60],[420,-40]]))+S.wave(196,60,sea.wv)+S.wave(330,140,sea.wv)+S.wave(176,132,sea.wv)+g(346,50,A.palm(74,-10,.8))+b.under+g(252,122,b.live[0].s)},
 town:()=>g(262,158,TW.churchShadow(LANDS.town.sh),.76)+g(262,158,TW.church(),.76),
 forest:()=>{const d=cr([[180,176],[212,150],[262,138],[330,140],[400,132],[400,220],[180,220]]);return p(d,'#143c36','stroke="#2d6a4a" stroke-width="8"')+p(d,'#2a90ab')+S.wave(330,160,'#8fd6de')+g(262,140,FO.falls()+FO.foam(),.84)+g(344,64,FO.pine(),.62)+g(180,96,FO.pine(),.6)},
+desert:()=>g(262,150,p('M-4 2L-88 -46L-118 -28L-34 22Z',LANDS.desert.sh),.86)+g(252,152,WL.hacienda(),.86)+el(346,146,22,7,LANDS.desert.sh)+g(348,144,WL.saguaro(),.6),
 jungle:()=>g(262,158,p('M0 0L-89 -75L-122 -58L-34 18Z',LANDS.jungle.sh),.72)+g(262,158,WL.pyramid(),.72)+g(350,100,WL.plant(1,1),.6)};
 const cardPic=land=>`<svg viewBox="0 0 362 172" preserveAspectRatio="xMaxYMid slice">${floor(LANDS[land].a,LANDS[land].b,181,96,-400,0,362,172)}${CARD[land]()}</svg>`;
-return{LANDS,build,home,stone,sel,pawnAt,tri,W,MID,SX,SY,FOOT,mate,three,tiles,cardPic,bubble:(L,dx)=>S.bubble(0,0,L.ink,1,dx)}})();
+return{LANDS,landOf,build,home,stone,sel,pawnAt,tri,W,MID,SX,SY,FOOT,mate,three,tiles,cardPic,bubble:(L,dx)=>S.bubble(0,0,L.ink,1,dx)}})();

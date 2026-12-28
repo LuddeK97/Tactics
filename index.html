@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Pocket tactics</title>
-<meta name="description" content="Chess trainer with spaced repetition: tactics and openings. Works offline.">
+<meta name="description" content="Chess tactics trainer with spaced repetition. Works offline.">
 <meta name="theme-color" content="#050505"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tactics"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png?v=4"><link rel="icon" href="icon-192.png?v=4">
@@ -13,44 +13,31 @@
 <section id="vHome" class="view tabv">
  <div class="hin"><div id="hMap" aria-hidden="true"></div><div class="hf1"></div><div class="hf2"></div><div id="hMel"><div id="hFloor" aria-hidden="true"></div></div>
  <div id="hHead"><div class="hrr"><h1 id="hStreak"></h1><span id="hBest"></span><button id="bSet" class="icon g" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button></div><div id="hDays" role="img"></div></div>
- <div class="hz" id="hz1"><h2>Openings</h2><p id="hLine"></p><button id="bLines" class="go land"><svg class="i26" viewBox="0 0 26 26"><g transform="translate(1.150 .400) scale(.912)" stroke-width="1.640"><mask id="pmH" maskUnits="userSpaceOnUse" x="-2" y="-2" width="30" height="30"><path fill="#fff" stroke="none" d="M-2-2h30v30h-30z"/><path fill="#000" stroke="#000" stroke-width="2.4" d="M13 1.800a4.100 4.100 0 0 1 2.900 7h1.900v2.500h-2.300c.2 2.300 1.100 4 3 5.500v1.300c-1.400 1.100-3.300 1.600-5.500 1.600s-4.100-.5-5.500-1.600v-1.300c1.900-1.500 2.800-3.200 3-5.500H8.200V8.800h1.900a4.100 4.100 0 0 1 2.900-7z"/></mask><g mask="url(#pmH)"><path class="s" opacity=".62" d="M13 11.100L24 17 13 22.900 2 17z"/><path class="s" opacity=".34" d="M2 17.900L13 23.800 24 17.900v2L13 25.800 2 19.900z"/></g><path class="s" d="M13 1.800a4.100 4.100 0 0 1 2.900 7h1.900v2.500h-2.300c.2 2.300 1.100 4 3 5.500v1.300c-1.400 1.100-3.300 1.600-5.500 1.600s-4.100-.5-5.500-1.600v-1.300c1.900-1.500 2.800-3.200 3-5.500H8.200V8.800h1.900a4.100 4.100 0 0 1 2.900-7z"/></g></svg><span>Train lines</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
- <div class="hz" id="hz2"><div id="hPic" aria-hidden="true"></div><h2>Puzzles</h2><p id="hPz"></p><button id="bStart" class="primary go"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path class="s" d="M4 4h4v4H4zM12 4h4v4h-4zM8 8h4v4H8zM16 8h4v4h-4zM4 12h4v4H4zM12 12h4v4h-4zM8 16h4v4H8zM16 16h4v4h-4z"/></svg><span></span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>
+ <button id="hOpen" aria-label="Open the map"></button>
+ <div class="hz" id="hz1"><h2 id="hCh"></h2><p id="hLine"></p><button id="bStone" class="go land"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path class="s" d="M4 4h4v4H4zM12 4h4v4h-4zM8 8h4v4H8zM16 8h4v4h-4zM4 12h4v4H4zM12 12h4v4h-4zM8 16h4v4H8zM16 16h4v4h-4z"/></svg><span></span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+ <div class="hz" id="hz2"><div id="hPic" aria-hidden="true"></div><h2>Today</h2><p id="hPz"></p><button id="bStart" class="primary go"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path class="s" d="M4 4h4v4H4zM12 4h4v4h-4zM8 8h4v4H8zM16 8h4v4h-4zM4 12h4v4H4zM12 12h4v4h-4zM8 16h4v4H8zM16 16h4v4h-4z"/></svg><span></span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>
 </section>
 
-<!-- OPENINGS: the map of one chapter -->
+<!-- THE MAP OF A BOOK -->
 <section id="vOpen" class="view tabv" hidden>
  <div id="oScroll"><div id="oMap"></div></div>
- <header id="oHead"><div><h1 id="oName"></h1><p id="oSub"></p></div><button id="bChs" class="icon g" aria-label="All chapters"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/></svg></button></header>
- <div id="oPan" class="g"><div class="ot"><button class="icon" id="oPrev" aria-label="Line before"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div aria-live="polite"><h2 id="oT"></h2><p id="oD"></p></div><button class="icon" id="oNext" aria-label="Next line"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><button id="oGo" class="primary go"><span></span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+ <header id="oHead"><button class="icon g" id="bMapX" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h1 id="oName"></h1><p id="oSub"></p></div></header>
+ <div id="oPan" class="g"><div class="ot"><button class="icon" id="oPrev" aria-label="Stone before"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div aria-live="polite"><h2 id="oT"></h2><p id="oD"></p></div><button class="icon" id="oNext" aria-label="Next stone"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><button id="oGo" class="primary go"><span></span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
 </section>
 
-<!-- OPENINGS: all chapters -->
-<section id="vChs" class="view" hidden>
- <header><button class="icon g" id="bChX" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="cName"></h1><button class="icon g" id="bChG" aria-label="What you meet in your games" hidden><svg viewBox="0 0 24 24"><path d="M4 6h15M4 12h10M4 18h6"/></svg></button></header>
- <div class="scroll"><div class="col"><button id="cAsk" class="g go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 20.500h12c.4-6.500-1-12.500-7.500-14L10 3.500 8.300 6.700C6.500 8 5.300 10.300 4.500 13l1.800 2.100 3-1.600c.8.100 1.700-.1 2.400-.6-.5 2.600-4.400 3.700-5.200 7.600z"/></svg><span>Sort by your own games<small>Lichess or Chess.com</small></span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div id="cOrd" class="sg2" role="group" aria-label="Order of the lines"><button data-o="my">My games</button><button data-o="">Course order</button></div><div id="cList"></div></div></div>
-</section>
-
-<!-- OPENINGS: your own games decide the order -->
+<!-- MY MISTAKES: your own games -->
 <section id="vAcc" class="view" hidden>
- <header><button class="icon g" id="bAcX" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="acT"></h1><button class="icon g" id="bAcEdit" aria-label="Change accounts" hidden><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg></button></header>
+ <header><button class="icon g" id="bAcX" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>My mistakes</h1><button class="icon g" id="bAcEdit" aria-label="Change accounts" hidden><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg></button></header>
  <div class="scroll" id="acScr"><div class="col">
-  <div id="acForm"><div id="acPic" aria-hidden="true"></div><h2>Which lines do you really meet?</h2><p>Your games from the last 6 months decide the order. The lines you meet most often come first.</p>
+  <div id="acForm"><div id="acPic" aria-hidden="true"></div><h2>A book of your own mistakes</h2><p>The app looks through your games from the last 6 months. Where you missed something clear, you get the position as a puzzle.</p>
    <div id="acNet"><label class="acr g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 20.500h12c.4-6.500-1-12.500-7.500-14L10 3.500 8.300 6.700C6.500 8 5.300 10.300 4.500 13l1.800 2.100 3-1.600c.8.100 1.700-.1 2.400-.6-.5 2.600-4.400 3.700-5.200 7.600z"/></svg><span>Lichess<input id="acL" placeholder="Username" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" enterkeyhint="done"></span></label>
    <label class="acr g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.500h12c0-2.600-1.700-3.900-3.200-4.600-.6-1.700-.7-3-.6-4.400h1.600V9.800h-1.200A3.900 3.900 0 0012 3a3.900 3.900 0 00-2.600 6.800H8.200v1.700h1.600c.1 1.400 0 2.700-.6 4.400-1.500.7-3.200 2-3.200 4.600z"/></svg><span>Chess.com<input id="acC" placeholder="Username" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="60" enterkeyhint="done"></span></label>
    <p class="lk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10.500h12v9H6zM8.500 10.500V7.500a3.500 3.500 0 017 0v3"/></svg>Only public games are read. No password needed.</p></div>
-   <p id="acNo" class="muted" hidden>Inside Claude the page cannot reach Lichess or Chess.com. Read your games in the home screen app, save a backup there and load it here in Settings. Or choose a PGN file with your games.</p>
+   <p id="acNo" class="muted" hidden>Inside Claude the page cannot reach Lichess or Chess.com. The home screen app can. Here you can choose a PGN file with your games.</p>
    <p id="acErr" class="err" role="alert"></p></div>
-  <div id="acBusy" hidden><h2 id="acWhat"></h2><p id="acNum" role="status"></p><span class="bar"><i id="acBar"></i></span><p id="acHold">This can take a minute. Keep the app open.</p></div>
+  <div id="acBusy" hidden><h2 id="acWhat"></h2><p id="acNum" role="status"></p><span class="bar"><i id="acBar"></i></span><p id="acHold">This takes a few seconds.</p></div>
   <div id="acRes" hidden></div></div></div>
  <footer id="acF"></footer><input type="file" id="fGam" multiple hidden>
-</section>
-
-<!-- OPENINGS: one line on the board -->
-<section id="vLine" class="view" hidden>
- <header><button class="icon g" id="bLnX" aria-label="Stop training"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="lHead"><b id="lT"></b><small id="lS"></small></div><button class="icon g" id="bLnFlip" aria-label="Turn board"><svg viewBox="0 0 24 24"><path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/></svg></button></header>
- <div id="lMain"><div id="lB"><div class="bw" id="lBoard"></div></div>
- <div class="scroll" id="lInfo"><div class="col"><p id="lMv"></p><div id="lTxt" aria-live="polite"></div></div></div></div>
- <footer id="lF"></footer>
 </section>
 
 <!-- TRAIN BY THEME -->
@@ -100,9 +87,9 @@
  <div class="scroll" id="tScroll"><header id="tHead"><h1>Tactics</h1></header>
  <div class="tin"><div id="tHero"><div id="tPic" aria-hidden="true"></div><div id="tText"><h2 id="tT"></h2><p id="tD"></p></div><button id="tGo" class="primary go"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path class="s" d="M4 4h4v4H4zM12 4h4v4h-4zM8 8h4v4H8zM16 8h4v4h-4zM4 12h4v4H4zM12 12h4v4h-4zM8 16h4v4H8zM16 16h4v4h-4z"/></svg><span></span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
   <div id="hEmpty" hidden><p>Choose a PGN file from your phone. Every game in it that starts from a position becomes a puzzle.</p><button id="bAdd0" class="primary">Add PGN</button><button id="bBooks">Add my two books</button><small>Used the trainer before? Open Settings and tap Load backup.</small><small id="hOff"></small></div>
+  <div class="tsec" id="hBooks"><div class="bh"><h2>Your books</h2><button id="bAddH"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add PGN</button></div><div id="hSets" class="g panel"></div><button id="bBooks2" style="width:100%;margin-top:12px;min-height:54px">Add my two books</button></div>
   <div class="tsec" id="tTh"><div class="bh"><h2>Themes</h2><button id="bThemes">All themes<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="tFour"></div></div>
   <div class="games tsec"><button class="g" id="bStorm"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span>Puzzle storm<small id="hStorm"></small></span></button><button class="g" id="bKnight"><svg viewBox="0 0 24 24"><path d="M7 20h11M8.500 17h8.500c.8-6-.8-11-7-12.500L10 7l-4.500 5 1.500 2.500 3-1.500c1 0 1.800-.3 2.500-1-.3 2.300-3.500 3-4 5z"/></svg><span>Knight dash<small id="hKnight"></small></span></button></div>
-  <div class="tsec" id="hBooks"><div class="bh"><h2>Your books</h2><button id="bAddH"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add PGN</button></div><div id="hSets" class="g panel"></div><button id="bBooks2" style="width:100%;margin-top:12px;min-height:54px">Add my two books</button></div>
  </div></div>
 </section>
 
@@ -111,16 +98,15 @@
  <div class="stats" id="hStats"></div>
  <h2 class="sec">Activity</h2><div class="g panel heat"><div id="gMon"></div><div class="hw"><div class="hd"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div><div id="gHeat"></div></div><p id="gDay"></p><div class="hk">Fewer<i class="q0"></i><i class="q1"></i><i class="q2"></i><i class="q3"></i><i class="q4"></i>More</div></div>
  <h2 class="sec" id="gThT">Weakest themes</h2><p class="muted sub" id="gThS">Tap one to train it.</p><div class="g panel" id="gThemes"></div><button id="bThAll"></button>
- <div id="gOp"><h2 class="sec">Openings</h2><div class="g panel" id="gLines"></div></div>
  <h2 class="sec">Reviews in the coming week</h2><div id="gWeek" class="g panel"></div>
  <h2 class="sec">All puzzles</h2><div class="g panel ap"><div class="seg" id="gSeg"></div><div class="key3" id="gKey"></div></div>
  <h2 class="sec">Games</h2><div class="g panel" id="gGames"></div></div></div></section>
 
-<!-- ONE FILE -->
+<!-- ONE BOOK -->
 <section id="vSet" class="view" hidden>
- <header><button class="icon g" id="bSetBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="sName"></h1><button class="icon g" id="bSetMenu" aria-label="Edit file"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg></button></header>
- <div class="scroll"><div class="col"><p id="sSum" class="muted"></p><label class="sw g panel">New puzzles from this file<input type="checkbox" id="sOn"></label><h2 class="sec">Chapters</h2><div id="sCh" class="g panel"></div></div></div>
- <footer><button id="bSetTrain" class="primary">Train this file</button></footer>
+ <header><button class="icon g" id="bSetBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="sName"></h1><button class="icon g" id="bSetMenu" aria-label="Edit book"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg></button></header>
+ <div class="scroll"><div class="col"><p id="sSum" class="muted"></p><button id="sMap" class="mp"><span id="sPic" aria-hidden="true"></span><b>Open the map</b><svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button id="sGames" class="g" hidden></button><label class="sw g panel">New puzzles from this book<input type="checkbox" id="sOn"></label><h2 class="sec">Chapters</h2><div id="sCh" class="g panel"></div></div></div>
+ <footer><button id="bSetTrain" class="primary">Train this book</button></footer>
 </section>
 
 <!-- PLAY -->
@@ -139,7 +125,7 @@
  <footer id="fDone" hidden><div id="pGrades"></div><button id="bNext" class="primary">Next puzzle</button></footer>
 </section>
 
-<nav id="tabs" aria-label="Main"><button data-v="home"><svg viewBox="0 0 26 26" aria-hidden="true"><g class="t0"><path d="M8.300 22.250H5.500V20.300h1.400v-10L5.500 8.900V3.750h2.620v1.780h3.600V3.750h2.560v1.780h3.600V3.750H20.500V8.900l-1.400 1.400v10h1.400v1.950h-2.800"/><path class="s" d="M12 7.600h2v1.700h1.800v1.900H14v1.300h2.800l-1.700 3.300c.2 2.500.8 4.300 1.900 5.500V23H9v-1.700c1.100-1.200 1.700-3 1.900-5.500l-1.700-3.300H12v-1.300h-1.800V9.300H12z"/></g><g class="t1"><path class="s" d="M4.746 3L8.873 3 8.873 4.778 10.968 4.778 10.968 3 15.095 3 15.095 4.778 17.127 4.778 17.127 3 21.254 3 21.254 9.222 19.857 10.619 19.857 19.571 21.254 19.571 21.254 23 17.825 23 17.825 21.286Q15.603 19 15.413 15.762L17.317 12.016 14.206 12.016 14.206 10.429 16.111 10.429 16.111 8.397 14.206 8.397 14.206 6.492 11.794 6.492 11.794 8.397 9.889 8.397 9.889 10.429 11.794 10.429 11.794 12.016 8.683 12.016 10.587 15.762Q10.397 19 8.175 21.286L8.175 23 4.746 23 4.746 19.571 6.143 19.571 6.143 10.619 4.746 9.222z"/></g></svg>Home</button><button data-v="open"><svg viewBox="0 0 26 26" aria-hidden="true"><g class="t0"><g transform="translate(1.150 .400) scale(.912)" stroke-width="1.640"><mask id="pm0" maskUnits="userSpaceOnUse" x="-2" y="-2" width="30" height="30"><path fill="#fff" stroke="none" d="M-2-2h30v30h-30z"/><path fill="#000" stroke="#000" stroke-width="1.6" d="M13 1.800a4.100 4.100 0 0 1 2.900 7h1.900v2.500h-2.300c.2 2.300 1.100 4 3 5.500v1.300c-1.400 1.100-3.300 1.600-5.500 1.600s-4.100-.5-5.500-1.600v-1.300c1.900-1.500 2.800-3.200 3-5.500H8.200V8.800h1.900a4.100 4.100 0 0 1 2.900-7z"/></mask><g mask="url(#pm0)"><path d="M13 12L22.700 17.300 13 22.600 3.300 17.300z"/><path opacity=".55" d="M3.300 20.300L13 25.600 22.700 20.300"/></g><circle cx="13" cy="5.700" r="3.150"/><path class="s" d="M8.400 8.700h9.200v2H8.400z"/><path d="M11 10.500c-.1 2.800-1 4.900-2.850 6.350v.75c1.200.9 2.900 1.300 4.850 1.300s3.650-.4 4.850-1.300v-.75C16 15.400 15.100 13.300 15 10.500"/></g></g><g class="t1"><g transform="translate(1.150 .400) scale(.912)" stroke-width="1.640"><mask id="pm1" maskUnits="userSpaceOnUse" x="-2" y="-2" width="30" height="30"><path fill="#fff" stroke="none" d="M-2-2h30v30h-30z"/><path fill="#000" stroke="#000" stroke-width="2.4" d="M13 1.800a4.100 4.100 0 0 1 2.900 7h1.900v2.500h-2.300c.2 2.300 1.100 4 3 5.500v1.300c-1.400 1.100-3.300 1.600-5.500 1.600s-4.100-.5-5.500-1.600v-1.300c1.900-1.500 2.800-3.200 3-5.500H8.200V8.800h1.900a4.100 4.100 0 0 1 2.900-7z"/></mask><g mask="url(#pm1)"><path class="s" opacity=".62" d="M13 11.100L24 17 13 22.900 2 17z"/><path class="s" opacity=".34" d="M2 17.900L13 23.800 24 17.900v2L13 25.800 2 19.900z"/></g><path class="s" d="M13 1.800a4.100 4.100 0 0 1 2.900 7h1.900v2.500h-2.300c.2 2.300 1.100 4 3 5.500v1.300c-1.400 1.100-3.300 1.600-5.500 1.600s-4.100-.5-5.500-1.600v-1.300c1.900-1.500 2.800-3.200 3-5.500H8.200V8.800h1.900a4.100 4.100 0 0 1 2.900-7z"/></g></g></svg>Openings</button><button data-v="tac"><svg viewBox="0 0 26 26" aria-hidden="true"><g class="t0"><path d="M3.750 3.750h18.500v18.500H3.750z"/><path class="s" d="M5 5h4v4h-4zM13 5h4v4h-4zM9 9h4v4h-4zM17 9h4v4h-4zM5 13h4v4h-4zM13 13h4v4h-4zM9 17h4v4h-4zM17 17h4v4h-4z"/></g><g class="t1"><path class="s" d="M3 3h20v20H3zM5 5v16h16V5z"/><path class="s" d="M5 5h4v4h-4zM13 5h4v4h-4zM9 9h4v4h-4zM17 9h4v4h-4zM5 13h4v4h-4zM13 13h4v4h-4zM9 17h4v4h-4zM17 17h4v4h-4z"/></g></svg>Tactics</button><button data-v="prog"><svg viewBox="0 0 26 26" aria-hidden="true"><g class="t0"><path d="M3.500 21.750h19M4 16.500l5.500-5.500 4 4 8-9M16.500 5.750h5.250V11"/></g><g class="t1"><path class="s" d="M3 20.750h20v2H3zM3 15.600l6.500-6.500 4 4 6-6.800h-3.500V4h7.400v7.400h-2.200V8l-7.600 8.500-4.100-4.100L3 18.900z"/></g></svg>Progress</button></nav>
+<nav id="tabs" aria-label="Main"><button data-v="home"><svg viewBox="0 0 26 26" aria-hidden="true"><g class="t0"><path d="M8.300 22.250H5.500V20.300h1.400v-10L5.500 8.900V3.750h2.620v1.780h3.600V3.750h2.560v1.780h3.600V3.750H20.500V8.900l-1.400 1.400v10h1.400v1.950h-2.800"/><path class="s" d="M12 7.600h2v1.700h1.800v1.900H14v1.300h2.800l-1.700 3.300c.2 2.500.8 4.300 1.900 5.500V23H9v-1.700c1.100-1.200 1.700-3 1.900-5.500l-1.700-3.300H12v-1.300h-1.800V9.300H12z"/></g><g class="t1"><path class="s" d="M4.746 3L8.873 3 8.873 4.778 10.968 4.778 10.968 3 15.095 3 15.095 4.778 17.127 4.778 17.127 3 21.254 3 21.254 9.222 19.857 10.619 19.857 19.571 21.254 19.571 21.254 23 17.825 23 17.825 21.286Q15.603 19 15.413 15.762L17.317 12.016 14.206 12.016 14.206 10.429 16.111 10.429 16.111 8.397 14.206 8.397 14.206 6.492 11.794 6.492 11.794 8.397 9.889 8.397 9.889 10.429 11.794 10.429 11.794 12.016 8.683 12.016 10.587 15.762Q10.397 19 8.175 21.286L8.175 23 4.746 23 4.746 19.571 6.143 19.571 6.143 10.619 4.746 9.222z"/></g></svg>Home</button><button data-v="tac"><svg viewBox="0 0 26 26" aria-hidden="true"><g class="t0"><path d="M3.750 3.750h18.500v18.500H3.750z"/><path class="s" d="M5 5h4v4h-4zM13 5h4v4h-4zM9 9h4v4h-4zM17 9h4v4h-4zM5 13h4v4h-4zM13 13h4v4h-4zM9 17h4v4h-4zM17 17h4v4h-4z"/></g><g class="t1"><path class="s" d="M3 3h20v20H3zM5 5v16h16V5z"/><path class="s" d="M5 5h4v4h-4zM13 5h4v4h-4zM9 9h4v4h-4zM17 9h4v4h-4zM5 13h4v4h-4zM13 13h4v4h-4zM9 17h4v4h-4zM17 17h4v4h-4z"/></g></svg>Tactics</button><button data-v="prog"><svg viewBox="0 0 26 26" aria-hidden="true"><g class="t0"><path d="M3.500 21.750h19M4 16.500l5.500-5.500 4 4 8-9M16.500 5.750h5.250V11"/></g><g class="t1"><path class="s" d="M3 20.750h20v2H3zM3 15.600l6.500-6.500 4 4 6-6.800h-3.500V4h7.400v7.400h-2.200V8l-7.600 8.500-4.100-4.100L3 18.900z"/></g></svg>Progress</button></nav>
 
 <!-- ADD -->
 <dialog id="dAdd" aria-labelledby="aT"><h2 id="aT" tabindex="-1" autofocus>Add a PGN</h2>
@@ -154,7 +140,7 @@
  <p id="aErr" class="err" role="alert"></p><button class="plain" id="bAddClose">Cancel</button></dialog>
 
 <!-- EDIT FILE -->
-<dialog id="dEdit" aria-labelledby="eT"><h2 id="eT" tabindex="-1" autofocus>Edit file</h2><label for="eName">Name</label><input id="eName" maxlength="80" autocomplete="off"><button class="primary" id="bRename">Save name</button><button id="bResetSet">Start over with these puzzles</button><button id="bDelSet" class="danger">Delete file and progress</button><button class="plain" id="bEditClose">Close</button></dialog>
+<dialog id="dEdit" aria-labelledby="eT"><h2 id="eT" tabindex="-1" autofocus>Edit book</h2><label for="eName">Name</label><input id="eName" maxlength="80" autocomplete="off"><button class="primary" id="bRename">Save name</button><button id="bResetSet">Start over with these puzzles</button><button id="bDelSet" class="danger">Delete book and progress</button><button class="plain" id="bEditClose">Close</button></dialog>
 
 <!-- LOOK AT A STORM PUZZLE -->
 <dialog id="dRev" aria-labelledby="vT"><h2 id="vT" tabindex="-1" autofocus></h2><p id="vM" class="muted"></p><div class="bw" id="vBoard"></div><div class="line"><button class="icon" id="vPrev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="vMoves"></div><button class="icon" id="vFwd" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><button class="primary" id="vClose">Close</button></dialog>
@@ -163,7 +149,7 @@
 <dialog id="dSet" aria-labelledby="gT"><h2 id="gT" tabindex="-1" autofocus>Settings</h2>
  <label class="sw">New puzzles per day<input type="number" inputmode="numeric" id="gNew" min="0" max="500"></label>
  <label class="sw">Target recall, %<input type="number" inputmode="numeric" id="gRet" min="70" max="97"></label>
- <label class="sw">Order of new puzzles<select id="gOrder"><option value="book">As in the file</option><option value="mix">Mixed</option></select></label>
+ <label class="sw">Order of new puzzles<select id="gOrder"><option value="book">As in the book</option><option value="mix">Mixed</option></select></label>
  <label class="sw">Sounds<input type="checkbox" id="gSound"></label>
  <label class="sw">Move animations<input type="checkbox" id="gSlide"></label>
  <label class="sw">King falls at checkmate<input type="checkbox" id="gFall"></label>
@@ -174,7 +160,7 @@
  <p id="gMsg" role="status"></p>
  <p class="muted small">Schedule: FSRS-5. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 10</a> (GPL-3.0). Rules: chess.js (BSD-2). Pieces: Merida by Armando Hernandez Marroquin (GPL-2.0+). Fonts: Geist, Newsreader and Montserrat (OFL). Puzzle storm uses puzzles from the <a href="https://database.lichess.org/#puzzles">Lichess puzzle database</a> (CC0).</p>
  <button class="primary" id="bSetClose">Done</button></dialog>
-<dialog id="dBooks" aria-labelledby="bkT"><h2 id="bkT" tabindex="-1" autofocus>Add my two books</h2><p class="muted">Beginner's Guide to Chess Tactics and Winning Chess Tactics, 731 puzzles. The code opens the Vienna lines too.</p><label for="bkCode">Your code</label><input id="bkCode" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"><p id="bkErr" role="alert"></p><button class="primary" id="bkGo">Add books</button><button class="plain" id="bkClose">Close</button></dialog>
+<dialog id="dBooks" aria-labelledby="bkT"><h2 id="bkT" tabindex="-1" autofocus>Add my two books</h2><p class="muted">Beginner's Guide to Chess Tactics and Winning Chess Tactics, 731 puzzles.</p><label for="bkCode">Your code</label><input id="bkCode" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"><p id="bkErr" role="alert"></p><button class="primary" id="bkGo">Add books</button><button class="plain" id="bkClose">Close</button></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="art.js"></script><script src="maps.js"></script><script src="app.js"></script>
+<script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="art.js"></script><script src="maps.js"></script><script src="games.js"></script><script src="app.js"></script>
 </body></html>
