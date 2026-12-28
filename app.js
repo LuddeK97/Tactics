@@ -182,7 +182,10 @@ $('hSets').onclick=e=>{const b=e.target.closest('[data-s]');if(b){openSet=b.data
 let fontsIn=0;if(document.fonts)document.fonts.load('27px News').then(()=>{fontsIn=1;if(view==='tac')refresh()}).catch(()=>{});
 const nameOf=s=>s.id==='ratsma'&&/^Beginner.s Guide to Chess Tactics$/.test(s.name)?'Beginner’s Guide':s.name;
 const solved=a=>a.filter(card).length; // tried at least once
-function renderSet(){const s=SETS[openSet];if(!s||!PZ[openSet])return show('tac');const a=PZ[openSet],n=solved(a),land=landFor(s.id),own=s.id==='mine';$('sName').textContent=nameOf(s);$('sSum').textContent=own?pl(a.length,'puzzle')+' from your own games, '+n+' solved':pl(a.length,'puzzle')+', '+n+' solved, '+(a.length-n)+' not started';$('sOn').checked=s.on!==false;
+// the bookmark: which book Home goes on with
+function markBtn(s){const on=s===curBook();$('bMark').setAttribute('aria-pressed',on);$('bMark').style.setProperty('--mk',MAPS.LANDS[landFor(s.id)].lit.base)}
+$('bMark').onclick=()=>{const s=SETS[openSet];if(!s||s===curBook()&&MP.cur===s.id)return toast('Home already goes on with this book');if(!openBook(s))return toast('This book is finished');setCur(s.id);markBtn(s);toast('Home now goes on with this book')};
+function renderSet(){const s=SETS[openSet];if(!s||!PZ[openSet])return show('tac');const a=PZ[openSet],n=solved(a),land=landFor(s.id),own=s.id==='mine';$('sName').textContent=nameOf(s);$('sSum').textContent=own?pl(a.length,'puzzle')+' from your own games, '+n+' solved':pl(a.length,'puzzle')+', '+n+' solved, '+(a.length-n)+' not started';$('sOn').checked=s.on!==false;markBtn(s);
  $('sMap').style.setProperty('--lt',MAPS.LANDS[land].tint);wantH('sPic',land,()=>MAPS.cardPic(land));$('sGames').hidden=!own;if(own)$('sGames').innerHTML=gamesRow();renderMiss(own);
  $('sCh').innerHTML=s.ch.map((c,i)=>{const x=a.filter(p=>p.c===i);if(!x.length)return'';const l=solved(x);return '<button class="row" data-c="'+i+'"><span>'+esc(chName(s,i))+'</span><span>'+l+' of '+x.length+'</span><span class="bar"><i style="width:'+100*l/x.length+'%"></i></span></button>'}).join('')}
 $('bSetBack').onclick=()=>show('tac');$('sMap').onclick=()=>openMap(openSet,'set');$('sGames').onclick=()=>openAcc('set');
@@ -728,14 +731,14 @@ const canTest=(b,c,d)=>b.rows.every((q,r)=>!q.l||q.ch!==c||(d?d[r]:rowDone(q)));
 function state(b,not=-1){const R=b.rows,d=R.map((q,r)=>r===not?'':rowDone(q));let last=-1,N=R.length;d.forEach((x,r)=>{if(x)last=r});for(let r=0;r<R.length;r++)if(!R[r].gap&&!d[r]&&!(R[r].piece&&(last>r||!canTest(b,R[r].ch,d)))){N=r;break}
  return{d,N,pr:N<R.length&&R[N].piece?N-1:N}}
 const openBook=s=>PZ[s.id].length>0&&state(book(s.id)).N<book(s.id).rows.length;
-// the book on Home: the one whose map you used last, or else the one you trained last
+// the book on Home: the one with the bookmark, or else the one you trained last
 function curBook(){const L=live().filter(s=>PZ[s.id].length);if(!L.length)return null;const c=SETS[MP.cur];if(c&&L.includes(c)&&openBook(c))return c;
  const t=s=>Object.values(C[s.id]).reduce((x,c)=>Math.max(x,c.last||0),0);return L.filter(s=>s.on!==false&&openBook(s)).sort((a,b)=>t(b)-t(a))[0]||L.find(openBook)||(L.includes(c)?c:L[0])}
 const setCur=sid=>{if(MP.cur!==sid){MP.cur=sid;nowMP()}};
 const paint=(e,land)=>{const L=MAPS.LANDS[land],s=e.style;s.setProperty('--lb',L.btn);s.setProperty('--lf',L.a);s.setProperty('--lt',L.tint);s.setProperty('--pg',L.page)};
 // play a stone: the puzzles that are left in it, or all of them once more. A test: 10 mixed puzzles of the chapter
 const testOf=c=>Math.min(10,c.l.length);
-function playRow(q,from){const x=q.piece?shuf(q.ch.l).slice(0,testOf(q.ch)):q.l.filter(p=>!card(p)),l=x.length?x:q.l;setCur(q.b.sid);RN={q,l,i:0,bad:0,nw:l.filter(p=>!card(p)).length,old:rowDone(q)};scope={sid:q.b.sid};mixed=free=false;backTo=from;wasExtra=null;Engine.start();enter(l[0])}
+function playRow(q,from){const x=q.piece?shuf(q.ch.l).slice(0,testOf(q.ch)):q.l.filter(p=>!card(p)),l=x.length?x:q.l;RN={q,l,i:0,bad:0,nw:l.filter(p=>!card(p)).length,old:rowDone(q)};scope={sid:q.b.sid};mixed=free=false;backTo=from;wasExtra=null;Engine.start();enter(l[0])}
 // the last puzzle of the stone is solved. The book may have grown meanwhile, so the row is looked up again. Gold stays gold
 let oAnim=null;
 function endRow(){const b=book(RN.q.b.sid),r=b.rows.findIndex(q=>q.key===RN.q.key),q=b.rows[r];RN.done=true;$('bNext').textContent='Back to the map';if(!q||!q.piece&&!q.l.every(card))return;
@@ -775,7 +778,7 @@ $('tFour').onclick=e=>{const b=e.target.closest('[data-m]');if(b){mixed=free=tru
 
 // ---------- the map of a book ----------
 let oSid=null,oFrom='tac',oWant=null,oSel=null,oKey='',oGeo=null,oBusy=0,oLate=0; // oWant: the chapter to go to, oLate: milliseconds to wait before the pawn moves
-function openMap(sid,from,ch){oFrom=from;oSid=sid;oWant=ch===undefined?null:ch;setCur(sid);show('open')}
+function openMap(sid,from,ch){oFrom=from;oSid=sid;oWant=ch===undefined?null:ch;show('open')}
 function toMap(){const sid=RN.q.b.sid;if(backTo!=='open')oFrom=backTo;oSid=sid;oWant=null;show('open')}
 $('bMapX').onclick=()=>{if(oFrom==='set')openSet=oSid;show(oFrom)};
 const subTxt=(b,k=0)=>solved(b.a)-k+' of '+pl(b.a.length,'puzzle');
@@ -1012,7 +1015,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='28 December 2026, 19:35';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='28 December 2026, 20:08';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip

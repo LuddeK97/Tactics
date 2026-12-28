@@ -242,3 +242,4 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 #wTry .lens .f{fill:currentColor;stroke:none}
 
 .trb{display:flex;align-items:center;gap:16px;width:100%;min-height:74px;padding:10px 16px;text-align:left;font-size:18px;font-weight:500}.trb span{flex:1}.trb small{display:block;margin-top:2px;font-size:14.500px;font-weight:400;color:var(--muted)}.trb>svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}.trb>svg:last-child{width:20px;height:20px;stroke:var(--muted)}.trb .ti{width:26px;height:26px;flex:none;display:grid;place-items:center}.trb .ti svg{width:32px;height:32px}
+#bMark[aria-pressed=true] svg{fill:var(--mk);stroke:var(--mk)}
