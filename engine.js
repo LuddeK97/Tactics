@@ -1,7 +1,7 @@
 // Stockfish in workers. Everything still works if they cannot start.
 // Two of them: Engine answers while you train, Scout looks through your own games in the background. Both are Stockfish 10 (asm.js), which runs everywhere.
 const mkEngine=(file='stockfish.js',wasm='')=>{let w=null,ready=false,cur=null,q=[],started=false,tries=0,code='';
- function pump(){if(!ready||cur||!q.length)return;cur=q.shift();if(cur.dead){cur.res(null);cur=null;return pump()}cur.r=null;w.postMessage('setoption name MultiPV value '+(cur.n||1));w.postMessage('position fen '+cur.fen);w.postMessage('go depth '+cur.depth+' movetime '+cur.ms)}
+ function pump(){if(!ready||cur||!q.length)return;cur=q.shift();if(cur.dead){cur.res(null);cur=null;return pump()}cur.r=null;w.postMessage('setoption name MultiPV value '+(cur.n||1));w.postMessage('position fen '+cur.fen);w.postMessage('go depth '+cur.depth+' movetime '+cur.ms+(cur.nodes?' nodes '+cur.nodes:''))}
  function line(s){s=String(s&&s.data!==undefined?s.data:s);
   if(s.startsWith('uciok')||s.startsWith('readyok')){ready=true;pump();return}
   if(!cur)return;
@@ -21,7 +21,7 @@ const mkEngine=(file='stockfish.js',wasm='')=>{let w=null,ready=false,cur=null,q
   get broken(){return broken},
   // ends the worker and gives its memory back
   stop(){if(!started)return;const x=w;w=null;started=ready=false;tries=0;if(x)x.terminate();fail();broken=false},
-  eval(fen,depth=12,ms=900){return new Promise(res=>{if(!started){res(null);return}q.push({fen,depth,ms,res});pump()})},
+  eval(fen,depth=12,ms=900,nodes=0){return new Promise(res=>{if(!started){res(null);return}q.push({fen,depth,ms,nodes,res});pump()})},
   // the n best moves. The answer is an object that fills up while the engine works: top (best first), at (depth reached), sn (top when that depth was complete: in between a move can stand there twice), done
   best(fen,n=6,depth=12,ms=2500){const j={fen,n,depth,ms,top:[],at:0,done:!started,res(){j.done=true}};if(started){q.push(j);pump()}return j},
   // the same, but answered when it is done

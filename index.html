@@ -128,6 +128,19 @@
  </div></div>
 </section>
 
+<!-- ONE GAME AT A TIME -->
+<section id="vGames" class="view" hidden>
+ <header><button class="icon g" id="bGmX" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Pick a game</h1></header>
+ <div class="scroll"><div class="col"><p id="gmN" class="muted"></p><div id="gmL" class="g panel"></div><p id="gmE" class="muted" role="status"></p></div></div>
+</section>
+<section id="vGEnd" class="view" hidden>
+ <header><button class="icon g" id="bGeX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h1>Learn from your mistakes</h1></header>
+ <div class="scroll"><div class="col"><div class="turn g"><i id="geK"></i><div><span id="geT"></span><small id="geS"></small></div></div>
+  <button class="trb g" id="bGeFoe"><div><span></span><small id="geO"></small></div><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div id="geP" hidden><p class="muted">Checking the game…</p><span class="bar"><i id="geB"></i></span></div><p id="geE" class="err" role="alert"></p>
+  <button class="trb g" id="bGeAgain"><span>Do it again</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><a class="trb g" id="bGeLi" target="_blank" rel="noopener noreferrer" hidden><div><span>Analyse on Lichess</span><small>The app then uses Lichess’ own result</small></div><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a><button class="trb g" id="bGeList"><span>All your games</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+ <footer><button id="bGeNext" class="primary go"><span>Next game</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></footer>
+</section>
+
 <!-- PROGRESS -->
 <section id="vProg" class="view tabv" hidden><header><h1>Progress</h1></header><div class="scroll"><div class="col">
  <div class="stats" id="hStats"></div>
@@ -140,7 +153,7 @@
 <!-- ONE BOOK -->
 <section id="vSet" class="view" hidden>
  <header><button class="icon g" id="bSetBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="sName"></h1><button class="icon g" id="bMark" aria-pressed="false" aria-label="Show this book on Home"><svg viewBox="0 0 24 24"><path d="M7 3.500h10v17l-5-4.500-5 4.500z"/></svg></button><button class="icon g" id="bSetMenu" aria-label="Edit book"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg></button></header>
- <div class="scroll"><div class="col"><p id="sSum" class="muted"></p><button id="sMap" class="mp"><span id="sPic" aria-hidden="true"></span><b>Open the map</b><svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div id="sMiss" hidden><h2 class="sec">What you miss most</h2><div class="g panel" id="sMissL"></div></div><button id="sGames" class="g" hidden></button><label class="sw g panel">New puzzles from this book<input type="checkbox" id="sOn"></label><h2 class="sec">Chapters</h2><div id="sCh" class="g panel"></div></div></div>
+ <div class="scroll"><div class="col"><p id="sSum" class="muted"></p><button id="sMap" class="mp"><span id="sPic" aria-hidden="true"></span><b>Open the map</b><svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div id="sMiss" hidden><h2 class="sec">What you miss most</h2><div class="g panel" id="sMissL"></div></div><button id="sWalk" class="g sgo" hidden></button><button id="sGames" class="g sgo" hidden></button><label class="sw g panel">New puzzles from this book<input type="checkbox" id="sOn"></label><h2 class="sec">Chapters</h2><div id="sCh" class="g panel"></div></div></div>
  <footer><button id="bSetTrain" class="primary">Train this book</button></footer>
 </section>
 
@@ -151,6 +164,7 @@
  <div class="scroll" id="pInfo"><div class="col">
   <div id="ckBarB" aria-hidden="true"><i id="ckBar"></i></div><div id="pAna"><div id="aTop"><b id="aEv"></b><span id="aSay" role="status"></span></div><div id="aLn"></div><div id="aMv"></div></div>
   <div id="pMsg" aria-live="polite"></div><div id="pTurn" class="turn g"><i></i><div><span></span><small>Find the best move</small></div></div>
+  <div id="gWalk" hidden><button class="icon" id="gwB" aria-label="Move before in the game"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="gwT"></span><button class="icon" id="gwF" aria-label="Next move in the game"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="pAfter" hidden>
    <div class="line"><button class="icon" id="bPrev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="pMoves"></div><button class="icon" id="bFwd" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
    <div id="pNote"></div>
@@ -158,6 +172,7 @@
    <p id="pMeta" class="muted"></p>
   </div></div></div></div>
  <footer id="fSolve" class="two"><button id="bHint">Hint</button><button id="bShow">Show move</button></footer>
+ <footer id="fWalk" hidden><button id="bResume" class="primary">Resume learning</button></footer>
  <footer id="fDone" hidden><div id="pGrades"></div><button id="bNext" class="primary">Next puzzle</button></footer>
  <footer id="fAna" hidden><button class="icon" id="aBack" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon" id="aFwd" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button id="aThr" aria-pressed="false">Threat</button><button id="aDone" class="primary">Done</button></footer>
 </section>
@@ -192,6 +207,8 @@
 <dialog id="dSet" aria-labelledby="gT"><h2 id="gT" tabindex="-1" autofocus>Settings</h2>
  <label class="sw">New puzzles per day<input type="number" inputmode="numeric" id="gNew" min="0" max="500"></label>
  <label class="sw">Target recall, %<input type="number" inputmode="numeric" id="gRet" min="70" max="97"></label>
+ <div class="sw"><span>Your own intervals<small id="gOpN"></small></span><button id="gOpt" disabled>Optimize</button></div>
+ <p id="gOpM" class="muted small" role="status"></p><button id="gStd" hidden>Use standard values</button>
  <label class="sw">Order of new puzzles<select id="gOrder"><option value="book">As in the book</option><option value="mix">Mixed</option></select></label>
  <label class="sw">Sounds<input type="checkbox" id="gSound"></label>
  <label class="sw">Move animations<input type="checkbox" id="gSlide"></label>
