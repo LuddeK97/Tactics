@@ -3,6 +3,7 @@
 // Needs art.js (A stones and pieces, SC road and pier, TW town, FO forest, WL jungle).
 const MAPS=(()=>{
 const {f,p,st,el,g,rp,cr,clip,poly,SX,SY}=A,S=SC,W=402,MID=201,WIDE=900;
+const KTOP=103; // height of "Next" over a king: its cross stays free
 const TOP=250,FOOT=330; // room above the last stone and below the first one
 const tri=r=>S.tri[((r%8)+8)%8];
 let lands=0; // for the names of the clip paths
@@ -44,11 +45,12 @@ function stone(L,q,r,fx={}){const mk=B=>{const C={...B,ink:L.ink,sh:L.stone};if(
  if(gp>0){const G=A.stone(mk(win),null,{k:K});
   if(gp>=1)s+=G;else{const X=-78+gp*160;s+=clip(poly([[-120,-60],[X+26,-60],[X-26,70],[-120,70]]),G)+clip(rp(A.dia(37*K,31.6*K),9),p(poly([[X+26,-60],[X+37,-60],[X-15,70],[X-26,70]]),'#fff6da','opacity=".85"'))}
   if(!q.piece&&!q.now){const c=fx.chk??1;if(c>0)s+=A.check(win.chk,c)}}
- if(q.piece){const fall=fx.fall??(q.done?1:0);s+=g(0,3,S.piece(q.piece,L.opp||'b',fall),1.02)}
+ if(q.piece){const fall=fx.fall??(q.done?1:0);s+='<g class="fig">'+g(0,3,S.piece(q.piece,L.opp||'b',fall),1.02)+'</g>'}
  // how often the line was met: a tag on the side where the road does not go on
  if(q.met)s+=g(tri(r+1)>tri(r)?-28:28,-25,A.badge(q.met+'×',{ink:L.ink}));
  return s}
-const sel=(L,big)=>{const K=big?1.13:1;return st(rp(A.dia(41.5*K,35.6*K,3),10),'#fff',3)};
+// the white frame goes round the whole stone, its side too
+const sel=(L,big)=>{const K=big?1.13:1,w=43.4*K,h=37*K,t=9.5*K,x=38.6*K,y=h*(1-x/w);return st(rp([[0,-h],[x,-y],[x,t+y],[0,h+t],[-x,t+y],[-x,-y]],[11*K,6,6,11*K,6,6]),'#fff',3)};
 // the same pawn in two pictures, for the jump: the body stands on 0,0 and the shadow lies there
 const pawnBody=(me='w')=>g(0,-1,A.noShadow(()=>A.pawn(me)),1.02),pawnShade=()=>el(-1.5,4,21,16,'#000','opacity=".22"');
 const pawnAt=(sx=1,sy=1,rot=0,z=0,me='w')=>(z>.5?el(-1.5-z*.1,4,20*(1-z*.006),15*(1-z*.006),'#000',`opacity="${f(.24*(1-z*.009))}"`):'')+`<g transform="translate(0 ${f(-1-z)}) rotate(${f(rot)}) scale(${f(1.02*sx)} ${f(1.02*sy)})">${z>.5?A.noShadow(()=>A.pawn(me)):A.pawn(me)}</g>`;
@@ -57,7 +59,7 @@ const pawnAt=(sx=1,sy=1,rot=0,z=0,me='w')=>(z>.5?el(-1.5-z*.1,4,20*(1-z*.006),15
 // Each gives {under, o: [[y, picture], ...], live: [...]}; land: outlines of land in the sea; low = room for a sign below
 const live=(x,y,s,mv,box)=>({x,y,s,mv,box});
 const sea={s1:'#1a5f86',s2:'#2a86a3',foam:'#d9ece4',wv:'#2b6f97'},sand='#96682f';
-const boat=(x,y,k,d)=>{const b=A.boat();return{under:g(x,y,g(-13,12,p(b.wl,LANDS.coast.sh,`stroke="${LANDS.coast.sh}" stroke-width="7" stroke-linejoin="round"`))+p(b.wl,sea.s2,`stroke="${sea.s2}" stroke-width="9" stroke-linejoin="round"`),k),live:[live(x,y,g(0,0,b.s,k),'bob'+(d||''),[-110*k,-190*k,220*k,250*k])]}};
+const boat=(x,y,k,d)=>{const b=A.boat();return{sea:1,under:g(x,y,g(-13,12,p(b.wl,LANDS.coast.sh,`stroke="${LANDS.coast.sh}" stroke-width="7" stroke-linejoin="round"`))+p(b.wl,sea.s2,`stroke="${sea.s2}" stroke-width="9" stroke-linejoin="round"`),k),live:[live(x,y,g(0,0,b.s,k),'bob'+(d||''),[-110*k,-190*k,220*k,250*k])]}};
 const palm=(x,y,h,l,k,d)=>({sh:g(x-2,y-4,A.palmShadow(h*.9,l>0?-12:-12,1,sand),k),live:live(x,y,g(0,0,A.palm(h,l,1),k),'sway'+(d||''),[-110*k,-(h+80)*k,220*k,(h+130)*k])});
 const MOD={
 coast:{
@@ -86,15 +88,15 @@ town:{
 forest:{
  left:[
   (y,low)=>({river:1}),
-  (y,low)=>({sign:[62,y+92],pines:low?[[40,y+22,1.04],[92,y-6,.72],[16,y-54,.8]]:[[46,y+60,1.08],[98,y+34,.72],[14,y-20,.82]],under:el(96,y+(low?40:88),15,6,LANDS.forest.sh),o:[[y+88,g(101,y+(low?39:87),FO.shroom(1))]]})],
+  (y,low)=>({sign:[62,y+92],pines:low?[[40,y+22,1.04],[92,y-6,.72],[16,y-54,.8]]:[[46,y+60,1.08],[98,y+34,.72],[14,y-20,.82]],under:el(53,y+107,15,6,LANDS.forest.sh),o:[[y+107,g(58,y+106,FO.shroom(1))]]})],
  right:[
   (y,low)=>({pool:1,sign:[318,y+134]}),
   (y,low)=>({sign:[318,y+96],under:g(318,y+(low?12:36),p('M0 0L-50 -42L-80 -26L-30 20Z',LANDS.forest.sh)),o:[[y+30,g(320,y+(low?10:34),FO.cabin(),1.04)]],pines:[[386,y+(low?34:72),.8],[378,y-74,.86]]}),
-  (y,low)=>({sign:[318,y+94],pines:low?[[356,y+18,1.02],[310,y-8,.74],[388,y-60,.8]]:[[352,y+62,1.06],[304,y+30,.76],[386,y-22,.84]],under:'',o:low?[]:[[y+98,g(318,y+96,FO.rock(.8))]]})]},
+  (y,low)=>({sign:[318,y+94],pines:low?[[356,y+18,1.02],[310,y-8,.74],[388,y-60,.8]]:[[352,y+62,1.06],[304,y+30,.76],[386,y-22,.84]],under:'',o:low?[]:[[y+52,g(262,y+52,FO.rock(.8))]]})]},
 jungle:{
  left:[
   (y,low)=>({sign:[66,y+126],under:g(74,y+(low?62:86),p('M0 0L-89 -75L-122 -58L-34 18Z',LANDS.jungle.sh),.96),o:[[y+50,g(74,y+(low?62:86),WL.pyramid(),.96)]]}),
-  (y,low)=>({sign:[62,y+92],under:el(44,y+(low?4:44),42,14,LANDS.jungle.sh)+el(100,y+(low?34:76),13,5,LANDS.jungle.sh)+el(20,y-66,13,5,LANDS.jungle.sh),o:[[y-68,g(24,y-68,WL.bloom(),.9)],[y+74,g(104,y+(low?32:74),WL.bloom(),.86)]],
+  (y,low)=>({sign:[62,y+92],under:el(44,y+(low?4:44),42,14,LANDS.jungle.sh)+el(54,y+110,13,5,LANDS.jungle.sh)+el(20,y-66,13,5,LANDS.jungle.sh),o:[[y-68,g(24,y-68,WL.bloom(),.9)],[y+108,g(58,y+108,WL.bloom(),.86)]],
    live:[live(50,y+(low?-6:34),g(0,0,WL.plant(1,1,0),1.02),'sway3',[-90,-90,180,130])]})],
  right:[
   (y,low)=>({sign:[320,y+104],under:el(308,y+(low?-14:14),84,64,LANDS.jungle.sh),o:[[y+44,g(320,y+(low?-24:4),WL.cenote(),.94)]]}),
@@ -103,13 +105,13 @@ jungle:{
 desert:{
  left:[
   (y,low)=>({sign:[66,y+126],under:g(82,y+(low?40:64),p('M-4 2L-88 -46L-118 -28L-34 22Z',LANDS.desert.sh)),o:[[y+30,g(70,y+(low?46:70),WL.hacienda(),1.02)]]}),
-  (y,low)=>({sign:[62,y+92],under:el(40,y+(low?16:58),34,11,LANDS.desert.sh)+el(100,y+(low?30:80),11,5,LANDS.desert.sh)+(low?'':el(26,y-56,20,8,LANDS.desert.sh)),
-   o:[[y+56,g(48,y+(low?12:54),WL.nopal(),1)],[y+78,g(104,y+(low?28:78),WL.pot(),.72)]],live:low?[]:[live(30,y-60,g(0,0,WL.agave(1),.86),'sway2',[-50,-60,100,80])]})],
+  (y,low)=>({sign:[62,y+92],under:el(40,y+(low?16:58),34,11,LANDS.desert.sh)+el(54,y+110,11,5,LANDS.desert.sh)+(low?'':el(26,y-56,20,8,LANDS.desert.sh)),
+   o:[[y+56,g(48,y+(low?12:54),WL.nopal(),1)],[y+108,g(58,y+108,WL.pot(),.72)]],live:low?[]:[live(30,y-60,g(0,0,WL.agave(1),.86),'sway2',[-50,-60,100,80])]})],
  right:[
   (y,low)=>{let u='';const o=[];for(const[a,b]of low?[[0,0],[1,0],[2,0],[1,-1],[2,-1],[3,0],[2,1],[3,1]]:[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[1,2],[2,2],[0,2],[1,-1],[2,-1],[3,0],[3,1]]){const x=262+(a+b)*27,v=y+(low?-2:0)+(b-a)*23;if(x>430)continue;u+=el(x-4,v+4,20,8,LANDS.desert.sh);o.push([v,g(x,v,WL.agave(1,Math.sin(x*.7+v)*1.4),.86)])}return{sign:[318,y+98],under:u,o}},
   (y,low)=>({sign:[318,y+96],under:g(334,y+(low?24:46),p('M10 0L-60 34L-104 20L-60 -30Z',LANDS.desert.sh)),o:[[y+36,g(340,y+(low?28:50),WL.mesa(),.92)]]}),
-  (y,low)=>({sign:[318,y+94],under:el(338,y+(low?22:58),34,10,LANDS.desert.sh)+el(386,y+(low?-34:6),26,9,LANDS.desert.sh)+(low?'':el(296,y+92,20,8,LANDS.desert.sh)),o:[[y+56,g(350,y+(low?20:56),WL.saguaro(),1.04)],[y+2,g(390,y+(low?-38:2),WL.nopal(),.7)]],
-   live:low?[]:[live(300,y+88,g(0,0,WL.agave(1),.86),'sway3',[-50,-60,100,80])]})]}};
+  (y,low)=>({sign:[318,y+94],under:el(338,y+(low?22:58),34,10,LANDS.desert.sh)+el(386,y+(low?-34:6),26,9,LANDS.desert.sh)+(low?'':el(260,y+54,20,8,LANDS.desert.sh)),o:[[y+56,g(350,y+(low?20:56),WL.saguaro(),1.04)],[y+2,g(390,y+(low?-38:2),WL.nopal(),.7)]],
+   live:low?[]:[live(264,y+50,g(0,0,WL.agave(1),.86),'sway3',[-50,-60,100,80])]})]}};
 
 // ---------- one book. rows from the bottom up: a stone, {gap} = a step with nothing on it, {gap, gate: {n, s}} = a gate with the name of the chapter
 // a wooden gate over the road with the name of a chapter. A long name gets smaller letters, a very long one is cut
@@ -135,18 +137,18 @@ function build(land,rows,me){const L=landOf(land,me),R=rows.length,H=TOP+(R-1)*S
   if(land==='desert'){e.under+=el(330,ys+252,34,11,L.sh)+el(36,ys+214,34,10,L.sh)+el(48,ye-112,34,10,L.sh)+el(344,ye-116,26,9,L.sh)+el(110,ys+250,20,8,L.sh);O.push([ys+248,g(340,ys+248,WL.nopal(),1)],[ys+212,g(48,ys+212,WL.saguaro(),.98)],[ys+247,g(114,ys+246,WL.agave(1),.86)],[ye-114,g(60,ye-114,WL.saguaro(),.9)],[ye-120,g(350,ye-120,WL.nopal(),.8)])}
   if(land==='jungle'){e.under+=el(330,ys+246,48,16,L.sh)+el(40,ys+216,40,14,L.sh)+el(50,ye-114,42,14,L.sh)+el(336,ye-112,42,14,L.sh);LV.push(live(340,ys+232,g(0,0,WL.plant(1,1,1.7),1.02),'sway',[-90,-90,180,130]),live(46,ys+204,g(0,0,WL.plant(1,0,2.6),.9),'sway2',[-90,-90,180,130]));O.push([ye-124,g(56,ye-124,WL.plant(1,0,.3),.9)],[ye-120,g(344,ye-120,WL.jungleTree(),.9)])}
   return ends=e};
- const part=(y0,y1,x0,x1)=>{const near=(y,d=FAR)=>y>y0-d&&y<y1+d,mine=y=>y>=y0&&y<y1,BY=bays.filter(b=>near(b.y)),e=near(ys,700)||near(ye,500)?END():null,O=[],LV=[],shore=[],pines=[];let s=floor(L.a,L.b,MID,yb,x0,y0,x1,y1),under='',over='';
-  for(const b of BY){const m=fill(b);if(m.land)shore.push(...m.land);if(m.under)under+=m.under;if(m.o)O.push(...m.o);if(m.live)LV.push(...m.live);if(m.pines)pines.push(...m.pines)}
+ const part=(y0,y1,x0,x1)=>{const near=(y,d=FAR)=>y>y0-d&&y<y1+d,mine=y=>y>=y0&&y<y1,BY=bays.filter(b=>near(b.y)),e=near(ys,700)||near(ye,500)?END():null,O=[],LV=[],shore=[],pines=[];let s=floor(L.a,L.b,MID,yb,x0,y0,x1,y1),under='',over='',dry='';
+  for(const b of BY){const m=fill(b);if(m.land)shore.push(...m.land);if(m.under){if(land==='coast'&&!m.sea)dry+=m.under;else under+=m.under}if(m.o)O.push(...m.o);if(m.live)LV.push(...m.live);if(m.pines)pines.push(...m.pines)}
   // the rows of the road that can be seen here, with some to spare. The colours of the planks go by the place in the whole road
   const ra=Math.floor((yb-y1)/SY)-3,rb=Math.ceil((yb-y0)/SY)+3;
-  if(land==='coast'){if(e)under+=e.under;
+  if(land==='coast'){if(e)dry+=e.under;
    // the road starts on one beach and ends on another
    if(y0<ye+60)shore.unshift(cr([[-WIDE,ye-100],[40,ye-96],[110,ye-116],[180,ye-104],[250,ye-122],[330,ye-106],[W+WIDE,ye-112],[W+WIDE,-260],[-WIDE,-260]]));
    if(y1>ys-60)shore.unshift(cr([[-WIDE,ys+92],[0,ys+90],[52,ys+104],[98,ys+142],[146,ys+172],[204,ys+168],[262,ys+142],[318,ys+142],[368,ys+162],[W+WIDE,ys+168],[W+WIDE,H+260],[-WIDE,H+260]]));
    const cells=[];for(let r=Math.max(-2,ra);r<=Math.min(R,rb);r++)cells.push([tri(r),r]);const P=S.pier(cells,yb,wood,null,Math.max(-2,ra)+2);
    for(let k=0;k*92<H-420;k++){const r=k*2.05+1;if(!near(Y(r)+24,20))continue;const x=tri(Math.round(r))>0?[40,132][k%2]:[372,268][k%2];s+=S.wave(x,Y(r)+24,sea.wv,.9)}
    for(const d of shore)s+=st(d,sea.s1,44);for(const d of shore)s+=st(d,sea.s2,22);for(const d of shore)s+=st(d,sea.foam,6.4);
-   if(shore.length){const id=ld+'_'+Math.round(y0+999);s+=`<clipPath id="${id}"><path d="${shore.join('')}"/></clipPath><g clip-path="url(#${id})">`+floor('#b98643','#c4914c',MID,yb,x0,y0,x1,y1)+shore.map(d=>st(d,sand,9,'opacity=".45"')).join('')+'</g>'}
+   if(shore.length){const id=ld+'_'+Math.round(y0+999);s+=`<clipPath id="${id}"><path d="${shore.join('')}"/></clipPath><g clip-path="url(#${id})">`+floor('#b98643','#c4914c',MID,yb,x0,y0,x1,y1)+shore.map(d=>st(d,sand,9,'opacity=".45"')).join('')+dry+'</g>'}
    s+=g(-9,16,`<g opacity=".55">${cells.map(([a,r])=>{const[x,y]=S.xy(a,r,yb);return p(poly(A.dia(54,46.2,y,x)),L.sh)}).join('')}</g>`);
    over=P.post+P.s}
   if(land==='forest'){const w={a:'#1f7f9c',b:'#2a90ab',c:'#49adc0',l:'#8fd6de',bk:'#143c36',bk2:'#2d6a4a'};
@@ -174,7 +176,7 @@ function home(land,at,up=4,par=0,nb=0,me='w'){const L=landOf(land,me),DX=34,y0=3
  if(land==='desert')s+=g(84,322,p('M-4 2L-88 -46L-118 -28L-34 22Z',L.sh),.8)+g(74,326,WL.hacienda(),.8)+el(352,240,30,9,L.sh)+g(364,238,WL.saguaro(),.86)+el(318,262,18,7,L.sh)+g(322,259,WL.agave(1),.78);
  if(land==='jungle')s+=g(78,330,p('M0 0L-89 -75L-122 -58L-34 18Z',L.sh),.7)+g(78,330,WL.pyramid(),.7)+el(362,238,40,14,L.sh)+g(368,230,WL.plant(1,1),.86)+g(330,250,WL.bloom(),.7);
  let road='';for(let r=up;r>=-1;r--){const q=at(r);if(!q)continue;road+=g(X+c(r)*SX,y0-r*SY-4,stone(L,r===up?{...q,n:null}:q,(r+par)&1))}
- const px=X+c(0)*SX;return{L,svg:s+road+g(px,y0-1,pawnAt(1,1,0,0,me)),pawn:[px,y0],bubble:nb?S.bubble(X+c(1)*SX,y0-SY-93,L.ink):S.bubble(px,y0-70,L.ink)}}
+ const px=X+c(0)*SX;return{L,svg:s+road+g(px,y0-1,pawnAt(1,1,0,0,me)),pawn:[px,y0],bubble:nb?S.bubble(X+c(1)*SX,y0-SY-KTOP,L.ink):S.bubble(px,y0-70,L.ink)}}
 
 // ---------- pictures for the pages: chapter cards and the puzzle corner
 const GR={a:'#16181b',b:'#1e2125',ink:'#0d0e10',sh:'#0c0d0f'},GS={base:'#585e67',line:'#3b4047',rim:'#555b64',ridge:'#41464d',tl:'#4c525a',bl:'#4f555d',tr:'#31353b',br:'#31353b',mid:'#3d4249',ink:GR.ink,sh:GR.sh},GG={...S.GOLD,ink:GR.ink,sh:GR.sh,line:null};
@@ -190,4 +192,4 @@ forest:()=>{const d=cr([[180,176],[212,150],[262,138],[330,140],[400,132],[400,2
 desert:()=>g(262,150,p('M-4 2L-88 -46L-118 -28L-34 22Z',LANDS.desert.sh),.86)+g(252,152,WL.hacienda(),.86)+el(346,146,22,7,LANDS.desert.sh)+g(348,144,WL.saguaro(),.6),
 jungle:()=>g(262,158,p('M0 0L-89 -75L-122 -58L-34 18Z',LANDS.jungle.sh),.72)+g(262,158,WL.pyramid(),.72)+g(350,100,WL.plant(1,1),.6)};
 const cardPic=land=>`<svg viewBox="0 0 362 172" preserveAspectRatio="xMaxYMid slice">${floor(LANDS[land].a,LANDS[land].b,181,96,-400,0,362,172)}${CARD[land]()}</svg>`;
-return{LANDS,landOf,build,home,stone,sel,pawnAt,pawnBody,pawnShade,tri,W,MID,SX,SY,FOOT,mate,three,tiles,cardPic,bubble:(L,dx)=>S.bubble(0,0,L.ink,1,dx)}})();
+return{KTOP,LANDS,landOf,build,home,stone,sel,pawnAt,pawnBody,pawnShade,tri,W,MID,SX,SY,FOOT,mate,three,tiles,cardPic,bubble:(L,dx)=>S.bubble(0,0,L.ink,1,dx)}})();

@@ -21,8 +21,10 @@ const SX=52.7,SY=45;
 const dia=(w,h,y=0,x=0)=>[[x,y-h],[x+w,y],[x,y+h],[x-w,y]];
 function stone(c,label,o={}){const k=o.k||1,w=37.5*k,h=32*k,r=[9*k,8*k,9*k,8*k],t=9.5*k;let s='';
  s+=p(rp(dia(w+1.5,h+1.5,t+3,-2),r),c.sh);
- s+=p(rp(dia(w,h,t),r),c.base);
- if(c.line)s+=p(rp(dia(w,h,t*.52),r),c.line)+p(rp(dia(w,h,t*.18),r),c.base);
+ // the side: the outline moved down. side(a,b) closes the gap at the left and right corner between two heights
+ const xe=w-4*k*w/Math.hypot(w,h),side=(a,b,col)=>p(`M${f(-xe)} ${f(a)}H${f(xe)}V${f(b)}H${f(-xe)}Z`,col);
+ s+=p(rp(dia(w,h,t),r),c.base)+side(0,t,c.base);
+ if(c.line)s+=side(t*.18,t*.52,c.line)+p(rp(dia(w,h,t*.52),r),c.line)+p(rp(dia(w,h,t*.18),r),c.base)+side(0,t*.18,c.base);
  s+=p(rp(dia(w,h),r),c.rim);
  const iw=w-3.4*k,ih=h-2.9*k,I=dia(iw,ih),cw=iw*.5,ch=ih*.5,C=dia(cw,ch),q=1.9*k;
  s+=p(rp(I,[7*k,6*k,7*k,6*k]),c.ridge);

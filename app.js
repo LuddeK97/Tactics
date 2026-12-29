@@ -832,7 +832,7 @@ let hPawn=[0,0];
 const fitH=(e,t)=>{e.textContent=t;e.style.fontSize=t.length>30?'23px':t.length>23?'28px':''}; // long chapter names in one line
 function renderHome(){renderWeek();const s=curBook(),b=s&&book(s.id),z=b&&state(b),R=b?b.rows:Array.from({length:31},(_,i)=>({n:i+1})),N=z?z.N:0,pr=z?z.pr:0,q=R[N],land=s?landFor(s.id):'coast',a=s?PZ[s.id]:[];paint($('vHome'),land);
  const at=i=>{const q=R[pr+i];return q&&!q.gap?{n:q.n,piece:q.piece,done:z?z.d[pr+i]:'',now:i===0}:null},k=land+pr+'/'+N+JSON.stringify([-1,0,1,2,3,4].map(at));
- if($('hMap')._k!==k){$('hMap')._k=k;const m=MAPS.home(land,at,4,pr,N-pr);hPawn=m.pawn;$('hMap').innerHTML='<svg width="402" height="640" viewBox="0 0 402 640">'+m.svg+'</svg><svg class="nxt" width="402" height="640" viewBox="0 0 402 640">'+(q?m.bubble:'')+'</svg>'}
+ if($('hMap')._k!==k){$('hMap')._k=k;const m=MAPS.home(land,at,4,pr,N-pr),lo=q&&N>pr?18:0,vb='viewBox="0 '+-lo+' 402 640">';hPawn=[m.pawn[0],m.pawn[1]+lo];$('hMap').innerHTML='<svg width="402" height="640" '+vb+m.svg+'</svg><svg class="nxt" width="402" height="640" '+vb+(q?m.bubble:'')+'</svg>'}
  const n=q&&b&&!q.piece?q.l.length-solved(q.l):0;fitH($('hCh'),!b?'Your first book':q?q.ch.name:'Book finished');$('hOpen').hidden=!b;
  $('hLine').innerHTML=!b?'Every book gets its own map':'<span>'+esc(nameOf(s))+'</span><span>, '+solved(a)+' of '+a.length+'</span>';$('bStone').querySelector('span').textContent=!b?'Add your books':!q?'Open the map':q.piece?'Take the test':n===1?'Next puzzle':'Next '+n+' puzzles';
  const any=!!b,x=any&&todayTxt(),pic=!any||x.tot?'mate':'three';$('hPz').innerHTML=any?x.html:'No books on<br>this device yet';$('hz2').classList.toggle('nob',!any);if(any)$('hBar').firstChild.style.transform='scaleX('+x.part+')';$('bStart').className=(any&&x.tot?'primary':'quiet')+' go';$('bStart').querySelector('span').textContent=any?x.btn:'Train puzzles';
@@ -878,12 +878,14 @@ function drawMap(b,was){ // was: {r, pawn} = show the stone r as it was before i
  if(oGeo&&oGeo.b===b&&oGeo.w===w){v.forEach((q,r)=>drawStone(r,q));Object.assign(oGeo,{N:z.N,pr});putPawn(pr);putBub(z.N);return oGeo}
  const L=MAPS.landOf(land),m=MAPS.build(land,v),OX=(w-402)/2+210,OY=OVER;
  $('oMap').style.height=m.H+2*OVER+'px';
- $('oMap').innerHTML='<div id="oBase"></div><div id="oRoad"></div><div id="oLive"></div><svg id="oRing" width="120" height="110" viewBox="-60 -55 120 110"></svg><svg id="oShade" width="80" height="60" viewBox="-40 -30 80 60">'+MAPS.pawnShade()+'</svg><svg id="oPawn" width="140" height="230" viewBox="-70 -180 140 230">'+MAPS.pawnBody()+'</svg><div id="oBub"><div><svg class="nxt" width="60" height="44" viewBox="-30 -32 60 44">'+MAPS.bubble(L)+'</svg></div></div>';
+ $('oMap').innerHTML='<div id="oBase"></div><div id="oRoad"></div><div id="oLive"></div><svg id="oShade" width="80" height="60" viewBox="-40 -30 80 60">'+MAPS.pawnShade()+'</svg><svg id="oPawn" width="140" height="230" viewBox="-70 -180 140 230">'+MAPS.pawnBody()+'</svg><div id="oBub"><div><svg class="nxt" width="60" height="44" viewBox="-30 -32 60 44">'+MAPS.bubble(L)+'</svg></div></div>';
  // the parts lie from y0 to y1 on the map; e = their elements, once they have been near the window
  const parts=[];for(let y=-OVER;y<m.H+OVER;y+=PART)parts.push({y0:y,y1:Math.min(y+PART,Math.ceil(m.H)+OVER),e:null,on:false});
  oGeo={...m,b,L,OX,OY,N:z.N,pr,w,v,parts,at:-1e9};putPawn(pr);putBub(z.N);return oGeo}
 const looks=q=>q.done+'|'+!!q.now;
-function drawStone(r,q){if(q.gap)return;const o=$('oRoad').querySelector('[data-r="'+r+'"]'),same=looks(oGeo.v[r])===looks(q);oGeo.v[r]=q;if(o&&(!same||o.style.visibility)){o.innerHTML=MAPS.stone(oGeo.L,q,r);o.style.visibility=''}}
+function drawStone(r,q){if(q.gap)return;const o=$('oRoad').querySelector('[data-r="'+r+'"]'),same=looks(oGeo.v[r])===looks(q);oGeo.v[r]=q;if(o&&(!same||o.style.visibility)){o.innerHTML=MAPS.stone(oGeo.L,q,r);o.style.visibility='';if(r===oSel)ring()}}
+// the white frame lies on the chosen stone, but under the piece on it and under every stone that is nearer
+let ringE=null;function ring(){if(ringE)ringE.remove();ringE=null;const o=oGeo&&oSel!==null&&$('oRoad').querySelector('[data-r="'+oSel+'"]');if(!o)return null;ringE=document.createElementNS('http://www.w3.org/2000/svg','g');ringE.innerHTML=MAPS.sel(oGeo.L,!!oRow().piece);o.insertBefore(ringE,o.querySelector('.fig'));return ringE}
 // a road can be 200 stones long. Only the parts near the window are drawn, and only they move
 // OVER: the map reaches this far beyond the screen above and below (also in style.css), so that it can be moved as one picture
 const PART=720,NEAR=600,OVER=240;
@@ -892,7 +894,7 @@ function addPart(q){const G=oGeo,{OX,OY,w}=G,m=G.part(q.y0,q.y1,-OX,w+420-OX),i=
  m.still=m.still.replace(/( id="|url\(#)([^")]+)/g,'$1$2p'+i);
  const el=[['oBase','<svg '+box+m.still+'</svg>'],['oRoad','<svg '+box+m.road+'</svg>'],['oLive','<div>'+m.live.map((l,n)=>{const[bx,by,bw,bh]=l.box,k=l.mv.replace(/\d/,''),d=+(l.mv.match(/\d/)||[0])[0];return'<svg class="mv '+k+'" style="'+px(l.x+bx,l.y+by)+'width:'+bw+'px;height:'+bh+'px;transform-origin:'+-bx+'px '+-by+'px;animation-delay:'+-(d*1.7+(i*3+n)*.6)+'s" viewBox="'+l.box.join(' ')+'">'+l.s+'</svg>'}).join('')+'</div>']];
  // the parts stay in order from the top down, so that a nearer stone lies over a farther one
- const next=G.parts.slice(i+1).find(x=>x.e);q.e=el.map(([id,h],k)=>{const t=document.createElement('div');t.innerHTML=h;return $(id).insertBefore(t.firstChild,next?next.e[k]:null)});q.on=true}
+ const next=G.parts.slice(i+1).find(x=>x.e);q.e=el.map(([id,h],k)=>{const t=document.createElement('div');t.innerHTML=h;return $(id).insertBefore(t.firstChild,next?next.e[k]:null)});q.on=true;if(oSel!==null&&!ringE?.isConnected)ring()}
 // a and b: the heights on the map that have to be there. Without them: what the window shows, and a bit more on both sides
 function cover(a,b,more=NEAR){if(!oGeo)return;const t=$('oScroll').scrollTop-oGeo.OY,h=$('vOpen').clientHeight+2*OVER,lo=Math.min(t-more,a??1e9),hi=Math.max(t+h+more,b??-1e9);oGeo.at=t;for(const q of oGeo.parts){const on=q.y1>lo&&q.y0<hi;if(on&&!q.e)addPart(q);else if(q.e&&q.on!==on){q.on=on;for(const e of q.e)e.style.display=on?'':'none'}}}
 // when the page opens only what can be seen is drawn, the rest follows when the movement is over
@@ -903,11 +905,11 @@ const pos=(r,dy=0)=>[oGeo.OX+oGeo.X(r),oGeo.OY+oGeo.Y(r)+dy],put=(e,x,y)=>{e.sty
 // the pawn and its shadow are two finished pictures, only moved. p = {x, y: the ground below it, z: height, sx, sy, rot}
 const pawnTf=p=>'translate3d('+(p.x-70).toFixed(2)+'px,'+(p.y-180-p.z).toFixed(2)+'px,0) rotate('+p.rot.toFixed(2)+'deg) scale('+p.sx.toFixed(4)+','+p.sy.toFixed(4)+')',shadeTf=p=>'translate3d('+(p.x-40-p.z*.1).toFixed(2)+'px,'+(p.y-30).toFixed(2)+'px,0) scale('+((1-p.z*.006)*p.sx).toFixed(4)+','+(1-p.z*.006).toFixed(4)+')',shadeOp=p=>(1-p.z*.0075).toFixed(3);
 function putPawn(r){const p={x:pos(r)[0],y:pos(r)[1],z:0,sx:1,sy:1,rot:0};$('oPawn').style.transform=pawnTf(p);$('oShade').style.transform=shadeTf(p)}
-function putBub(N,soft){const e=$('oBub'),q=oGeo.b.rows[N];e.hidden=!q;let under='';if(q){const[x,y]=pos(N,q.piece?-93:-70);for(let r=N+1;r<N+4&&oGeo.b.rows[r];r++){const[a,b]=pos(r,-4);if(Math.abs(a-x)<42&&Math.abs(b-y+12)<34)under+='#oRoad [data-r="'+r+'"] text{display:none}'}$('oUnder').textContent=under;put(e,x-30,y-32);if(soft&&!calm()){e.animate([{opacity:0},{opacity:1}],{duration:180});e.firstChild.animate([{transform:'translateY(9px) scale(.7)'},{transform:'translateY(-2.500px) scale(1.04)',offset:.6},{transform:'translateY(-1.500px)'}],{duration:340,easing:'cubic-bezier(.3,.7,.3,1)'})}}}
+function putBub(N,soft){const e=$('oBub'),q=oGeo.b.rows[N];e.hidden=!q;let under='';if(q){const[x,y]=pos(N,q.piece?-MAPS.KTOP:-70);for(let r=N+1;r<N+4&&oGeo.b.rows[r];r++){const[a,b]=pos(r,-4);if(Math.abs(a-x)<42&&Math.abs(b-y+12)<34)under+='#oRoad [data-r="'+r+'"] text{display:none}'}$('oUnder').textContent=under;put(e,x-30,y-32);if(soft&&!calm()){e.animate([{opacity:0},{opacity:1}],{duration:180});e.firstChild.animate([{transform:'translateY(9px) scale(.7)'},{transform:'translateY(-2.500px) scale(1.04)',offset:.6},{transform:'translateY(-1.500px)'}],{duration:340,easing:'cubic-bezier(.3,.7,.3,1)'})}}}
 // the nearest row with a stone, from r on in the direction d
 const stoneAt=(r,d)=>{const R=oGeo.b.rows;r=Math.max(0,Math.min(R.length-1,r));while(R[r]&&R[r].gap)r+=d||1;return R[r]?r:-1};
 // soft: the frame fades in, and the texts of another stone come in from its side
-function select(r,move,soft){const d=oSel===null?0:Math.sign(r-oSel);oSel=r;const q=oRow(),[x,y]=pos(r,-4),e=$('oRing');put(e,x-60,y-55);e.innerHTML=MAPS.sel(oGeo.L,!!q.piece);renderPan();if((move||soft)&&!calm()){e.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'});if(d)$('oTx').animate([{opacity:0,transform:'translateX('+d*14+'px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.2,1)'})}if(move)camera(r,true)}
+function select(r,move,soft){const d=oSel===null?0:Math.sign(r-oSel);oSel=r;const e=ring();renderPan();if((move||soft)&&!calm()){if(e)e.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'});if(d)$('oTx').animate([{opacity:0,transform:'translateX('+d*14+'px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.2,1)'})}if(move)camera(r,true)}
 const nextSel=()=>stoneAt(oGeo.N,-1);
 // the row r at its place in the window: a little below the middle of what is free between heading and panel
 const camAt=r=>{const vh=$('vOpen').clientHeight,a=$('oHead').offsetHeight,b=vh-$('oPan').offsetHeight-14;return Math.max(0,Math.min(oGeo.H-vh,oGeo.Y(r)-(a+(b-a)*.66)))};
@@ -949,7 +951,7 @@ function celebrate(a){oSid=a.sid;const b=book(a.sid),R=b.rows,late=oLate/1000;oL
  oBusy={stop:fin};if(calm())return fin();
  cover(y0-Math.max(0,shift)-OVER,y0-Math.min(0,shift)+$('vOpen').clientHeight+OVER); // everything the camera will pass is drawn before it starts
  // a picture of a stone in motion, on top of the map. Its place is moved by an animation, what is inside changes only while it has to
- const fx=r=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg'),[x,y]=pos(r,-4);e.setAttribute('class','fx');e.setAttribute('width',260);e.setAttribute('height',260);e.setAttribute('viewBox','-130 -150 260 260');put(e,x-130,y-150);$('oMap').insertBefore(e,$('oRing'));const o=$('oRoad').querySelector('[data-r="'+r+'"]');if(o)o.style.visibility='hidden';
+ const fx=r=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg'),[x,y]=pos(r,-4);e.setAttribute('class','fx');e.setAttribute('width',260);e.setAttribute('height',260);e.setAttribute('viewBox','-130 -150 260 260');put(e,x-130,y-150);$('oMap').insertBefore(e,$('oShade'));const o=$('oRoad').querySelector('[data-r="'+r+'"]');if(o)o.style.visibility='hidden';
   let was='';return{e,x:x-130,y:y-150,draw:f=>{const k=['done','gold','ring','num','chk','fall'].map(x=>x==='done'||f[x]===undefined?f[x]:f[x].toFixed(3)).join();if(k!==was){was=k;e.innerHTML=MAPS.stone(oGeo.L,{...now(r),done:f.done||''},r,f)}}}};
  // farther stones first, so that a nearer one lies on top
  const A=[...new Set([a.r,...(way.length?[P0,P1]:[])])].filter(r=>r<=end&&!R[r].gap).sort((x,y)=>y-x),F={};for(const r of A)F[r]=fx(r);
@@ -975,7 +977,7 @@ function celebrate(a){oSid=a.sid;const b=book(a.sid),R=b.rows,late=oLate/1000;oL
  bake($('oPawn'),(t,i)=>({transform:pawnTf(W[i])}));bake($('oShade'),(t,i)=>({transform:shadeTf(W[i]),opacity:shadeOp(W[i])}));for(const r of A){const q=F[r];bake(q.e,t=>({transform:'translate3d('+q.x+'px,'+(q.y+dip(r,t)).toFixed(2)+'px,0)'}));q.draw(look(r,0))}
  if(shift&&!far)bake(S,t=>({transform:'translate3d(0,'+(shift*io(sg(t,TH,TH+TC))).toFixed(2)+'px,0)'}));
  let t0=0,said=false;const loop=tick=>{if(oBusy.stop!==fin)return;if(!t0){t0=tick+late*1000;an.forEach(x=>{x.play();x.startTime=t0})}const t=(tick-t0)/1000;id=requestAnimationFrame(loop);if(t<0)return;for(const r of A)F[r].draw(look(r,t));if(far)S.scrollTop=y0-shift*io(sg(t,TH+.05,TH+.05+TC));
-  if(t>T0+.05&&!said){said=true;sfx(big?'ok':'pt');$('oSub').textContent=subTxt(b);$('oRing').innerHTML=''}if(t>=TX)fin()};id=requestAnimationFrame(loop)}
+  if(t>T0+.05&&!said){said=true;sfx(big?'ok':'pt');$('oSub').textContent=subTxt(b)}if(t>=TX)fin()};id=requestAnimationFrame(loop)}
 
 // ---------- My mistakes: a book made of your own games from Lichess, Chess.com or a PGN file. You choose how many of the latest games.
 // MQ stays on this device: g = games still to check, d = ids of the checked ones, b = how many the current round has, w = new games that you have not added yet.
@@ -1184,7 +1186,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='29 December 2026, 14:03';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='29 December 2026, 14:43';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
