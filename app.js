@@ -113,12 +113,15 @@ function counts(){const now=Date.now(),eod=dayStart(1);let due=0,later=0,nw=0,ne
  return{due,later,nw:scope?nw:Math.min(newLeft(),nw),next}}
 function pickNew(){let best=null,bx=2;const mix=M.set.order==='mix'||mixed;for(const s of scopeSets()){if(!s||!PZ[s.id]||!(scope&&scope.sid)&&s.on===false)continue;const a=PZ[s.id];
   for(let i=0;i<a.length;i++){const p=a[i];if(card(p)||!inScope(p))continue;const x=mix?(Math.imul(i+1,2654435761)>>>0)/4294967296:(i+.5)/a.length;if(x<bx){bx=x;best=p}if(!mix)break}}return best}
-function nextPuzzle(avoid){const now=Date.now();let best=null,soon=null;
- for(const p of pool()){const c=card(p);if(!c)continue;if(c.due<=now){if(p!==avoid&&(!best||c.due<card(best).due))best=p}else if(!c.ivl&&c.due<=now+20*MIN&&(!soon||c.due<card(soon).due))soon=p}
- return best||((scope||newLeft()>0)&&pickNew())||(free&&pickFree(avoid))||soon||null}
-// extra puzzles: any puzzle at random. First the ones not seen today, then the ones done today, last the ones that come back within minutes
+// a puzzle that waits for its next step (1 or 10 min) is never shown before its time: that would let it jump to days
+function nextPuzzle(avoid){const now=Date.now();let best=null;
+ for(const p of pool()){const c=card(p);if(!c)continue;if(c.due<=now&&p!==avoid&&(!best||c.due<card(best).due))best=p}
+ return best||((scope||newLeft()>0)&&pickNew())||(free&&pickFree(avoid))||null}
+// said when a list is empty; ask before the page changes, because that forgets the scope
+const emptyTxt=a=>{const n=counts().next;return n?a+' Next review '+whenTxt(n)+'.':a};
+// extra puzzles: any puzzle at random. First the ones not seen today, then the ones done today, never the ones that wait for their next step
 const played=new Set();
-function pickFree(avoid){const a=[[],[],[]],t0=dayStart(0);for(const p of pool()){const c=card(p);if(!c&&!scope&&SETS[p.sid].on===false)continue;a[p===avoid||c&&!c.ivl?2:played.has(p)||c&&c.last>=t0?1:0].push(p)}const x=a.find(x=>x.length);return x?x[Math.random()*x.length|0]:null}
+function pickFree(avoid){const a=[[],[],[]],t0=dayStart(0);for(const p of pool()){const c=card(p);if(!c&&!scope&&SETS[p.sid].on===false||c&&!c.ivl&&c.due>Date.now())continue;a[p===avoid?2:played.has(p)||c&&c.last>=t0?1:0].push(p)}const x=a.find(x=>x.length);return x?x[Math.random()*x.length|0]:null}
 
 // ---------- sounds ----------
 let AC=null;const wake=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}};
@@ -192,7 +195,7 @@ function renderSet(){const s=SETS[openSet];if(!s||!PZ[openSet])return show('tac'
  $('sCh').innerHTML=s.ch.map((c,i)=>{const x=a.filter(p=>p.c===i);if(!x.length)return'';const l=solved(x);return '<button class="row" data-c="'+i+'"><span>'+esc(chName(s,i))+'</span><span>'+l+' of '+x.length+'</span><span class="bar"><i style="width:'+100*l/x.length+'%"></i></span></button>'}).join('')}
 $('bSetBack').onclick=()=>show('tac');$('sMap').onclick=()=>openMap(openSet,'set');$('sGames').onclick=()=>openAcc('set');
 $('sOn').onchange=e=>{const s=SETS[openSet];s.on=e.target.checked;s.upd=Date.now();touch('set~'+s.id)};
-let backTo='home';const go=(sc,b)=>{scope=sc;backTo=b;wasExtra=null;Engine.start();let p=nextPuzzle();if(!p&&sc&&sc.sid){free=true;p=nextPuzzle()}if(!p){scope=null;mixed=free=false;toast('Nothing left to train here right now.');return}enter(p)};
+let backTo='home';const go=(sc,b)=>{scope=sc;backTo=b;wasExtra=null;Engine.start();let p=nextPuzzle();if(!p&&sc&&sc.sid){free=true;p=nextPuzzle()}if(!p){const t=emptyTxt('Nothing left right now.');scope=null;mixed=free=false;toast(t);return}enter(p)};
 // from any page to the board
 function enter(p){const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();reveal('play',!calm());startPuzzle(p);if(a!=='play'&&!calm())push(a,'play')}
 $('sCh').onclick=e=>{const b=e.target.closest('[data-c]');if(b)openMap(openSet,'set',+b.dataset.c)};
@@ -320,7 +323,7 @@ const saveSet=()=>{M.upd=Date.now();touch('meta')};
 let ownMot={};
 function countThemes(){const o={};for(const s of live())for(const p of PZ[s.id])for(const c of motOf(p))o[c]=(o[c]||0)+1;return o}
 function renderTrain(){const t=M.set.train;markThemes($('tMot'),t.mo||' ');scope={mo:t.mo};const k=t.mo?counts():{due:0,nw:0};free=true;const n=t.mo&&nextPuzzle();free=false;scope=null;
- const a=Object.keys(ownMot).length?t.mo?moText(t.mo):'Choose one or more':'Your books have no theme names',b=t.mo?k.due+k.nw?(k.due?k.due+' to review, ':'')+k.nw+' new':n?'Extra puzzles':'Nothing left right now':'';
+ const a=Object.keys(ownMot).length?t.mo?moText(t.mo):'Choose one or more':'Your books have no theme names',b=t.mo?k.due+k.nw?(k.due?k.due+' to review, ':'')+k.nw+' new':n?'Extra puzzles':k.next?'Next review '+whenTxt(k.next):'Nothing left right now':'';
  $('tSum').innerHTML='<span>'+esc(a)+'</span><span>'+esc(b)+'</span>';$('bTrGo').disabled=!n}
 let thFrom='tac';const openThemes=from=>{thFrom=from;ownMot=countThemes();const t=M.set.train;M.set.train={by:'m',mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};$('bThemes').onclick=()=>openThemes('tac');
 $('tMot').onclick=e=>{if(jumpTo($('tMot'),e))return;const b=e.target.closest('.th');if(b){M.set.train={...M.set.train,mo:flip(M.set.train.mo,b.dataset.m)};saveSet();renderTrain()}};
@@ -392,7 +395,7 @@ function finish(){const p=P.p,clean=!P.miss&&!P.help,mate=board.mate();if(mate&&
  if(p.y&&!P.wrong.some(w=>!w.i&&w.u===p.y.u))P.wrong=[{i:0,u:p.y.u,san:p.y.s},...P.wrong];$('wChips').innerHTML=P.wrong.map((w,k)=>'<button data-k="'+k+'">'+esc(label(w.i,w.san))+'?</button>').join('');$('pWhy').hidden=false;P.left=$('pLeft').textContent;P.view=P.u.length;renderAfter()}
 function setGrade(G){P.grade=G;C[P.p.sid][P.p.id]=P.all[G-1];touch('pr~'+P.p.sid+'~'+Math.floor(P.p.i/CH));$('pGrades').innerHTML=['Again','Hard','Good','Easy'].map((l,k)=>'<button data-g="'+(k+1)+'" aria-pressed="'+(G===k+1)+'">'+l+'<small>'+fmtIvl(P.all[k])+'</small></button>').join('')}
 $('pGrades').onclick=e=>{const b=e.target.closest('[data-g]');if(b)setGrade(+b.dataset.g)};
-$('bNext').onclick=()=>{if(CK)return ckNext();if(RN){if(RN.done)return toMap();RN.i++;return startPuzzle(RN.l[RN.i],true)}const n=nextPuzzle(P&&P.p);if(n)startPuzzle(n,true);else{const b=backTo;show(b);if(b==='train')renderTrain();toast('All done here for now.')}};
+$('bNext').onclick=()=>{if(CK)return ckNext();if(RN){if(RN.done)return toMap();RN.i++;return startPuzzle(RN.l[RN.i],true)}const n=nextPuzzle(P&&P.p);if(n)startPuzzle(n,true);else{const b=backTo,t=emptyTxt('Done for now.');show(b);if(b==='train')renderTrain();toast(t)}};
 // your own games: what you played, and where
 const SITE={l:'Lichess',c:'Chess.com',f:''},cap=t=>t?t[0].toUpperCase()+t.slice(1):'';
 function gameNote(p){const y=p.y,d=y.t?new Date(y.t*1000):null,day=d?d.toLocaleDateString('en-GB',{day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})}):'';
@@ -786,8 +789,8 @@ function renderHome(){renderWeek();const s=curBook(),b=s&&book(s.id),z=b&&state(
  const any=!!b,x=any&&todayTxt(),pic=!any||x.tot?'mate':'three';$('hPz').innerHTML=any?x.html:'No books on<br>this device yet';$('hz2').classList.toggle('nob',!any);if(any)$('hBar').firstChild.style.transform='scaleX('+x.part+')';$('bStart').className=(any&&x.tot?'primary':'quiet')+' go';$('bStart').querySelector('span').textContent=any?x.btn:'Train puzzles';
  wantH('hPic',pic,()=>'<svg viewBox="0 0 402 230">'+MAPS[pic]()+'</svg>');wantH('hFloor',1,()=>MAPS.tiles(402,288,120))}
 // what today's puzzles look like, for Home and Tactics
-function todayTxt(){const k=counts(),tot=k.due+k.nw,n=tot||nextPuzzle(),dn=(M.days[dstr()]||{n:0}).n,min=Math.max(1,Math.round(tot*.7))+' min';
- return{tot,part:tot?dn/(dn+tot):1,html:tot?dn?dn+' of '+(dn+tot)+' done<br>About '+min+' left':[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+'<br>About '+min:n?'Almost done':'Done for today'+(k.next?'<br>Next review '+whenTxt(k.next):''),btn:tot?dn?'Continue':'Train puzzles':'Extra puzzles'}}
+function todayTxt(){const k=counts(),tot=k.due+k.nw,dn=(M.days[dstr()]||{n:0}).n,min=Math.max(1,Math.round(tot*.7))+' min';
+ return{tot,part:tot?dn/(dn+tot):1,html:tot?dn?dn+' of '+(dn+tot)+' done<br>About '+min+' left':[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+'<br>About '+min:(k.later?'Almost done':'Done for today')+(k.next?'<br>Next review '+whenTxt(k.next):''),btn:tot?dn?'Continue':'Train puzzles':'Extra puzzles'}}
 const trainPuzzles=()=>{mixed=free=true;go(null,'home')};
 $('bStart').onclick=()=>{const k=counts();$('trS').textContent=k.due+k.nw?[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+', all books':'Extra puzzles, all books';$('trI').innerHTML=sign('f');$('dTr').showModal()};
 $('bTrRan').onclick=()=>{$('dTr').close();trainPuzzles()};$('bTrTh').onclick=()=>{$('dTr').close();openThemes('home')};
@@ -1082,7 +1085,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='29 December 2026, 10:53';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='29 December 2026, 13:30';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
