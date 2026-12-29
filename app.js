@@ -163,7 +163,13 @@ const played=new Set();
 function pickFree(avoid){const a=[[],[],[]],t0=dayStart(0);for(const p of pool()){const c=card(p);if(!c&&(only==='xrev'||!scope&&SETS[p.sid].on===false)||c&&!c.ivl&&c.due>Date.now())continue;a[p===avoid?2:played.has(p)||c&&c.last>=t0?1:0].push(p)}const x=a.find(x=>x.length);return x?x[Math.random()*x.length|0]:null}
 
 // ---------- sounds ----------
-let AC=null;const wake=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}};
+// an iPhone can stop the sound system (another app, a call, the lock screen) and it does not always start again when asked.
+// So every tap looks if it is alive: after an interruption, or when its clock has stood still for a second, a new one is made
+let AC=null,acOld=false,acC=0,acT=0;
+const wake=()=>{try{const now=performance.now();
+ if(AC){if(AC.currentTime!==acC){acC=AC.currentTime;acT=now}if(acOld||AC.state==='closed'||now-acT>1000){const a=AC;AC=mBuf=null;a.onstatechange=null;if(a.state!=='closed')a.close().catch(()=>{})}}
+ if(!AC){const a=AC=new (window.AudioContext||window.webkitAudioContext)();acOld=false;acC=a.currentTime;acT=now;a.onstatechange=()=>{if(a.state==='interrupted')acOld=true}}
+ if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){}};
 document.addEventListener('pointerup',wake,true);
 function sfx(kind){if(!M.set.sound||!AC)return;const t0=AC.currentTime+.01,out=AC.createGain();out.gain.value=.5;out.connect(AC.destination);
  const tone=(f,t,d,v,type='sine')=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05)};
@@ -1158,7 +1164,7 @@ for(const d of document.querySelectorAll('dialog')){const close=d.close.bind(d),
  d.close=()=>{if(!d.open||t)return;if(calm())return close();d.classList.add('bye');t=setTimeout(gone,190)};d.showModal=()=>{if(t)gone();if(!d.open)open()}}
 
 // ---------- start ----------
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(fT);flush()}else{if(AC)AC.resume().catch(()=>{});refresh();newGames();if(synced&&Date.now()-lastPull>60000)pull()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){acOld=true;clearTimeout(fT);flush()}else{if(AC)AC.resume().catch(()=>{});refresh();newGames();if(synced&&Date.now()-lastPull>60000)pull()}});
 setInterval(()=>{if(view==='home'&&!document.querySelector('dialog[open]'))renderHome()},60000);
 (async()=>{applySet();await idbOpen();const all=await idbAll(),ks=Object.keys(all).sort((a,b)=>rank(a)-rank(b));for(const k of ks)if(rank(k)<3)mergeDoc(k,all[k]);assemble();for(const k of ks)if(rank(k)===3)mergeDoc(k,all[k]);assemble();applySet();if(all.mq&&Array.isArray(all.mq.g)){const q=all.mq,d=q.d||[];MQ={g:q.g,d,b:q.b===undefined?q.g.length+d.length:q.b,w:q.w||[],v:q.v,...(q.rd?{rd:q.rd}:{})}}if(Array.isArray(all.gl))MG=all.gl;newWay();show('home');early();setTimeout(newGames,2500);
  syncText()})();
@@ -1186,7 +1192,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='29 December 2026, 14:43';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='29 December 2026, 15:33';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
