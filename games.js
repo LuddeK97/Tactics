@@ -77,5 +77,8 @@ async function scan(g,E,Chess,go=()=>true,deep=true,at=()=>{}){const c=new Chess
   g.r=R}
  const out=[],mid=middle(F);for(const[p,d,v,best,pv]of g.r){const y=V[p],my=uci(y);let ma=[];if(p+1<mid){ma=await masters(F[p]);if(!ma)return'net';if(ma.includes(my))continue}
   const o={id:'m'+g.i+'-'+p,j:1,f:F[p],u:best,c:d,kd:v.mate>0?0:v.cp>=250?1:2,t:'',v,y:{u:my,s:y.san,w:g.s,t:g.t,v:g.v}};if(pv.length)o.n=pv.join(' ');ma=ma.filter(u=>u!==best);if(ma.length)o.a={0:ma.join(' ')};out.push(o)}
- return out}
-return{analysed,middle,after,slip,read:{l:lichess,c:chesscom},file,scan,KIND,sans,drop,flip,FINE}})();
+ return out.filter(p=>!again(out).has(p))}
+// the same move missed again soon after in the same game is one mistake: only the first time stays. Map: puzzle -> the one it repeats
+function again(l){const m=new Map(),at=p=>+p.id.slice(p.id.lastIndexOf('-')+1),key=p=>p.f.split(' ').slice(0,4).join(' '),man=(p,s)=>{let f=0;for(const c of p.f.split(' ')[0].split('/')[8-s[1]]){if(+c)f+=+c;else if(f++===s.charCodeAt(0)-97)return c;if(f>s.charCodeAt(0)-97)return''}return''};
+ l=[...l].sort((a,b)=>at(a)-at(b));l.forEach((p,i)=>{const u=p.u.split(' ')[0];for(let k=i-1;k>=0;k--){const q=l[k],w=q.u.split(' ')[0];if(key(p)===key(q)||u===w&&at(p)-at(q)<=8&&man(p,u)===man(q,u)&&man(p,u.slice(2))===man(q,u.slice(2))){m.set(p,m.get(q)||q);break}}});return m}
+return{again,analysed,middle,after,slip,read:{l:lichess,c:chesscom},file,scan,KIND,sans,drop,flip,FINE}})();

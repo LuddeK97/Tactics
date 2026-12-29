@@ -166,12 +166,14 @@
   <div id="pMsg" aria-live="polite"></div><div id="pTurn" class="turn g"><i></i><div><span></span><small>Find the best move</small></div></div>
   <div id="gWalk" hidden><button class="icon" id="gwB" aria-label="Move before in the game"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="gwT"></span><button class="icon" id="gwF" aria-label="Next move in the game"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="pAfter" hidden>
+   <div class="pick" id="wyS" role="group" aria-label="Which move" hidden><button data-w="y">Your move</button><button data-w="b">Best move</button></div><div id="wyR" hidden></div>
    <div class="line"><button class="icon" id="bPrev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="pMoves"></div><button class="icon" id="bFwd" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
    <div id="pNote"></div>
    <div id="pWhy"><button id="wTry"><svg viewBox="0 0 24 24" class="lens"><circle cx="10" cy="10" r="8"/><path d="M16 16l6 6" stroke-width="3"/><g transform="translate(4 3.900) scale(.5)"><path class="f" d="M12 2.900a3.900 3.900 0 012.750 6.660H16.700v1.900h-2.200c.3 2.700 1.500 4.700 3.600 6.200v1.200H5.900v-1.200c2.100-1.500 3.300-3.500 3.600-6.200H7.300V9.560h1.950A3.900 3.900 0 0112 2.900zM4.900 19.900h14.200v2.100H4.900z"/></g></svg><span>Analyse with Stockfish</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div id="wChips"></div></div>
    <p id="pMeta" class="muted"></p>
   </div></div></div></div>
  <footer id="fSolve" class="two"><button id="bHint">Hint</button><button id="bShow">Show move</button></footer>
+ <footer id="fWhy" hidden><button id="bWyBack" class="primary">Try again</button></footer>
  <footer id="fWalk" hidden><button id="bResume" class="primary">Resume learning</button></footer>
  <footer id="fDone" hidden><div id="pGrades"></div><button id="bNext" class="primary">Next puzzle</button></footer>
  <footer id="fAna" hidden><button class="icon" id="aBack" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon" id="aFwd" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button id="aThr" aria-pressed="false">Threat</button><button id="aDone" class="primary">Done</button></footer>
