@@ -273,3 +273,4 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
  #vPlay .col,#vRun .col,#vFind .col,#vKnight .col{padding-inline:12px}
  #vPlay footer,#vFind footer,#vKnight footer{grid-column:2;grid-row:4;padding:6px 12px max(8px,var(--sb))}
  #fDone:not([hidden]){grid-template-columns:3fr 2fr}}
+.trh{display:flex;align-items:center;justify-content:space-between;gap:12px}#trSw{flex:none;width:138px;padding:3px;border:0;border-radius:5px;background:rgba(255,255,255,.08);overflow:visible}#trSw button,#trSw button:active:not(:disabled){position:relative;min-height:30px;padding:0;border:0;border-radius:3px;background:none;color:var(--muted);font-size:13.5px}#trSw [aria-pressed=true],#trSw [aria-pressed=true]:active:not(:disabled){background:rgba(255,255,255,.2);color:var(--ink)}#trSw button::after{content:'';position:absolute;inset:-8px 0}.trh h2{white-space:nowrap}

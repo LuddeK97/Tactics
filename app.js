@@ -102,6 +102,8 @@ const fmtIvl=s=>{if(!s.ivl){const m=Math.max(1,Math.round((s.due-s.last)/MIN));r
 
 // ---------- queue ----------
 let RN=null; // the stone that is played now: {q, l: its puzzles, i: at which one, bad: how many with a mistake}
+let only=null; // the switch in Train puzzles. 'rev': only puzzles whose day has come, 'xrev': known ones as extras, 'new': only new ones, 'more': new ones past the number for today
+let tMode=null; // side of the switch while a theme is chosen: 'rev', 'new' or null (both)
 let scope=null,mixed=false,free=false; // {sid, c?} while training one file or chapter, {mo} for themes. mixed: new puzzles in random order. free: goes on with extra puzzles when today's list is done
 const inScope=p=>!scope||(scope.sid?(scope.c===undefined||p.c===scope.c)&&(!scope.mo||motOf(p).includes(scope.mo)):[...motOf(p)].some(c=>scope.mo.includes(c)));
 const scopeSets=()=>scope&&scope.sid?[SETS[scope.sid]]:live();
@@ -116,12 +118,13 @@ function pickNew(){let best=null,bx=2;const mix=M.set.order==='mix'||mixed;for(c
 // a puzzle that waits for its next step (1 or 10 min) is never shown before its time: that would let it jump to days
 function nextPuzzle(avoid){const now=Date.now();let best=null;
  for(const p of pool()){const c=card(p);if(!c)continue;if(c.due<=now&&p!==avoid&&(!best||c.due<card(best).due))best=p}
+ if(only)return only==='rev'?best:only==='xrev'?best||pickFree(avoid):only==='more'||newLeft()>0?pickNew():null;
  return best||((scope||newLeft()>0)&&pickNew())||(free&&pickFree(avoid))||null}
 // said when a list is empty; ask before the page changes, because that forgets the scope
 const emptyTxt=a=>{const n=counts().next;return n?a+' Next review '+whenTxt(n)+'.':a};
 // extra puzzles: any puzzle at random. First the ones not seen today, then the ones done today, never the ones that wait for their next step
 const played=new Set();
-function pickFree(avoid){const a=[[],[],[]],t0=dayStart(0);for(const p of pool()){const c=card(p);if(!c&&!scope&&SETS[p.sid].on===false||c&&!c.ivl&&c.due>Date.now())continue;a[p===avoid?2:played.has(p)||c&&c.last>=t0?1:0].push(p)}const x=a.find(x=>x.length);return x?x[Math.random()*x.length|0]:null}
+function pickFree(avoid){const a=[[],[],[]],t0=dayStart(0);for(const p of pool()){const c=card(p);if(!c&&(only==='xrev'||!scope&&SETS[p.sid].on===false)||c&&!c.ivl&&c.due>Date.now())continue;a[p===avoid?2:played.has(p)||c&&c.last>=t0?1:0].push(p)}const x=a.find(x=>x.length);return x?x[Math.random()*x.length|0]:null}
 
 // ---------- sounds ----------
 let AC=null;const wake=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}};
@@ -145,7 +148,7 @@ const DEEP={set:1,train:1,storm:1,knight:1,clock:1,ends:1,find:3,fend:4,ckend:4,
 function reveal(v,stay){if(stay&&v!==view)$(VIEWS[view]).classList.add('gl');view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!hasBar(v)}
 function show(v){token++;const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();if(v!=='run')stopRun();if(v!=='knight')stopKnight();if(v!=='acc')acStop();const slide=a!==v&&!calm();reveal(v,slide);const tab=v==='open'?'tac':v;
  for(const b of $('tabs').children){const on=b.dataset.v===tab;b.classList.toggle('pop',on&&a!==v&&TABS.includes(a)&&TABS.includes(v));b.setAttribute('aria-current',on?'page':'false')}
- if(v!=='find')EG=null;if(v==='ends'){Nova.stop();renderEnds();$('vEnds').querySelector('.scroll').scrollTop=0}if(v!=='play'){closeAna();if(v!=='find')Nova.stop();stopClock();P=null;scope=null;RN=null;mixed=free=false;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
+ if(v!=='find')EG=null;if(v==='ends'){Nova.stop();renderEnds();$('vEnds').querySelector('.scroll').scrollTop=0}if(v!=='play'){closeAna();if(v!=='find')Nova.stop();stopClock();P=null;scope=null;RN=null;mixed=free=false;only=null;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
  if(slide&&v==='open'&&oAnim)oLate=430;refresh();if(v==='open'&&a!=='open'&&!oBusy)place(a==='play');
  if(slide){if(a==='run'||v==='run'||v==='end'||a==='fend'||v==='fend'||v==='ckend')soft(v);else if(TABS.includes(a)&&TABS.includes(v)||[a,v].sort().join()==='home,open')glide(a,v);else if(depth(a)!==depth(v))push(a,v);else soft(v);if(!gl||gl.soft)$(VIEWS[a]).classList.remove('gl')}if(v!=='play')look()}
 const refresh=()=>{if(view==='home')renderHome();else if(view==='open'){if(oAnim){const a=oAnim;oAnim=null;celebrate(a)}else renderOpen()}else if(view==='tac')renderTac();else if(view==='prog')renderProg();else if(view==='set')renderSet()};
@@ -195,7 +198,7 @@ function renderSet(){const s=SETS[openSet];if(!s||!PZ[openSet])return show('tac'
  $('sCh').innerHTML=s.ch.map((c,i)=>{const x=a.filter(p=>p.c===i);if(!x.length)return'';const l=solved(x);return '<button class="row" data-c="'+i+'"><span>'+esc(chName(s,i))+'</span><span>'+l+' of '+x.length+'</span><span class="bar"><i style="width:'+100*l/x.length+'%"></i></span></button>'}).join('')}
 $('bSetBack').onclick=()=>show('tac');$('sMap').onclick=()=>openMap(openSet,'set');$('sGames').onclick=()=>openAcc('set');
 $('sOn').onchange=e=>{const s=SETS[openSet];s.on=e.target.checked;s.upd=Date.now();touch('set~'+s.id)};
-let backTo='home';const go=(sc,b)=>{scope=sc;backTo=b;wasExtra=null;Engine.start();let p=nextPuzzle();if(!p&&sc&&sc.sid){free=true;p=nextPuzzle()}if(!p){const t=emptyTxt('Nothing left right now.');scope=null;mixed=free=false;toast(t);return}enter(p)};
+let backTo='home';const go=(sc,b)=>{scope=sc;backTo=b;wasExtra=null;Engine.start();let p=nextPuzzle();if(!p&&sc&&sc.sid){free=true;p=nextPuzzle()}if(!p){const t=emptyTxt('Nothing left right now.');scope=null;mixed=free=false;only=null;toast(t);return}enter(p)};
 // from any page to the board
 function enter(p){const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();reveal('play',!calm());startPuzzle(p);if(a!=='play'&&!calm())push(a,'play')}
 $('sCh').onclick=e=>{const b=e.target.closest('[data-c]');if(b)openMap(openSet,'set',+b.dataset.c)};
@@ -322,12 +325,13 @@ const saveSet=()=>{M.upd=Date.now();touch('meta')};
 // ---------- train by theme ----------
 let ownMot={};
 function countThemes(){const o={};for(const s of live())for(const p of PZ[s.id])for(const c of motOf(p))o[c]=(o[c]||0)+1;return o}
-function renderTrain(){const t=M.set.train;markThemes($('tMot'),t.mo||' ');scope={mo:t.mo};const k=t.mo?counts():{due:0,nw:0};free=true;const n=t.mo&&nextPuzzle();free=false;scope=null;
- const a=Object.keys(ownMot).length?t.mo?moText(t.mo):'Choose one or more':'Your books have no theme names',b=t.mo?k.due+k.nw?(k.due?k.due+' to review, ':'')+k.nw+' new':n?'Extra puzzles':k.next?'Next review '+whenTxt(k.next):'Nothing left right now':'';
+function renderTrain(){const t=M.set.train;markThemes($('tMot'),t.mo||' ');scope={mo:t.mo};const k=t.mo?counts():{due:0,nw:0};only=themeOnly(k);free=true;const n=t.mo&&nextPuzzle();free=false;only=scope=null;
+ const a=Object.keys(ownMot).length?t.mo?moText(t.mo):'Choose one or more':'Your books have no theme names',b=t.mo?tMode==='rev'?k.due?k.due+' to review':n?'Nothing to review, extra puzzles':k.next?'Next review '+whenTxt(k.next):'Nothing to review yet':tMode==='new'?n?k.nw+' new':'You have started them all':k.due+k.nw?(k.due?k.due+' to review, ':'')+k.nw+' new':n?'Extra puzzles':k.next?'Next review '+whenTxt(k.next):'Nothing left right now':'';
  $('tSum').innerHTML='<span>'+esc(a)+'</span><span>'+esc(b)+'</span>';$('bTrGo').disabled=!n}
-let thFrom='tac';const openThemes=from=>{thFrom=from;ownMot=countThemes();const t=M.set.train;M.set.train={by:'m',mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};$('bThemes').onclick=()=>openThemes('tac');
+const themeOnly=k=>tMode==='rev'?k.due?'rev':'xrev':tMode==='new'?'more':null;
+let thFrom='tac';const openThemes=(from,mode)=>{thFrom=from;tMode=mode||null;ownMot=countThemes();const t=M.set.train;M.set.train={by:'m',mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};$('bThemes').onclick=()=>openThemes('tac');
 $('tMot').onclick=e=>{if(jumpTo($('tMot'),e))return;const b=e.target.closest('.th');if(b){M.set.train={...M.set.train,mo:flip(M.set.train.mo,b.dataset.m)};saveSet();renderTrain()}};
-$('bTrGo').onclick=()=>{mixed=free=true;go({mo:M.set.train.mo},'train')};$('bTrX').onclick=()=>show(thFrom);
+$('bTrGo').onclick=()=>{scope={mo:M.set.train.mo};only=themeOnly(counts());mixed=true;free=!only||only==='xrev';go(scope,'train')};$('bTrX').onclick=()=>show(thFrom);
 $('bQuit').onclick=()=>{if(P&&P.eg)return egFrom();if(AN)return closeAna(true);if(CK&&CK.log.length)return ckEnd();if(RN&&RN.done)return toMap();show(backTo);if(backTo==='train')renderTrain()};$('bFlip').onclick=()=>{board.flip();if(AN)aSet();else if(P&&P.p.j&&!P.done&&board.interactive){aDraw('');badMove()}};
 
 // ---------- play ----------
@@ -339,7 +343,7 @@ function startPuzzle(p,go){closeAna();const my=++token;born=performance.now();En
  const g=new Chess(p.f),fens=[g.fen()],mv=[];for(const u of all.slice(0,Math.max(n,k+1))){mv.push(uciMove(g,u));fens.push(g.fen())}
  P={p,k,u:all.slice(0,mv.length),mv,fens,ply:0,miss:0,help:0,wrong:[],done:false,view:0,best:{},old:card(p)};
  const me=firstSide(p);P.me=me;$('pTurn').querySelector('i').className=me==='b'?'b':'';$('pTurn').querySelector('span').textContent=sideName(me)+' to play';
- const c=counts(),tot=c.due+c.nw,now=Date.now();P.extra=RN||CK?!!P.old&&P.old.due>now:free&&!(P.old?P.old.due<=now:scope||newLeft()>0);$('pLeft').textContent=RN?RN.l.length-RN.i+' left':P.extra?'Extra puzzle':(tot||1)+' left';
+ const c=counts(),tot=c.due+c.nw,now=Date.now();P.extra=RN||CK?!!P.old&&P.old.due>now:free&&!(P.old?P.old.due<=now:scope||newLeft()>0);$('pLeft').textContent=RN?RN.l.length-RN.i+' left':only==='more'?'New puzzle':only&&!P.extra?(only==='new'?c.nw:c.due)+' left':P.extra?'Extra puzzle':(tot||1)+' left';
  if(!RN&&!CK&&P.extra&&wasExtra===false)toast("Today's list is done. These are extra.");wasExtra=P.extra;played.add(p);$('bNext').textContent=CK&&CK.i+1===CK.l.length?'See the result':'Next puzzle';
  $('pMsg').innerHTML='';aDraw('');if(p.j){msg('','You played '+label(0,p.y.s).replace(' ',''),'Find a better move for '+sideName(me)+'.');$('pMsg').firstChild.style.animation='none'}$('pAfter').hidden=true;$('fSolve').hidden=false;$('fDone').hidden=true;$('bHint').disabled=$('bShow').disabled=false;$('pInfo').scrollTop=0;
  $('board').classList.remove('flash-ok','flash-no','flash-win');board.onMove=m=>onMove(m,my);board.set(p.f,{orient:me,interactive:!k});
@@ -395,7 +399,7 @@ function finish(){const p=P.p,clean=!P.miss&&!P.help,mate=board.mate();if(mate&&
  if(p.y&&!P.wrong.some(w=>!w.i&&w.u===p.y.u))P.wrong=[{i:0,u:p.y.u,san:p.y.s},...P.wrong];$('wChips').innerHTML=P.wrong.map((w,k)=>'<button data-k="'+k+'">'+esc(label(w.i,w.san))+'?</button>').join('');$('pWhy').hidden=false;P.left=$('pLeft').textContent;P.view=P.u.length;renderAfter()}
 function setGrade(G){P.grade=G;C[P.p.sid][P.p.id]=P.all[G-1];touch('pr~'+P.p.sid+'~'+Math.floor(P.p.i/CH));$('pGrades').innerHTML=['Again','Hard','Good','Easy'].map((l,k)=>'<button data-g="'+(k+1)+'" aria-pressed="'+(G===k+1)+'">'+l+'<small>'+fmtIvl(P.all[k])+'</small></button>').join('')}
 $('pGrades').onclick=e=>{const b=e.target.closest('[data-g]');if(b)setGrade(+b.dataset.g)};
-$('bNext').onclick=()=>{if(CK)return ckNext();if(RN){if(RN.done)return toMap();RN.i++;return startPuzzle(RN.l[RN.i],true)}const n=nextPuzzle(P&&P.p);if(n)startPuzzle(n,true);else{const b=backTo,t=emptyTxt('Done for now.');show(b);if(b==='train')renderTrain();toast(t)}};
+$('bNext').onclick=()=>{if(CK)return ckNext();if(RN){if(RN.done)return toMap();RN.i++;return startPuzzle(RN.l[RN.i],true)}const n=nextPuzzle(P&&P.p);if(n)startPuzzle(n,true);else{const b=backTo,t=only==='new'?"Today's new puzzles are done.":only==='more'?'You have started them all.':emptyTxt(only?'Reviews done.':'Done for now.');show(b);if(b==='train')renderTrain();toast(t)}};
 // your own games: what you played, and where
 const SITE={l:'Lichess',c:'Chess.com',f:''},cap=t=>t?t[0].toUpperCase()+t.slice(1):'';
 function gameNote(p){const y=p.y,d=y.t?new Date(y.t*1000):null,day=d?d.toLocaleDateString('en-GB',{day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})}):'';
@@ -658,7 +662,7 @@ function renderClock(){const o=M.set.clock;$('ckTime').innerHTML=CKT.map(s=>'<bu
 const ckPool=()=>{const mo=ckMo(),a=[];for(const s of live())for(const p of PZ[s.id])if((s.on!==false||card(p))&&(!mo||[...motOf(p)].some(c=>mo.includes(c))))a.push(p);return a};
 // first what is due today, then puzzles you have seen before, then new ones
 function ckPick(){const now=Date.now(),a=[[],[],[]];for(const p of ckPool()){const c=card(p);a[!c?2:c.due<=now?0:1].push(p)}return a.flatMap(shuf).slice(0,10)}
-function startClock(){const l=ckPick();if(!l.length){toast('No puzzles to train here.');return}if(CK)stopClock();CK={t:M.set.clock.t*1000,l,i:0,log:[],on:0};scope=null;mixed=free=false;backTo='clock';wasExtra=null;Engine.start();enter(l[0])}
+function startClock(){const l=ckPick();if(!l.length){toast('No puzzles to train here.');return}if(CK)stopClock();CK={t:M.set.clock.t*1000,l,i:0,log:[],on:0};scope=null;mixed=free=false;only=null;backTo='clock';wasExtra=null;Engine.start();enter(l[0])}
 function stopClock(){clearInterval(ckIv);CK=null;if($('vPlay'))$('vPlay').classList.remove('ck','late')}
 // the clock starts when it is your move
 function ckStart(){const v=$('vPlay');v.classList.add('ck');v.classList.remove('late');CK.on=performance.now();CK.late=false;clearInterval(ckIv);const i=$('ckBar');i.getAnimations().forEach(a=>a.cancel());CK.an=i.animate([{transform:'none'},{transform:'scaleX(0)'}],{duration:CK.t,fill:'forwards'});ckIv=setInterval(ckTick,200);ckTick()}
@@ -770,7 +774,7 @@ const setCur=sid=>{if(MP.cur!==sid){MP.cur=sid;nowMP()}};
 const paint=(e,land)=>{const L=MAPS.LANDS[land],s=e.style;s.setProperty('--lb',L.btn);s.setProperty('--lf',L.a);s.setProperty('--lt',L.tint);s.setProperty('--pg',L.page)};
 // play a stone: the puzzles that are left in it, or all of them once more. A test: 10 mixed puzzles of the chapter
 const testOf=c=>Math.min(10,c.l.length);
-function playRow(q,from){const x=q.piece?shuf(q.ch.l).slice(0,testOf(q.ch)):q.l.filter(p=>!card(p)),l=x.length?x:q.l;RN={q,l,i:0,bad:0,nw:l.filter(p=>!card(p)).length,old:rowDone(q)};scope={sid:q.b.sid};mixed=free=false;backTo=from;wasExtra=null;Engine.start();enter(l[0])}
+function playRow(q,from){const x=q.piece?shuf(q.ch.l).slice(0,testOf(q.ch)):q.l.filter(p=>!card(p)),l=x.length?x:q.l;RN={q,l,i:0,bad:0,nw:l.filter(p=>!card(p)).length,old:rowDone(q)};scope={sid:q.b.sid};mixed=free=false;only=null;backTo=from;wasExtra=null;Engine.start();enter(l[0])}
 // the last puzzle of the stone is solved. The book may have grown meanwhile, so the row is looked up again. Gold stays gold
 let oAnim=null;
 function endRow(){const b=book(RN.q.b.sid),r=b.rows.findIndex(q=>q.key===RN.q.key),q=b.rows[r];RN.done=true;$('bNext').textContent='Back to the map';if(!q||!q.piece&&!q.l.every(card))return;
@@ -792,8 +796,13 @@ function renderHome(){renderWeek();const s=curBook(),b=s&&book(s.id),z=b&&state(
 function todayTxt(){const k=counts(),tot=k.due+k.nw,dn=(M.days[dstr()]||{n:0}).n,min=Math.max(1,Math.round(tot*.7))+' min';
  return{tot,part:tot?dn/(dn+tot):1,html:tot?dn?dn+' of '+(dn+tot)+' done<br>About '+min+' left':[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+'<br>About '+min:(k.later?'Almost done':'Done for today')+(k.next?'<br>Next review '+whenTxt(k.next):''),btn:tot?dn?'Continue':'Train puzzles':'Extra puzzles'}}
 const trainPuzzles=()=>{mixed=free=true;go(null,'home')};
-$('bStart').onclick=()=>{const k=counts();$('trS').textContent=k.due+k.nw?[k.due?k.due+' to review':'',k.nw?k.nw+' new':''].filter(Boolean).join(', ')+', all books':'Extra puzzles, all books';$('trI').innerHTML=sign('f');$('dTr').showModal()};
-$('bTrRan').onclick=()=>{$('dTr').close();trainPuzzles()};$('bTrTh').onclick=()=>{$('dTr').close();openThemes('home')};
+let trSide='rev';function renderTr(){const k=counts(),rev=trSide==='rev',per=+M.set.newPer||0;let t,o;for(const b of $('trSw').children)b.setAttribute('aria-pressed',b.dataset.m===trSide);
+ if(rev){o=k.due?'rev':'xrev';only=o;const any=nextPuzzle();only=null;t=k.due?k.due+' to review, all books':any?'Nothing to review, extra puzzles':k.next?'Next review '+whenTxt(k.next):'Nothing to review yet';$('bTrRan').disabled=!any}
+ else{const any=pickNew();o=k.nw?'new':'more';t=!any?'You have started them all':k.nw?k.nw+' new today, all books':per?"Today's "+per+' are done, learn more':'New puzzles, all books';$('bTrRan').disabled=!any}
+ $('trS').textContent=t;$('bTrRan')._o=o}
+$('trSw').onclick=e=>{const b=e.target.closest('[data-m]');if(b){trSide=b.dataset.m;renderTr()}};
+$('bStart').onclick=()=>{const k=counts();trSide=k.due||!k.nw?'rev':'new';if(trSide==='rev'&&!k.due&&!k.next)trSide='new';renderTr();$('trI').innerHTML=sign('f');$('dTr').showModal()};
+$('bTrRan').onclick=()=>{$('dTr').close();only=$('bTrRan')._o;mixed=true;free=only==='xrev';go(null,'home')};$('bTrTh').onclick=()=>{$('dTr').close();openThemes('home',trSide)};
 $('bStone').onclick=()=>{const s=curBook();if(!s)return show('tac');const b=book(s.id),q=b.rows[state(b).N];if(q)playRow(q,'home');else openMap(s.id,'home')};
 $('hOpen').onclick=()=>{const s=curBook();if(s)openMap(s.id,'home')};
 
@@ -1085,7 +1094,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='29 December 2026, 13:30';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='29 December 2026, 13:56';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
