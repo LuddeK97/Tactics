@@ -401,7 +401,7 @@ const sanOf=(f,u)=>{try{return uciMove(new Chess(f),u).san}catch(e){return''}};
 // how the game could go on after the best move
 function lineTxt(p){const g=new Chess(p.f),b=p.f.split(' ')[1]==='b'?1:0;let o='';[p.u,...p.n.split(' ').slice(0,4)].every((u,i)=>{let m=null;try{m=uciMove(g,u)}catch(e){}if(!m)return false;o+=(o?' ':'')+(!i||!((i+b)%2)?label(i,m.san).replace(' ',''):m.san);return true});return'Best line: '+o}
 const label=(i,san)=>{const f=P.p.f.split(' '),k=i+(f[1]==='b'?1:0);return (+f[5]||1)+Math.floor(k/2)+(k%2?'…':'.')+' '+san};
-function renderAfter(){let h='';P.mv.forEach((m,i)=>{const b=(i+(P.p.f.split(' ')[1]==='b'?1:0))%2;if(!b||!i)h+='<span>'+label(i,'')+'</span>';h+='<button data-i="'+(i+1)+'"'+(P.view===i+1?' class="cur"':'')+'>'+esc(m.san)+'</button>'});$('pMoves').innerHTML=h;
+function renderAfter(){let h='';P.mv.forEach((m,i)=>{const b=(i+(P.p.f.split(' ')[1]==='b'?1:0))%2;const n=!b||!i;h+=(n?'<div class="mn"><span>'+label(i,'')+'</span>':'')+'<button data-i="'+(i+1)+'"'+(P.view===i+1?' class="cur"':'')+'>'+esc(m.san)+'</button>'+(n?'</div>':'')});$('pMoves').innerHTML=h;
  const n=P.p.m&&P.p.m[P.view];$('pNote').innerHTML=n?'<p>'+esc(n)+'</p>':P.p.y?(P.p.j&&P.p.n?'<p class="bl">'+esc(lineTxt(P.p))+'</p>':'')+(P.p.j?gameNote(P.p).replace(/<b>.*?<\/b>/,''):gameNote(P.p)):'';$('bPrev').disabled=P.view<=0;$('bFwd').disabled=P.view>=P.u.length;
  $('wTry').disabled=Engine.broken}
 function viewAt(i){P.view=Math.max(0,Math.min(P.u.length,i));wTok++;setAt(P.view,{interactive:true});const at=P.view;board.onMove=m=>openAna(at,m.from+m.to+(m.promotion||''));renderAfter()}
@@ -423,7 +423,7 @@ function aSet(anim){const A=AN,i=A.at;A.tk++;A.th=false;aDraw('');board.set(A.f[
 function aMove(m){const A=AN,i=A.at,x=A.m[i];if(x&&x.from===m.from&&x.to===m.to&&x.promotion===m.promotion){A.at++}else{A.f.length=i+1;A.m.length=i;A.f.push(board.fen);A.m.push(m);if(i<A.br)A.br=i;A.at++}moveSfx();
  if(board.mate()&&M.set.fall)sfx('mate');A.tk++;A.th=false;aDraw('');board.interactive=true;aMoves();aThink()}
 const aGo=d=>{const A=AN,n=A.at+d;if(n<0||n>A.m.length)return;A.at=n;if(d>0)moveSfx();aSet(d>0?A.m[n-1]:{from:A.m[n].to,to:A.m[n].from})};
-function aMoves(){const A=AN,b0=P.p.f.split(' ')[1]==='b'?1:0;let h='';A.m.forEach((m,i)=>{if(!((i+b0)%2)||!i)h+='<span>'+label(i,'')+'</span>';h+='<button data-i="'+(i+1)+'" class="'+(A.at===i+1?'cur':'')+(i>=A.br?' own':'')+'">'+esc(m.san)+'</button>'});$('aMv').innerHTML=(A.at?'':'<i></i>')+h;$('aBack').disabled=!A.at;$('aFwd').disabled=A.at>=A.m.length;if(A.br<1/0)$('aMv').insertAdjacentHTML('beforeend','<button class="rs" data-r>Reset</button>')}
+function aMoves(){const A=AN,b0=P.p.f.split(' ')[1]==='b'?1:0;let h='';A.m.forEach((m,i)=>{const n=!((i+b0)%2)||!i;h+=(n?'<div class="mn"><span>'+label(i,'')+'</span>':'')+'<button data-i="'+(i+1)+'" class="'+(A.at===i+1?'cur':'')+(i>=A.br?' own':'')+'">'+esc(m.san)+'</button>'+(n?'</div>':'')});$('aMv').innerHTML=(A.at?'':'<i></i>')+h;$('aBack').disabled=!A.at;$('aFwd').disabled=A.at>=A.m.length;if(A.br<1/0)$('aMv').insertAdjacentHTML('beforeend','<button class="rs" data-r>Reset</button>')}
 // moves of an engine line in words, first at most n of them
 function aSans(fen,pv,n=6){const g=new Chess(fen),o=[];for(const u of pv){if(o.length>=n||!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u))break;let m=null;try{m=uciMove(g,u)}catch(e){}if(!m)break;o.push(m)}return o}
 // what a line wins, in words: the men both sides take, without the ones that cancel out
@@ -505,7 +505,7 @@ arm('bDelSet','Delete book and progress',()=>{const s=SETS[openSet],ks=keysOf(s)
 
 function applySet(){const s=M.set;$('gNew').value=s.newPer;$('gRet').value=s.ret;$('gOrder').value=s.order;$('gSound').checked=s.sound;$('gSlide').checked=s.slide;$('gFall').checked=s.fall;document.documentElement.classList.toggle('noslide',!s.slide);document.documentElement.classList.toggle('nofall',!s.fall);$('kDots').checked=s.dots}
 
-const bind=(id,k,lo,hi)=>$(id).onchange=e=>{const t=e.target;M.set[k]=t.type==='checkbox'?t.checked:lo!==undefined?Math.min(hi,Math.max(lo,Math.round(+t.value||0))):t.value;M.upd=Date.now();touch('meta');applySet()};
+const bind=(id,k,lo,hi)=>$(id).onchange=e=>{const t=e.target;if(lo!==undefined&&t.value.trim()==='')return applySet();M.set[k]=t.type==='checkbox'?t.checked:lo!==undefined?Math.min(hi,Math.max(lo,Math.round(+t.value||0))):t.value;M.upd=Date.now();touch('meta');applySet()};
 bind('gNew','newPer',0,500);bind('gRet','ret',70,97);bind('gOrder','order');bind('gSound','sound');bind('gSlide','slide');bind('gFall','fall');bind('kDots','dots');
 $('bSet').onclick=()=>{$('gMsg').textContent='';syncText();$('dSet').showModal()};$('bSetClose').onclick=()=>$('dSet').close();$('dSet').addEventListener('close',refresh);
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()}));
@@ -846,7 +846,7 @@ const pos=(r,dy=0)=>[oGeo.OX+oGeo.X(r),oGeo.OY+oGeo.Y(r)+dy],put=(e,x,y)=>{e.sty
 // the pawn and its shadow are two finished pictures, only moved. p = {x, y: the ground below it, z: height, sx, sy, rot}
 const pawnTf=p=>'translate3d('+(p.x-70).toFixed(2)+'px,'+(p.y-180-p.z).toFixed(2)+'px,0) rotate('+p.rot.toFixed(2)+'deg) scale('+p.sx.toFixed(4)+','+p.sy.toFixed(4)+')',shadeTf=p=>'translate3d('+(p.x-40-p.z*.1).toFixed(2)+'px,'+(p.y-30).toFixed(2)+'px,0) scale('+((1-p.z*.006)*p.sx).toFixed(4)+','+(1-p.z*.006).toFixed(4)+')',shadeOp=p=>(1-p.z*.0075).toFixed(3);
 function putPawn(r){const p={x:pos(r)[0],y:pos(r)[1],z:0,sx:1,sy:1,rot:0};$('oPawn').style.transform=pawnTf(p);$('oShade').style.transform=shadeTf(p)}
-function putBub(N,soft){const e=$('oBub'),q=oGeo.b.rows[N];e.hidden=!q;if(q){const[x,y]=pos(N,q.piece?-93:-70);put(e,x-30,y-32);if(soft&&!calm()){e.animate([{opacity:0},{opacity:1}],{duration:180});e.firstChild.animate([{transform:'translateY(9px) scale(.7)'},{transform:'translateY(-2.500px) scale(1.04)',offset:.6},{transform:'translateY(-1.500px)'}],{duration:340,easing:'cubic-bezier(.3,.7,.3,1)'})}}}
+function putBub(N,soft){const e=$('oBub'),q=oGeo.b.rows[N];e.hidden=!q;let under='';if(q){const[x,y]=pos(N,q.piece?-93:-70);for(let r=N+1;r<N+4&&oGeo.b.rows[r];r++){const[a,b]=pos(r,-4);if(Math.abs(a-x)<42&&Math.abs(b-y+12)<34)under+='#oRoad [data-r="'+r+'"] text{display:none}'}$('oUnder').textContent=under;put(e,x-30,y-32);if(soft&&!calm()){e.animate([{opacity:0},{opacity:1}],{duration:180});e.firstChild.animate([{transform:'translateY(9px) scale(.7)'},{transform:'translateY(-2.500px) scale(1.04)',offset:.6},{transform:'translateY(-1.500px)'}],{duration:340,easing:'cubic-bezier(.3,.7,.3,1)'})}}}
 // the nearest row with a stone, from r on in the direction d
 const stoneAt=(r,d)=>{const R=oGeo.b.rows;r=Math.max(0,Math.min(R.length-1,r));while(R[r]&&R[r].gap)r+=d||1;return R[r]?r:-1};
 // soft: the frame fades in, and the texts of another stone come in from its side
@@ -1082,7 +1082,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='29 December 2026, 10:25';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='29 December 2026, 10:53';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip

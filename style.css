@@ -251,3 +251,25 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 #tPic{position:absolute;left:0;right:0;max-width:660px;margin:0 auto;top:calc(var(--st) - 36px);height:230px;pointer-events:none;z-index:4}#vTac.gt{background:none;z-index:2}
 
 #pNote .bl{margin:0 0 12px}
+/* sizes checked 29 December */
+.mn{display:inline-flex;align-items:center;white-space:nowrap}
+#hLine span:last-child{flex:none}
+#vSet h1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#vAcc{overflow:hidden;overflow:clip}
+#tTh .bh{margin:9px 0 5px}#tTh{margin-top:6px}#vTac .games.tsec{margin-top:8px}.jump:empty{display:none}
+#hEmpty p{margin-top:44px}
+#dSet{padding-bottom:0}#bSetClose{position:sticky;bottom:max(14px,var(--sb));z-index:2;margin-bottom:max(14px,var(--sb));box-shadow:0 0 0 12px var(--card),0 40px 0 12px var(--card)}
+@media(max-width:359px){#hBest{display:none}#bSet{margin-left:auto}.games button{font-size:14px;gap:7px;padding-inline:8px}#tFour button{font-size:11.5px}.sw select{max-width:138px;font-size:15px}.mp .ar{display:none}}
+/* phone on its side: board to the left over the whole height, the rest beside it */
+@media(orientation:landscape) and (max-height:520px){
+ #vPlay,#vRun,#vFind,#vKnight{--bd:calc(100vh - 16px - max(8px,var(--sb)));display:grid;grid-template-columns:var(--bd) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:14px;padding-left:max(12px,var(--sl))}
+ #vPlay[hidden],#vRun[hidden],#vFind[hidden],#vKnight[hidden]{display:none}
+ #pMain{display:contents}
+ #pB,#vRun .rB,#vFind .rB,#vKnight .rB{grid-column:1;grid-row:1/-1;align-self:start;margin-top:8px;width:var(--bd)}
+ #vPlay .bw,.rB .bw,#kb{width:100%;max-width:none}
+ #vPlay>header,#vRun>header,#vFind>header,#vKnight>header{grid-column:2;grid-row:1;padding:8px 12px 4px;min-height:0}
+ #rCombo,.kst{grid-column:2;grid-row:2;padding-inline:12px}
+ #vPlay .scroll,#vRun .scroll,#vFind .scroll,#vKnight .scroll{grid-column:2;grid-row:3;min-height:0;overflow-x:hidden}
+ #vPlay .col,#vRun .col,#vFind .col,#vKnight .col{padding-inline:12px}
+ #vPlay footer,#vFind footer,#vKnight footer{grid-column:2;grid-row:4;padding:6px 12px max(8px,var(--sb))}
+ #fDone:not([hidden]){grid-template-columns:3fr 2fr}}
