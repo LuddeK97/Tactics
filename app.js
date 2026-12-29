@@ -236,7 +236,7 @@ const solved=a=>a.filter(card).length; // tried at least once
 function markBtn(s){const on=s===curBook();$('bMark').setAttribute('aria-pressed',on);$('bMark').style.setProperty('--mk',MAPS.LANDS[landFor(s.id)].lit.base)}
 $('bMark').onclick=()=>{const s=SETS[openSet];if(!s||s===curBook()&&MP.cur===s.id)return toast('Home already goes on with this book');if(!openBook(s))return toast('This book is finished');setCur(s.id);markBtn(s);toast('Home now goes on with this book')};
 function renderSet(){const s=SETS[openSet];if(!s||!PZ[openSet])return show('tac');const a=PZ[openSet],n=solved(a),land=landFor(s.id),own=s.id==='mine';$('sName').textContent=nameOf(s);$('sSum').textContent=own?pl(a.length,'puzzle')+' from your own games, '+n+' solved':pl(a.length,'puzzle')+', '+n+' solved, '+(a.length-n)+' not started';$('sOn').checked=s.on!==false;markBtn(s);
- $('sMap').style.setProperty('--lt',MAPS.LANDS[land].tint);wantH('sPic',land,()=>MAPS.cardPic(land));$('sGames').hidden=$('sWalk').hidden=!own;if(own)$('sWalk').innerHTML=walkRow();if(own)$('sGames').innerHTML=gamesRow();renderMiss(own);
+ $('sMap').style.setProperty('--lt',MAPS.LANDS[land].tint);wantH('sPic',land,()=>MAPS.cardPic(land));$('sGames').hidden=$('sWalk').hidden=!own;if(own)$('sWalk').innerHTML=walkRow();if(own)$('sGames').innerHTML=gamesRow();renderMiss(own);renderLR(own,a.length>n);
  $('sCh').innerHTML=s.ch.map((c,i)=>{const x=a.filter(p=>p.c===i);if(!x.length)return'';const l=solved(x);return '<button class="row" data-c="'+i+'"><span>'+esc(chName(s,i))+'</span><span>'+l+' of '+x.length+'</span><span class="bar"><i style="width:'+100*l/x.length+'%"></i></span></button>'}).join('')}
 $('bSetBack').onclick=()=>show('tac');$('sMap').onclick=()=>openMap(openSet,'set');$('sGames').onclick=()=>openAcc('set');$('sWalk').onclick=()=>openGames();
 $('sOn').onchange=e=>{const s=SETS[openSet];s.on=e.target.checked;s.upd=Date.now();touch('set~'+s.id)};
@@ -245,6 +245,10 @@ let backTo='home';const go=(sc,b)=>{scope=sc;backTo=b;wasExtra=null;Engine.start
 function enter(p){const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();reveal('play',!calm());startPuzzle(p);if(a!=='play'&&!calm())push(a,'play')}
 $('sCh').onclick=e=>{const b=e.target.closest('[data-c]');if(b)openMap(openSet,'set',+b.dataset.c)};
 $('bSetTrain').onclick=()=>go({sid:openSet},'set');
+// My mistakes: Learn = only new puzzles, Review = only known ones (extra ones when none is waiting). White = reviews are waiting
+function renderLR(own,nw){$('sLR').hidden=!own;$('vSet').classList.toggle('own',own);if(!own)return;const s0=scope,o0=only,b=$('bRev');scope={sid:'mine'};const k=counts();only='xrev';const any=nextPuzzle();scope=s0;only=o0;
+ b._o=k.due?'rev':'xrev';b.disabled=!any;b.classList.toggle('primary',!!k.due);$('bLearn').disabled=!nw}
+$('bLearn').onclick=()=>{only='more';go({sid:'mine'},'set')};$('bRev').onclick=()=>{only=$('bRev')._o;free=only==='xrev';go({sid:'mine'},'set')};
 
 // ---------- theme icons: solid signs on a 32 grid. White = me and the idea, dimmed (class d) = the opponent or the background ----------
 const sign=(()=>{
@@ -1192,7 +1196,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='29 December 2026, 15:33';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='29 December 2026, 17:08';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
