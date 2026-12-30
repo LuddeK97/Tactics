@@ -31,7 +31,22 @@ function Board(el,Chess){
   for(const m of B.dests)at(m.to).classList.add(m.captured?'cap':'dot')}
  // the move just played was wrong: B.tint('bd')
  B.tint=k=>{if(B.last)for(const n of B.last)at(n).classList.add(k)};
- B.set=(fen,o={})=>{B.fen=fen;B.onBusy=null;try{B.game=new Chess(fen)}catch(e){B.game=new Chess(fen,{skipValidation:true})}if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();render(o.fade);if(o.anim)slide(o.anim)};
+ // steps [{m: a move of chess.js, back}] lead from the shown position to the next one. Worked out before it starts, then the browser runs it. A taken man stands on its square again when the one that took it leaves
+ let an=[],tmp=[];const still=()=>calm()||document.documentElement.classList.contains('noslide');
+ const beat=n=>n<2?[0,170]:(s=>[s,Math.max(110,Math.min(150,s*2.5))])(Math.min(60,260/(n-1)));
+ function plan(steps,bt){const pos={},gone=[],[st,du]=bt||beat(steps.length);for(const c of cells)if(c.code)pos[c.el.dataset.sq]={code:c.code,tr:[]};
+  for(let k=0;k<steps.length;k++){const{m,back}=steps[k],t=k*st,cs=m.flags.includes('e')?m.to[0]+m.from[1]:m.to,go=(a,b,code)=>{const p=pos[a];if(!p)return false;delete pos[a];p.tr.push([t,t+du,a,b]);if(code)p.code=code;pos[b]=p;return true},r=m.to[1],rk=m.flags.includes('k')?['h'+r,'f'+r]:m.flags.includes('q')?['a'+r,'d'+r]:null,op=m.color==='w'?'b':'w';
+   if(back){if(!go(m.to,m.from,m.promotion?m.color+'P':''))return null;if(rk)go(rk[1],rk[0]);if(m.captured)pos[cs]={code:op+m.captured.toUpperCase(),tr:[],born:t+du*.4}}
+   else{if(m.captured&&pos[cs]){const x=pos[cs];delete pos[cs];gone.push({x,sq:cs,end:t+du*.8})}if(!go(m.from,m.to,m.promotion?m.color+m.promotion.toUpperCase():''))return null;if(rk)go(rk[0],rk[1])}}
+  return{pos,gone,T:(steps.length-1)*st+du}}
+ function travel(x,p,sq,T){const s=B.orient==='w'?1:-1,at=n=>'translate('+(n.charCodeAt(0)-sq.charCodeAt(0))*100*s+'%,'+(sq[1]-n[1])*100*s+'%)',K=[];
+  p.tr.forEach((g,i)=>{const e=Math.min(g[1],p.tr[i+1]?p.tr[i+1][0]:1/0);if(!i&&g[0]>0)K.push({offset:0,transform:at(g[2])});K.push({offset:g[0]/T,transform:at(g[2]),easing:'cubic-bezier(.35,.05,.2,1)'},{offset:e/T,transform:at(g[3])})});
+  if(K.length){if(K[K.length-1].offset<1)K.push({offset:1,transform:at(p.tr[p.tr.length-1][3])});x.style.zIndex='4';const a=x.animate(K,{duration:T});a.onfinish=()=>{x.style.zIndex=''};an.push(a)}
+  if(p.born)an.push(x.animate([{opacity:0},{opacity:1}],{duration:60,delay:p.born,fill:'backwards'}))}
+ function run(P){for(const c of cells){const q=P.pos[c.el.dataset.sq];if((q?q.code:'')!==c.code)return 0}
+  for(const n in P.pos){const p=P.pos[n];if(p.tr.length||p.born)travel(where[n].pc,p,n,P.T)}
+  for(const{x,sq,end}of P.gone){const e=document.createElement('div');e.className='pc '+x.code;where[sq].el.prepend(e);tmp.push(e);if(x.tr.length)travel(e,x,sq,P.T);const a=e.animate([{opacity:1},{opacity:1}],{duration:end});a.onfinish=()=>e.remove();an.push(a)}return P.T}
+ B.set=(fen,o={})=>{an.forEach(a=>{const e=a.effect&&a.effect.target;a.cancel();if(e)e.style.zIndex=''});tmp.forEach(e=>e.remove());an=[];tmp=[];const pl=o.steps&&o.steps.length&&!still()?plan(o.steps,o.beat):null;B.fen=fen;B.onBusy=null;try{B.game=new Chess(fen)}catch(e){B.game=new Chess(fen,{skipValidation:true})}if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();render(o.fade);const T=pl?run(pl):0;if(o.anim)slide(o.anim);return T};
  B.flip=()=>{B.orient=B.orient==='w'?'b':'w';B.sel=null;B.dests=[];render()};
  B.lock=()=>{B.interactive=false;select(null)};
  B.hint=n=>{B.mark=n;render()};
