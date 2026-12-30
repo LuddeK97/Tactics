@@ -40,12 +40,14 @@ function floor(a,b,ox,oy,x0,y0,x1,y1){let d='';for(let j=Math.floor((y0-oy)/SY)-
 // ---------- stones. q = {n, piece, done: ''|'gold'|'green', now}; r decides light or dark; fx = parts in motion
 function stone(L,q,r,fx={}){const mk=B=>{const C={...B,ink:L.ink,sh:L.stone};if((r&1)!==(B===S.GOLD||B===S.GREEN?0:1))C.line=null;return C};
  const K=q.piece?1.13:1,todo=r&1?L.dim:L.lit,win=q.done==='green'?S.GREEN:S.GOLD,gp=fx.gold??(q.done?1:0),lab=q.now||q.piece?null:q.n;let s='';
+ if(fx.part==='chk')return A.check(win.chk);if(fx.part==='lit')return p(rp(A.dia(37*K,31.6*K),9),'#fff');if(fx.part==='ring')return st(rp(A.dia(37.5*K*1.3,32*K*1.3,5),11.7),q.done==='green'?'#b9ec86':'#ffd77a',3);
+ if(fx.part==='fig')return A.noShadow(()=>A[q.piece](L.opp||'b'));if(fx.part==='figs')return el(0,0,20,15,'#000','opacity=".2"');
  if(fx.ring>0&&fx.ring<1){const k=fx.ring,z=1+k*.62;s+=st(rp(A.dia(37.5*K*z,32*K*z,5),9*z),q.done==='green'?'#b9ec86':'#ffd77a',f(5*(1-k)+.4),`opacity="${f((1-k)*.95)}"`)}
  if(gp<1)s+=A.stone(mk(todo),lab,{k:K,la:f(fx.num??1)});
  if(gp>0){const G=A.stone(mk(win),null,{k:K});
   if(gp>=1)s+=G;else{const X=-78+gp*160;s+=clip(poly([[-120,-60],[X+26,-60],[X-26,70],[-120,70]]),G)+clip(rp(A.dia(37*K,31.6*K),9),p(poly([[X+26,-60],[X+37,-60],[X-15,70],[X-26,70]]),'#fff6da','opacity=".85"'))}
   if(!q.piece&&!q.now){const c=fx.chk??1;if(c>0)s+=A.check(win.chk,c)}}
- if(q.piece){const fall=fx.fall??(q.done?1:0);s+='<g class="fig">'+g(0,3,S.piece(q.piece,L.opp||'b',fall),1.02)+'</g>'}
+ if(q.piece&&fx.part!=='body'){const fall=fx.fall??(q.done?1:0);s+='<g class="fig">'+g(0,3,S.piece(q.piece,L.opp||'b',fall),1.02)+'</g>'}
  // how often the line was met: a tag on the side where the road does not go on
  if(q.met)s+=g(tri(r+1)>tri(r)?-28:28,-25,A.badge(q.met+'×',{ink:L.ink}));
  return s}

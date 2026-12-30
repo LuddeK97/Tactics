@@ -45,7 +45,7 @@ function mergeDoc(key,r){ // take a stored document into memory; true if memory 
  if(t==='mi'){if((r.upd||0)>MI.upd){MI={a:{},off:false,...JSON.parse(JSON.stringify(r))};delete MI.k;return false}return MI.upd>(r.upd||0)}
  if(t==='eg'){const a=EP,b=r,n=(b.upd||0)>a.upd?b:a,k={...b.k};let more=a.upd>(b.upd||0);for(const i in a.k)if(!k[i]||a.k[i][0]>k[i][0]||a.k[i][1]>k[i][1]){k[i]=[Math.max(a.k[i][0],k[i]?k[i][0]:0),Math.max(a.k[i][1],k[i]?k[i][1]:0)];more=true}EP={upd:n.upd||0,r:n.r||1100,s:[...(n.s||[])],k:JSON.parse(JSON.stringify(k))};return more}
  if(t==='tm'){const a=TM.l,b=r.l||[],m=new Map([...b,...a].map(x=>[x[0],x]));TM={upd:Math.max(TM.upd,r.upd||0),l:[...m.values()].map(x=>[...x]).sort((x,y)=>x[0]-y[0]).slice(-400)};return a.some(x=>!b.some(y=>y[0]===x[0]))}
- if(t==='mp'){const a=MP,b={upd:0,cur:'',b:{},l:{},...JSON.parse(JSON.stringify(r))},n=b.upd>a.upd?b:a,o=n===b?a:b;let more=a.upd>b.upd;for(const s in a.b){const x=b.b[s]=b.b[s]||{};for(const k in a.b[s])if(!x[k]||a.b[s][k].t>x[k].t){x[k]=a.b[s][k];more=true}}MP={upd:n.upd,cur:n.cur||o.cur,b:b.b,l:{...o.l,...n.l}};return more}
+ if(t==='mp'){const a=MP,b={upd:0,cur:'',b:{},l:{},...JSON.parse(JSON.stringify(r))},n=b.upd>a.upd?b:a,o=n===b?a:b;let more=a.upd>b.upd;for(const s in a.b){const x=b.b[s]=b.b[s]||{};for(const k in a.b[s])if(!x[k]||a.b[s][k].t>x[k].t){x[k]=a.b[s][k];more=true}}MP={upd:n.upd,cur:n.cur||o.cur,b:b.b,l:{...o.l,...n.l},le:{...o.le,...n.le}};return more}
  if(t==='meta'){const a=M,b=r,nw=(b.upd||0)>(a.upd||0)?b:a;const days={...b.days};for(const d in a.days){const x=a.days[d],y=days[d],l=Math.max(x.l||0,y&&y.l||0);days[d]={...(!y||x.n>y.n?x:y)};if(l)days[d].l=l}
   const nd=a.nd.d===(b.nd||{}).d?(a.nd.n>=b.nd.n?a.nd:b.nd):a.nd.d>((b.nd||{}).d||'')?a.nd:b.nd;
   const best={...b.best};for(const k in a.best||{})if(!best[k]||(k==='knight'?a.best[k]<best[k]:a.best[k]>best[k]))best[k]=a.best[k];
@@ -175,6 +175,32 @@ function sfx(kind){if(!M.set.sound||!AC)return;const t0=AC.currentTime+.01,out=A
  const tone=(f,t,d,v,type='sine')=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05)};
  const pling=(f,t,v,d)=>{tone(f,t,d,v);tone(f*1.0035,t,d*.9,v*.55);tone(f*2,t,d*.45,v*.22);tone(f*2.76,t,d*.22,v*.07)};
  if(kind==='ok')pling(1760,t0,.2,1.8);else if(kind==='win'){[1318.5,1661.2,1975.5].forEach((f,k)=>pling(f,t0+k*.08,.15,1.6));pling(2637,t0+.26,.16,2.6)}else if(kind==='pt')tone(1174.7,t0,.22,.12);else if(kind==='mate'){tone(150,t0+.6,.28,.6);tone(74,t0+.6,.4,.7);tone(220,t0+.72,.12,.18,'triangle')}else{tone(311,t0,.32,.22,'triangle');tone(233,t0+.13,.34,.22,'triangle')}}
+// ---------- the sounds of the road and the lessons. Bells and wood, made here, with a little room around them. FXB: everything goes through it
+let FXB=null,fxNo=null;
+function fxBus(){if(FXB&&FXB.context===AC)return FXB;const b=FXB=AC.createGain(),c=AC.createConvolver(),w=AC.createGain(),sr=AC.sampleRate,n=Math.floor(sr*.9),h=AC.createBuffer(2,n,sr);
+ for(let k=0;k<2;k++){const x=h.getChannelData(k);let l=0;for(let i=0;i<n;i++){l+=.35*((Math.random()*2-1)-l);x[i]=l*Math.pow(1-i/n,3.2)}}
+ fxNo=AC.createBuffer(1,sr,sr);const x=fxNo.getChannelData(0);for(let i=0;i<sr;i++)x[i]=Math.random()*2-1;
+ b.gain.value=.62;w.gain.value=.3;c.buffer=h;b.connect(AC.destination);b.connect(c);c.connect(w);w.connect(AC.destination);return b}
+const FXS={
+ tone(o,t,f,v,d,at=.004,type='sine'){const s=AC.createOscillator(),g=AC.createGain();s.type=type;s.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+at+d);s.connect(g);g.connect(o);s.start(t);s.stop(t+at+d+.03)},
+ air(o,t,f0,f1,q,v,d,at){const s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain();s.buffer=fxNo;s.loop=true;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f0,t);b.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b);b.connect(g);g.connect(o);s.start(t,Math.random()*.5);s.stop(t+d+.03)},
+ bell(o,t,f,v,d=.9){this.tone(o,t,f,v,d);this.tone(o,t,f*2.001,v*.3,d*.55);this.tone(o,t,f*3.93,v*.13,d*.2);this.tone(o,t,f*.5,v*.16,d*.7)},
+ wood(o,t,f,v){this.tone(o,t,f,v,.11,.0015);this.tone(o,t,f*2.42,v*.42,.05,.0015);this.tone(o,t,f*4.6,v*.16,.025,.001);this.tone(o,t,f*.5,v*.5,.13,.002);this.air(o,t,1900,700,.9,v*.5,.03,.001)}};
+// plays what `make` puts on a channel of its own. The answer stops it
+function fxPlay(make,wait=0){if(!M.set.sound||!AC)return null;const o=AC.createGain(),t=AC.currentTime+.015+Math.max(0,wait);o.connect(fxBus());make(FXS,o,t);return()=>{try{o.gain.setTargetAtTime(0,AC.currentTime,.03)}catch(e){}}}
+const FXK={
+ gold:(X,o,t)=>[1046.5,1318.5,1568,2093].forEach((f,i)=>X.bell(o,t+i*.075,f,i>2?.2:.15,i>2?1.1:.7)),
+ green:(X,o,t)=>[784,1046.5].forEach((f,i)=>X.bell(o,t+i*.1,f,.17,.7)),
+ // the king: tips over, lands, and once more
+ king:(X,o,t)=>{X.air(o,t+.1,300,900,1.2,.12,.5,.4);X.wood(o,t+.62,175,.42);X.tone(o,t+.62,70,.3,.26,.003);X.wood(o,t+.865,205,.28);X.wood(o,t+1.1,220,.1)},
+ gate:(X,o,t)=>{[[523.25,0],[659.25,.09],[784,.18],[1046.5,.27],[1318.5,.27]].forEach(([f,d],i)=>X.bell(o,t+d,f,i>2?.17:.15,1.5));X.tone(o,t+.27,261.6,.13,1.4,.05)},
+ map:(X,o,t)=>{X.air(o,t,500,1700,.8,.07,.3,.1);X.bell(o,t+.09,784,.05,.4)},
+ right:(X,o,t)=>[880,1318.5].forEach((f,i)=>X.bell(o,t+i*.08,f,.24,.6)),
+ done:(X,o,t)=>{[784,988,1174.7,1568].forEach((f,i)=>X.bell(o,t+i*.1,f,.22,i>2?1.6:.8));X.tone(o,t+.3,392,.12,1.4,.04)}};
+const fx1=k=>fxPlay(FXK[k]);
+// all sounds of one walk are set at once, on the same clock as the picture
+function roadSfx({at,T0,big,gold,J,gate}){return fxPlay((X,o,t)=>{if(big)FXK.king(X,o,t);FXK[gold?'gold':'green'](X,o,t+T0+.04);
+ J.forEach((j,i)=>{X.air(o,t+j.t,500,1300+j.H*6,1.1,.09+.0006*j.H,.2,.05);X.wood(o,t+j.t+j.D,(j.last?300:262)*Math.pow(2,Math.min(i,6)*2/12),j.last?.42:.3)});if(gate)FXK.gate(X,o,t+gate.t+gate.D*.45)},at)}
 const MODES=[[166,.385,.0058],[317,.199,.0072],[468,.886,.0066],[602,.5,.005],[705,.469,.0047],[925,1,.0056],[1065,.453,.0052],[1313,.478,.0055],[1577,.05,.0166],[1846,.146,.0049],[1959,.074,.0064],[2444,.117,.003]];let mBuf=null;
 function moveSfx(){if(!M.set.sound||!AC)return;if(!mBuf){const sr=AC.sampleRate,n=Math.floor(sr*.16);mBuf=AC.createBuffer(1,n,sr);const x=mBuf.getChannelData(0);MODES.forEach(([f,a,tau],j)=>{for(let i=0;i<n;i++){const t=i/sr;x[i]+=a*Math.sin(6.2832*f*t+j*1.7)*Math.exp(-t/tau)*Math.min(1,t/.0008)}});let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));for(let i=0;i<n;i++)x[i]*=.85/pk}
  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=mBuf;g.gain.value=.3;s.connect(g);g.connect(AC.destination);s.start()}
@@ -183,14 +209,14 @@ function moveSfx(){if(!M.set.sound||!AC)return;if(!mBuf){const sr=AC.sampleRate,
 let view='home',P=null,token=0,openSet=null,tT=null;
 const board=Board($('board'),Chess);
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.remove('bye');e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{e.classList.add('bye');tT=setTimeout(()=>e.hidden=true,220)},2700)};
-const VIEWS={home:'vHome',open:'vOpen',acc:'vAcc',tac:'vTac',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight',clock:'vClock',ckend:'vCkEnd',find:'vFind',fend:'vFEnd',ends:'vEnds',games:'vGames',gend:'vGEnd'},TABS=['home','tac','prog'];
+const VIEWS={home:'vHome',open:'vOpen',acc:'vAcc',tac:'vTac',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight',clock:'vClock',ckend:'vCkEnd',find:'vFind',les:'vLes',fend:'vFEnd',ends:'vEnds',games:'vGames',gend:'vGEnd'},TABS=['home','tac','prog'];
 // how many pages deep a page lies; the map keeps the tab bar
-const DEEP={set:1,train:1,storm:1,knight:1,clock:1,ends:1,find:3,fend:4,ckend:4,open:2,acc:2,games:2,gend:4,play:3,run:4,end:4},depth=v=>DEEP[v]||0,hasBar=v=>TABS.includes(v)||v==='open';
+const DEEP={set:1,train:1,storm:1,knight:1,clock:1,ends:1,find:3,les:3,fend:4,ckend:4,open:2,acc:2,games:2,gend:4,play:3,run:4,end:4},depth=v=>DEEP[v]||0,hasBar=v=>TABS.includes(v)||v==='open';
 // stay: the page that is left goes on being shown, because it slides away. It must never be hidden in between, or its own animations start again
 function reveal(v,stay){if(stay&&v!==view)$(VIEWS[view]).classList.add('gl');view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!hasBar(v)}
 function show(v){token++;const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();if(v!=='run')stopRun();if(v!=='knight')stopKnight();if(v!=='acc')acStop();const slide=a!==v&&!calm();reveal(v,slide);const tab=v==='open'?'tac':v;
  for(const b of $('tabs').children){const on=b.dataset.v===tab;b.classList.toggle('pop',on&&a!==v&&TABS.includes(a)&&TABS.includes(v));b.setAttribute('aria-current',on?'page':'false')}
- if(v!=='find')EG=null;if(v==='ends'){Nova.stop();renderEnds();$('vEnds').querySelector('.scroll').scrollTop=0}if(v!=='play'){closeAna();if(v!=='find')Nova.stop();stopClock();P=null;scope=null;RN=null;if(v!=='gend')GR=null;mixed=free=false;only=null;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
+ if(v!=='find')EG=null;if(v==='ends'){Nova.stop();renderEnds();$('vEnds').querySelector('.scroll').scrollTop=0}if(v!=='les')LE=null;if(v!=='play'){closeAna();if(v!=='find')Nova.stop();stopClock();P=null;scope=null;RN=null;if(v!=='gend')GR=null;mixed=free=false;only=null;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
  if(slide&&v==='open'&&oAnim)oLate=430;refresh();if(v==='open'&&a!=='open'&&!oBusy)place(a==='play');
  if(slide){if(a==='run'||v==='run'||v==='end'||a==='fend'||v==='fend'||v==='ckend'||v==='gend'||a==='gend')soft(v);else if(TABS.includes(a)&&TABS.includes(v)||[a,v].sort().join()==='home,open')glide(a,v);else if(depth(a)!==depth(v))push(a,v);else soft(v);if(!gl||gl.soft)$(VIEWS[a]).classList.remove('gl')}if(v!=='play'){if(v!=='gend')while(late.length)putMine(...late.pop()),saveMG();look()}}
 const refresh=()=>{if(view==='home')renderHome();else if(view==='open'){if(oAnim){const a=oAnim;oAnim=null;celebrate(a)}else renderOpen()}else if(view==='tac')renderTac();else if(view==='prog')renderProg();else if(view==='set')renderSet();else if(view==='games')renderGames()};
@@ -236,19 +262,18 @@ const solved=a=>a.filter(card).length; // tried at least once
 function markBtn(s){const on=s===curBook();$('bMark').setAttribute('aria-pressed',on);$('bMark').style.setProperty('--mk',MAPS.LANDS[landFor(s.id)].lit.base)}
 $('bMark').onclick=()=>{const s=SETS[openSet];if(!s||s===curBook()&&MP.cur===s.id)return toast('Home already goes on with this book');if(!openBook(s))return toast('This book is finished');setCur(s.id);markBtn(s);toast('Home now goes on with this book')};
 function renderSet(){const s=SETS[openSet];if(!s||!PZ[openSet])return show('tac');const a=PZ[openSet],n=solved(a),land=landFor(s.id),own=s.id==='mine';$('sName').textContent=nameOf(s);$('sSum').textContent=own?pl(a.length,'puzzle')+' from your own games, '+n+' solved':pl(a.length,'puzzle')+', '+n+' solved, '+(a.length-n)+' not started';$('sOn').checked=s.on!==false;markBtn(s);
- $('sMap').style.setProperty('--lt',MAPS.LANDS[land].tint);wantH('sPic',land,()=>MAPS.cardPic(land));$('sGames').hidden=$('sWalk').hidden=!own;if(own)$('sWalk').innerHTML=walkRow();if(own)$('sGames').innerHTML=gamesRow();renderMiss(own);renderLR(own,a.length>n);
+ $('sMap').style.setProperty('--lt',MAPS.LANDS[land].tint);wantH('sPic',land,()=>MAPS.cardPic(land));$('sGames').hidden=$('sWalk').hidden=!own;if(own)$('sWalk').innerHTML=walkRow();if(own)$('sGames').innerHTML=gamesRow();renderMiss(own);renderLR(a.length>n);
  $('sCh').innerHTML=s.ch.map((c,i)=>{const x=a.filter(p=>p.c===i);if(!x.length)return'';const l=solved(x);return '<button class="row" data-c="'+i+'"><span>'+esc(chName(s,i))+'</span><span>'+l+' of '+x.length+'</span><span class="bar"><i style="width:'+100*l/x.length+'%"></i></span></button>'}).join('')}
-$('bSetBack').onclick=()=>show('tac');$('sMap').onclick=()=>openMap(openSet,'set');$('sGames').onclick=()=>openAcc('set');$('sWalk').onclick=()=>openGames();
+$('bSetBack').onclick=()=>show('tac');$('sMap').onclick=()=>{fx1('map');openMap(openSet,'set')};$('sGames').onclick=()=>openAcc('set');$('sWalk').onclick=()=>openGames();
 $('sOn').onchange=e=>{const s=SETS[openSet];s.on=e.target.checked;s.upd=Date.now();touch('set~'+s.id)};
 let backTo='home';const go=(sc,b)=>{scope=sc;backTo=b;wasExtra=null;Engine.start();let p=nextPuzzle();if(!p&&sc&&sc.sid){free=true;p=nextPuzzle()}if(!p){const t=emptyTxt('Nothing left right now.');scope=null;mixed=free=false;only=null;toast(t);return}enter(p)};
 // from any page to the board
 function enter(p){const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();reveal('play',!calm());startPuzzle(p);if(a!=='play'&&!calm())push(a,'play')}
 $('sCh').onclick=e=>{const b=e.target.closest('[data-c]');if(b)openMap(openSet,'set',+b.dataset.c)};
-$('bSetTrain').onclick=()=>go({sid:openSet},'set');
-// My mistakes: Learn = only new puzzles, Review = only known ones (extra ones when none is waiting). White = reviews are waiting
-function renderLR(own,nw){$('sLR').hidden=!own;$('vSet').classList.toggle('own',own);if(!own)return;const s0=scope,o0=only,b=$('bRev');scope={sid:'mine'};const k=counts();only='xrev';const any=nextPuzzle();scope=s0;only=o0;
+// every book: Learn = only new puzzles, Review = only known ones (extra ones when none is waiting). White = reviews are waiting
+function renderLR(nw){const s0=scope,o0=only,b=$('bRev');scope={sid:openSet};const k=counts();only='xrev';const any=nextPuzzle();scope=s0;only=o0;
  b._o=k.due?'rev':'xrev';b.disabled=!any;b.classList.toggle('primary',!!k.due);$('bLearn').disabled=!nw}
-$('bLearn').onclick=()=>{only='more';go({sid:'mine'},'set')};$('bRev').onclick=()=>{only=$('bRev')._o;free=only==='xrev';go({sid:'mine'},'set')};
+$('bLearn').onclick=()=>{only='more';go({sid:openSet},'set')};$('bRev').onclick=()=>{only=$('bRev')._o;free=only==='xrev';go({sid:openSet},'set')};
 
 // ---------- theme icons: solid signs on a 32 grid. White = me and the idea, dimmed (class d) = the opponent or the background ----------
 const sign=(()=>{
@@ -378,7 +403,7 @@ const themeOnly=k=>tMode==='rev'?k.due?'rev':'xrev':tMode==='new'?'more':null;
 let thFrom='tac';const openThemes=(from,mode)=>{thFrom=from;tMode=mode||null;ownMot=countThemes();const t=M.set.train;M.set.train={by:'m',mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};$('bThemes').onclick=()=>openThemes('tac');
 $('tMot').onclick=e=>{if(jumpTo($('tMot'),e))return;const b=e.target.closest('.th');if(b){M.set.train={...M.set.train,mo:flip(M.set.train.mo,b.dataset.m)};saveSet();renderTrain()}};
 $('bTrGo').onclick=()=>{scope={mo:M.set.train.mo};only=themeOnly(counts());mixed=true;free=!only||only==='xrev';go(scope,'train')};$('bTrX').onclick=()=>show(thFrom);
-$('bQuit').onclick=()=>{if(P&&P.eg)return egFrom();if(AN)return closeAna(true);if(GR)return show('games');if(CK&&CK.log.length)return ckEnd();if(RN&&RN.done)return toMap();show(backTo);if(backTo==='train')renderTrain()};$('bFlip').onclick=()=>{board.flip();if(AN)aSet();else if(P&&P.p.j&&!P.done&&board.interactive){aDraw('');badMove()}};
+$('bQuit').onclick=()=>{if(P&&P.eg)return egFrom();if(WI)return wiEnd();if(AN)return closeAna(true);if(GR)return show('games');if(CK&&CK.log.length)return ckEnd();if(RN&&RN.done)return toMap();show(backTo);if(backTo==='train')renderTrain()};$('bFlip').onclick=()=>{board.flip();if(AN)aSet();else if(P&&P.p.j&&!P.done&&board.interactive){aDraw('');badMove()}};
 
 // ---------- play ----------
 // in the two books every other move that is just as good was worked out before (field a, and this list), so a wrong move needs no engine
@@ -443,7 +468,7 @@ function finish(){whyOff();const p=P.p,clean=!P.miss&&!P.help,mate=board.mate();
  $('fSolve').hidden=true;$('fDone').hidden=false;$('pAfter').hidden=false;$('pInfo').scrollTop=0;if(!calm())for(const[e,d]of[[$('pAfter'),90],[$('fDone'),0]])e.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260,delay:d,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'});
  const s=SETS[p.sid];$('pMeta').textContent=p.guest?'Your opponent’s '+(p.c?'mistake':'blunder'):[s.name,s.ch[p.c]!=='All puzzles'?s.ch[p.c]:'',p.t!==s.ch[p.c]?p.t:''].filter(Boolean).join(' · ');
  // what was played in the game can be tried on the board too
- if(p.y&&!P.wrong.some(w=>!w.i&&w.u===p.y.u))P.wrong=[{i:0,u:p.y.u,san:p.y.s},...P.wrong];$('wChips').innerHTML=P.wrong.map((w,k)=>'<button data-k="'+k+'">'+esc(label(w.i,w.san))+'?</button>').join('');$('pWhy').hidden=false;P.left=$('pLeft').textContent;P.view=P.u.length;if(p.j&&p.v)whyStart();else renderAfter()}
+ if(p.y&&!P.wrong.some(w=>!w.i&&w.u===p.y.u))P.wrong=[{i:0,u:p.y.u,san:p.y.s},...P.wrong];$('wChips').innerHTML=P.wrong.map((w,k)=>'<button data-k="'+k+'">'+esc(label(w.i,w.san))+'?</button>').join('');$('pWhy').hidden=false;P.left=$('pLeft').textContent;wiRow();P.view=P.u.length;if(p.j&&p.v)whyStart();else renderAfter()}
 function setGrade(G){P.grade=G;C[P.p.sid][P.p.id]=P.all[G-1];touch('pr~'+P.p.sid+'~'+Math.floor(P.p.i/CH));$('pGrades').innerHTML=['Again','Hard','Good','Easy'].map((l,k)=>'<button data-g="'+(k+1)+'" aria-pressed="'+(G===k+1)+'">'+l+'<small>'+fmtIvl(P.all[k])+'</small></button>').join('')}
 $('pGrades').onclick=e=>{const b=e.target.closest('[data-g]');if(b)setGrade(+b.dataset.g)};
 $('bNext').onclick=()=>{if(GR)return grNext();if(CK)return ckNext();if(RN){if(RN.done)return toMap();RN.i++;return startPuzzle(RN.l[RN.i],true)}const n=nextPuzzle(P&&P.p);if(n)startPuzzle(n,true);else{const b=backTo,t=only==='new'?"Today's new puzzles are done.":only==='more'?'You have started them all.':emptyTxt(only?'Reviews done.':'Done for now.');show(b);if(b==='train')renderTrain();toast(t)}};
@@ -471,7 +496,7 @@ const aSay=v=>{if(v.m!==undefined)return sideName(v.m>0?'w':'b')+(v.m?' mates in
 const aArrow=(u,c)=>arrowOn(board,u,c);
 const aDraw=h=>{$('board').querySelectorAll('.shp').forEach(x=>x.remove());if(h)$('board').firstChild.insertAdjacentHTML('beforeend',h)};
 function openAna(i,u){if(!P||!P.done)return;Engine.start();if(Best()===Nova)Nova.start();wTok++;clearTimeout(wyT);const l=WY&&WY.l;AN={f:(l?l.f:P.fens).slice(),m:(l?l.m:P.mv).slice(),at:i,br:1/0,tk:0,th:false,lines:{},my:token,ab:new AbortController()};$('vPlay').classList.add('an');$('pInfo').scrollTop=0;$('pLeft').textContent='Stockfish';$('fDone').hidden=true;$('fAna').hidden=false;aSet();if(u)board.play(u)}
-function closeAna(back){if(!AN)return;const at=Math.min(AN.at,AN.br,WY&&WY.l?WY.l.m.length:P?P.u.length:0);AN.ab.abort();AN=null;Best().clear();aDraw('');$('vPlay').classList.remove('an');$('fAna').hidden=true;if(back&&P){$('fDone').hidden=false;$('pLeft').textContent=P.left;viewAt(at)}}
+function closeAna(back){wiOff();if(!AN)return;const at=Math.min(AN.at,AN.br,WY&&WY.l?WY.l.m.length:P?P.u.length:0);AN.ab.abort();AN=null;Best().clear();aDraw('');$('vPlay').classList.remove('an');$('fAna').hidden=true;if(back&&P){$('fDone').hidden=false;$('pLeft').textContent=P.left;viewAt(at)}}
 // shows the position AN.at. o.anim: the move that led to it slides
 function aSet(anim){const A=AN,i=A.at;A.tk++;A.th=false;aDraw('');board.set(A.f[i],{last:i?[A.m[i-1].from,A.m[i-1].to]:null,anim,interactive:true});board.onMove=aMove;aMoves();aThink()}
 function aMove(m){const A=AN,i=A.at,x=A.m[i];if(x&&x.from===m.from&&x.to===m.to&&x.promotion===m.promotion){A.at++}else{A.f.length=i+1;A.m.length=i;A.f.push(board.fen);A.m.push(m);if(i<A.br)A.br=i;A.at++}moveSfx();
@@ -526,6 +551,43 @@ $('aBack').onclick=()=>aGo(-1);$('aFwd').onclick=()=>aGo(1);$('aThr').onclick=aT
 // away from your own moves, back to the ones of the puzzle
 function aReset(){const A=AN;const l=WY&&WY.l;A.f=(l?l.f:P.fens).slice();A.m=(l?l.m:P.mv).slice();A.at=Math.min(A.br,A.m.length);A.br=1/0;aSet()}
 let wTok=0;
+
+// ---------- what if the other side plays something else? The point of a puzzle in one line and up to three other answers, to be beaten on the board ----------
+let WI=null; // {j: which answer, g: the position after it, done, seen: the ones that are beaten}
+const ptOf=p=>(p.sid==='ratsma'||p.sid==='seirawan')&&!p.guest?POINTS[p.id]:null,wiSan=x=>{const g=new Chess(P.fens[x[0]+1]);return label(x[0]+1,uciMove(g,x[1]).san).replace(' ','')};
+function wiRow(){const w=$('pWhy'),r=$('wiR'),pt=ptOf(P.p);w.classList.remove('w2');r.hidden=true;if(!pt||CK||GR)return;const s=$('pMsg').querySelector('.msg span'),t=pt[0]+(P.keep&&P.old?' Next review '+whenTxt(P.old.due)+'.':'');if(s)s.textContent=t;else $('pMsg').firstChild.insertAdjacentHTML('beforeend','<span>'+esc(t)+'</span>');
+ const l=pt.slice(1).filter(x=>x[0]+1<P.fens.length&&x[0]<P.u.length);if(!l.length)return;P.wi=l;P.wiS=new Set();w.classList.add('w2');r.hidden=false;r.innerHTML='<span>What if</span>'+l.map((x,j)=>'<button data-j="'+j+'">'+esc(wiSan(x))+'</button>').join('')+'<button class="ln" data-a aria-label="Analyse with Stockfish">'+$('wTry').querySelector('.lens').outerHTML+'</button>'}
+$('wiR').onclick=e=>{const b=e.target.closest('button');if(!b||!P||!P.done)return;if(b.dataset.a!==undefined)return $('wTry').click();wiGo(+b.dataset.j)};
+const wiSay=(h,t,c,x)=>{$('wiB').innerHTML='<div class="in"><h2'+(c?' class="'+c+'"':'')+'>'+esc(h)+'</h2><p>'+esc(t)+'</p>'+(x||'')+'</div>'};
+function wiGo(j){const x=P.wi[j],i=x[0]+1,g=new Chess(P.fens[i]),m=uciMove(g,x[1]);wTok++;clearTimeout(wyT);WI={j,f:g.fen(),m,done:false};aDraw('');Engine.clear();$('board').classList.remove('flash-ok','flash-no','flash-win');$('vPlay').classList.add('wi');$('wiB').hidden=$('fWi').hidden=false;$('fDone').hidden=true;$('bWiS').hidden=false;$('fWi').classList.add('two');$('pInfo').scrollTop=0;$('pLeft').textContent='What if '+wiSan(x)+'?';
+ wiSay(sideName(foe(P.me))+' plays '+m.san,'Find '+sideName(P.me)+'’s best move.');wiSet(m);moveSfx()}
+function wiSet(anim){const W=WI;board.set(W.f,{last:[W.m.from,W.m.to],anim,interactive:true});board.onMove=wiMove}
+function wiMove(m){const W=WI,x=P.wi[W.j],u=m.from+m.to+(m.promotion||''),L=x[2].split(' ');moveSfx();board.lock();if(L.includes(u)||m.san.includes('#')){W.done=true;P.wiS.add(W.j);fx1('right');const best=uciMove(new Chess(W.f),L[0]).san,x2=P.wi.length>1?'<div class="wc">'+P.wi.map((y,k)=>'<button data-j="'+k+'"'+(P.wiS.has(k)?' class="dn"':'')+'>'+esc(wiSan(y))+(P.wiS.has(k)?' ✓':'')+'</button>').join('')+'</div>':'';
+  wiSay(u===L[0]||m.san.includes('#')?'Right, '+m.san:m.san+' works too',(u===L[0]||m.san.includes('#')?'':'The clearest is '+best+'. ')+x[3],'',x2);$('bWiS').hidden=true;$('fWi').classList.remove('two');board.mate();return}
+ sfx('no');board.flash('no');board.tint('bd');wiSay('Not '+m.san,'Try again. '+'Find '+sideName(P.me)+'’s best move.','no');setTimeout(()=>{if(WI===W&&!W.done)wiSet({from:m.to,to:m.from})},450)}
+$('wiB').onclick=e=>{const b=e.target.closest('[data-j]');if(b&&WI)wiGo(+b.dataset.j)};
+$('bWiS').onclick=()=>{if(WI&&!WI.done&&board.interactive)board.play(P.wi[WI.j][2].split(' ')[0])};
+function wiOff(){if(!WI)return;WI=null;$('vPlay').classList.remove('wi');$('wiB').hidden=$('fWi').hidden=true}
+function wiEnd(){wiOff();for(const b of $('wiR').querySelectorAll('[data-j]'))b.style.borderColor=P.wiS.has(+b.dataset.j)?'#4fae74':'';$('fDone').hidden=false;$('pLeft').textContent=P.left;$('pInfo').scrollTop=0;viewAt(P.u.length)}
+$('bWiX').onclick=wiEnd;
+
+// ---------- the lesson before a chapter: do something on the board first, then one short rule ----------
+let LE=null; // {k: which lesson, sid, c: chapter, i: step, ok}
+const leB=Board($('leB'),Chess),lesOf=(sid,c)=>(LESSONS.BY[sid]||{})[c],leDraw=l=>{$('leB').querySelectorAll('.shp').forEach(x=>x.remove());for(const[a,b,c]of l||[])$('leB').firstChild.insertAdjacentHTML('beforeend',arrowOn(leB,a+b,c))};
+const leSay=(h,t,c)=>{$('leS').innerHTML='<div class="in"><h2'+(c?' class="'+c+'"':'')+'>'+esc(h)+'</h2>'+t+'</div>';$('leS').parentNode.scrollTop=0},leBtn=(s,a,n)=>{$('bLeS').hidden=!s;$('bLeA').hidden=!a;$('bLeN').hidden=!n;if(n)$('bLeN').textContent=n};
+function lesStart(sid,c){LE={k:lesOf(sid,c),sid,c,i:0};leStep();show('les')}
+function leStep(){const E=LE,S=LESSONS[E.k],s=S.steps[E.i];E.ok=false;$('vLes').classList.remove('end');$('leT').innerHTML=esc(S.name)+'<span>'+S.steps.map((x,i)=>'<i class="'+(i<=E.i?'o':'')+'"></i>').join('')+'</span>';leDraw();leSay(s.t,'<p>'+esc(s.s)+'</p>');leBtn(1,0,'');
+ // what the other side did in between is played first
+ if(s.pre&&!calm()){leB.set(s.pre[0],{});setTimeout(()=>{if(LE!==E||S.steps[E.i]!==s)return;const g=new Chess(s.pre[0]),m=uciMove(g,s.pre[1]);leSet(s,m);moveSfx()},550)}else leSet(s)}
+function leSet(s,m,anim=m){leB.set(s.f,{interactive:true,last:m?[m.from,m.to]:null,anim});leB.onMove=leMove}
+function leMove(m){const E=LE,s=LESSONS[E.k].steps[E.i],u=m.from+m.to+(m.promotion||'');moveSfx();leB.lock();
+ if(s.from?m.from===s.from:s.mv.includes(u)){E.ok=true;leBtn(0,0,'');let d=0;const g=new Chess(leB.fen);for(const r of s.rep||[]){d+=650;const f=(uci=>{const x=uciMove(g,uci);return[g.fen(),x]})(r);setTimeout(()=>{if(LE!==E||!E.ok)return;leB.set(f[0],{last:[f[1].from,f[1].to],anim:f[1]});moveSfx()},d)}
+  setTimeout(()=>{if(LE!==E||!E.ok)return;fx1('right');leDraw(s.ar);leSay(s.h,'<p>'+s.x+'</p>');leBtn(0,0,E.i+1<LESSONS[E.k].steps.length?'Next':'What to remember')},d+300);return}
+ sfx('no');leB.flash('no');leB.tint('bd');leSay('Not '+m.san,'<p>'+esc((s.no||{})[u]||s.hint)+'</p>','no');setTimeout(()=>{if(LE===E&&!E.ok&&LESSONS[E.k].steps[E.i]===s)leSet(s,null,{from:m.to,to:m.from})},450)}
+$('bLeS').onclick=()=>{const E=LE;if(!E||E.ok||!leB.interactive)return;const s=LESSONS[E.k].steps[E.i];leB.play(s.from?leB.game.moves({square:s.from,verbose:true}).map(m=>m.from+m.to)[0]:s.mv[0])};
+$('bLeN').onclick=()=>{const E=LE,S=E&&LESSONS[E.k];if(!E)return;if(E.end){const b=book(E.sid),q=b.rows.find(q=>q.l&&q.ch.i===E.c&&!rowDone(q))||b.rows.find(q=>q.l&&q.ch.i===E.c);return q?playRow(q,'open'):show('open')}
+ if(E.i+1<S.steps.length){E.i++;return leStep()}E.end=true;$('vLes').classList.add('end');MP.le={...MP.le,[E.k]:Date.now()};nowMP();fx1('done');leSay(S.name+', what to remember','<ul>'+S.sum.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>');leBtn(0,1,'Start the puzzles')};
+$('bLeA').onclick=()=>{if(LE){LE.i=0;LE.end=false;leStep()}};$('bLeX').onclick=()=>show('open');
 
 // ---------- why? What follows after a move is played on the board, with arrows from the man that wins something ----------
 let WY=null,wyT=0,wyN=0; // WY: {k: 'b' best move or 'y' the move of the game, l: the line that is shown, b, y: both lines, at}
@@ -904,7 +966,7 @@ $('trSw').onclick=e=>{const b=e.target.closest('[data-m]');if(b){trSide=b.datase
 $('bStart').onclick=()=>{const k=counts();trSide=k.due||!k.nw?'rev':'new';if(trSide==='rev'&&!k.due&&!k.next)trSide='new';renderTr();$('trI').innerHTML=sign('f');$('dTr').showModal()};
 $('bTrRan').onclick=()=>{$('dTr').close();only=$('bTrRan')._o;mixed=true;free=only==='xrev';go(null,'home')};$('bTrTh').onclick=()=>{$('dTr').close();openThemes('home',trSide)};
 $('bStone').onclick=()=>{const s=curBook();if(!s)return show('tac');const b=book(s.id),q=b.rows[state(b).N];if(q)playRow(q,'home');else openMap(s.id,'home')};
-$('hOpen').onclick=()=>{const s=curBook();if(s)openMap(s.id,'home')};
+$('hOpen').onclick=()=>{const s=curBook();if(s){fx1('map');openMap(s.id,'home')}};
 
 // ---------- tactics ----------
 const TILE='fpks';
@@ -967,7 +1029,7 @@ const stoneAt=(r,d)=>{const R=oGeo.b.rows;r=Math.max(0,Math.min(R.length-1,r));w
 function select(r,move,soft){const d=oSel===null?0:Math.sign(r-oSel);oSel=r;const e=ring();renderPan();if((move||soft)&&!calm()){if(e)e.animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'});if(d)$('oTx').animate([{opacity:0,transform:'translateX('+d*14+'px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.2,1)'})}if(move)camera(r,true)}
 const nextSel=()=>stoneAt(oGeo.N,-1);
 // the row r at its place in the window: a little below the middle of what is free between heading and panel
-const camAt=r=>{const vh=$('vOpen').clientHeight,a=$('oHead').offsetHeight,b=vh-$('oPan').offsetHeight-14;return Math.max(0,Math.min(oGeo.H-vh,oGeo.Y(r)-(a+(b-a)*.66)))};
+const camAt=r=>{const vh=$('vOpen').clientHeight,a=$('oHead').offsetHeight,b=vh-$('oPan').offsetHeight-14;return Math.round(Math.max(0,Math.min(oGeo.H-vh,oGeo.Y(r)-(a+(b-a)*.66))))};
 function camera(r,smooth){const s=$('oScroll'),t=camAt(r);if(smooth){const y=oGeo.Y(r)-s.scrollTop,a=$('oHead').offsetHeight+60,b=$('vOpen').clientHeight-$('oPan').offsetHeight-60;if(y>a&&y<b)return;s.scrollTo({top:t,behavior:calm()?'auto':'smooth'})}else{s.scrollTop=t;coverFirst()}}
 // when the page opens: at the pawn, or at a chapter: its next stone, or its first one when all are done
 function place(back){if(!oGeo)return;const R=oGeo.b.rows,c=oWant;oWant=null;if(back&&oSel!==null&&R[oSel]&&!R[oSel].gap){select(oSel);return camera(oSel)}
@@ -982,16 +1044,18 @@ function renderOpen(){if(oBusy)return;const s=SETS[oSid];if(!s||!PZ[oSid]||!PZ[o
 function renderPan(){const q=oRow(),b=$('oGo'),s=rowDone(q),k=q.l?q.l.length-solved(q.l):0,R=oGeo.b.rows;let d,g,ok=true;
  if(q.l){d=(k&&k<q.l.length?k+' of '+q.l.length+' left':pl(q.l.length,'puzzle'))+', stone '+(q.j+1)+' of '+q.ch.k;g=k?k===1?'Solve this one':'Solve these '+k:'Solve again'}
  else{const l=R.filter(x=>x.l&&x.ch===q.ch),n=l.filter(rowDone).length;ok=n===l.length;d=ok?'Test, '+testOf(q.ch)+' mixed puzzles':'Test. Finish all '+l.length+' stones first, '+n+' done';g=s?'Take it again':'Take the test'}
- $('oT').textContent=q.ch.name;$('oD').textContent=d;b.querySelector('span').textContent=g;b.disabled=!ok;b.className=(s?'quiet':'primary')+' go';$('oPrev').disabled=stoneAt(oSel-1,-1)<0||oSel<1;$('oNext').disabled=oSel>=R.length-1||stoneAt(oSel+1,1)<0}
+ $('oT').textContent=q.ch.name;$('oD').textContent=d;b.querySelector('span').textContent=g;b.disabled=!ok;b.className=(s?'quiet':'primary')+' go';
+ {const e=$('oLes'),k=lesOf(q.b.sid,q.ch.i),dn=k&&(MP.le||{})[k];e.hidden=!k;if(k){e.classList.toggle('primary',!dn);if(!dn){b.className='quiet go';if(q.l&&!q.j&&!solved(q.ch.l))d='New chapter. Take the lesson first?'}}}$('oPrev').disabled=stoneAt(oSel-1,-1)<0||oSel<1;$('oNext').disabled=oSel>=R.length-1||stoneAt(oSel+1,1)<0}
 // drawn in advance while Home is open, so that the first tap on the map is quick
 const early=()=>setTimeout(()=>{if(view==='home'&&!gl&&!oGeo){const s=curBook();if(s){oSid=s.id;drawMap(book(s.id));oSel=null;const y=oGeo.Y(oGeo.pr)-500;cover(y,y+900)}}},1200);
 const step1=d=>{if(oBusy)oBusy.stop();const r=stoneAt(oSel+d,d);if(r>=0)select(r,true)};$('oPrev').onclick=()=>step1(-1);$('oNext').onclick=()=>step1(1);
 $('oMap').onclick=e=>{const g=e.target.closest('[data-r]');if(g&&!oBusy&&+g.dataset.r!==oSel)select(+g.dataset.r,false,true)};
+$('oLes').onclick=()=>{if(oBusy)oBusy.stop();const q=oRow();lesStart(q.b.sid,q.ch.i)};
 $('oGo').onclick=()=>{if(oBusy)oBusy.stop();playRow(oRow(),'open')};
 new ResizeObserver(()=>{if(view==='open'&&oGeo&&!oBusy&&mapW()!==oGeo.w){oKey='';renderOpen()}}).observe($('vOpen'));
 
 // after the last puzzle of a stone: it turns gold (or green), the pawn hops on and the camera follows. Small pictures lie on top of the map while it moves
-const sg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a))),io=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,sine=u=>.5-.5*Math.cos(Math.PI*u),outc=u=>1-Math.pow(1-u,3),popu=u=>u<=0?0:u>=1?1:1-Math.exp(-6.5*u)*Math.cos(9.5*u)*(1-u*.15);
+const sg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a))),io=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,sine=u=>.5-.5*Math.cos(Math.PI*u),glideTo=u=>u*u*u*(10+u*(6*u-15)),outc=u=>1-Math.pow(1-u,3),popu=u=>u<=0?0:u>=1?1:1-Math.exp(-6.5*u)*Math.cos(9.5*u)*(1-u*.15);
 // the places where the pawn touches the ground on its way from row a to row b: stones, and the step in front of a gate. Then it jumps over the gate
 function wayOf(R,a,b){const w=[];for(let r=a+1;r<b;r++)if(R[r].l||R[r].gap&&!R[r].gate&&R[r+1]&&R[r+1].gate)w.push(r);if(w.length>6)w.length=0;return b>a?[...w,b]:[]}
 function celebrate(a){oSid=a.sid;const b=book(a.sid),R=b.rows,late=oLate/1000;oLate=0;drawMap(b,{r:a.r,pawn:a.pawn});const z=state(b),q=R[a.r],P0=a.pawn,N=z.N,P1=z.pr,way=wayOf(R,P0,P1),big=!!q.piece,end=R.length-1;
@@ -1000,26 +1064,31 @@ function celebrate(a){oSid=a.sid;const b=book(a.sid),R=b.rows,late=oLate/1000;oL
  const back=!way.length&&Math.abs(oGeo.Y(a.r)-oGeo.Y(Math.min(P0,end)))>170;camera(back?a.r:Math.min(P0,end));
  oSel=stoneAt(N,-1);renderPan(); // the panel is ready for the next stone at once
  const S=$('oScroll'),y0=S.scrollTop,shift=way.length||back||N!==a.r&&N<=end?y0-camAt(Math.min(P1,end)):0,an=[],now=(r,on)=>viewRow(R[r],z.d[r],on);let id=0;
- const fin=()=>{if(oBusy.stop!==fin)return;oBusy=0;cancelAnimationFrame(id);an.forEach(x=>x.cancel());for(const e of $('oMap').querySelectorAll('.fx'))e.remove();
+ let hush=null;const fin=()=>{if(oBusy.stop!==fin)return;oBusy=0;if(hush)hush();cancelAnimationFrame(id);an.forEach(x=>x.cancel());S.style.transform='';for(const e of $('oMap').querySelectorAll('.fx'))e.remove();
   for(const r of new Set([a.r,P0,P1]))if(R[r])drawStone(r,R[r].gap?R[r]:now(r,r===P1));
   oGeo.N=N;oGeo.pr=P1;oKey=mapW()===oGeo.w?mapKey(b,z):'';putPawn(P1);putBub(N,true);oSel=null;select(nextSel(),false,true);if(shift)S.scrollTop=y0-shift;cover();renderOpen()};
  oBusy={stop:fin};if(calm())return fin();
  cover(y0-Math.max(0,shift)-OVER,y0-Math.min(0,shift)+$('vOpen').clientHeight+OVER); // everything the camera will pass is drawn before it starts
- // a picture of a stone in motion, on top of the map. Its place is moved by an animation, what is inside changes only while it has to
- const fx=r=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg'),[x,y]=pos(r,-4);e.setAttribute('class','fx');e.setAttribute('width',260);e.setAttribute('height',260);e.setAttribute('viewBox','-130 -150 260 260');put(e,x-130,y-150);$('oMap').insertBefore(e,$('oShade'));const o=$('oRoad').querySelector('[data-r="'+r+'"]');if(o)o.style.visibility='hidden';
-  let was='';return{e,x:x-130,y:y-150,draw:f=>{const k=['done','gold','ring','num','chk','fall'].map(x=>x==='done'||f[x]===undefined?f[x]:f[x].toFixed(3)).join();if(k!==was){was=k;e.innerHTML=MAPS.stone(oGeo.L,{...now(r),done:f.done||''},r,f)}}}};
+ // a stone in motion, on top of the map: a few pictures over each other that are only moved, scaled and faded
+ const fx=r=>{const e=document.createElement('div'),[x,y]=pos(r,-4);e.className='fx';put(e,x-130,y-150);$('oMap').insertBefore(e,$('oShade'));const o=$('oRoad').querySelector('[data-r="'+r+'"]');if(o)o.style.visibility='hidden';
+  return{e,x:x-130,y:y-150,add:(done,f)=>{const v=document.createElementNS('http://www.w3.org/2000/svg','svg');v.setAttribute('viewBox','-130 -150 260 260');v.innerHTML=MAPS.stone(oGeo.L,{...now(r),done:done||''},r,f);e.appendChild(v);return v}}};
  // farther stones first, so that a nearer one lies on top
  const A=[...new Set([a.r,...(way.length?[P0,P1]:[])])].filter(r=>r<=end&&!R[r].gap).sort((x,y)=>y-x),F={};for(const r of A)F[r]=fx(r);
  // the jumps: from, to, start, length in seconds, height
- const T0=big?.62:.3,TH=T0+(big?.42:.34),J=[];let tj=TH,r0=P0;for(const r of way){const k=r-r0,D=.68+.1*(k-1);J.push({a:pos(r0),b:pos(r),t:tj,D,H:k<2?40:k<3?78:96+6*Math.min(6,k-3),last:r===P1});tj+=D+.1;r0=r}
- const L=J[J.length-1],T1=L?L.t+L.D:0,TE=L?T1+.75:T0+1.15,far=Math.abs(shift)>OVER-10,TC=Math.max(1.1,T1-TH+.42,Math.min(2.4,.9+Math.abs(shift)/1400)),TX=Math.max(TE,far?TH+.1+TC:0);
+ const T0=big?.62:.3,TH=T0+(big?.42:.34),J=[];let tj=TH,r0=P0;for(const r of way){const k=r-r0,D=.68+.1*(k-1);J.push({gate:R.slice(r0+1,r).some(q=>q.gate),a:pos(r0),b:pos(r),t:tj,D,H:k<2?40:k<3?78:96+6*Math.min(6,k-3),last:r===P1});tj+=D+.1;r0=r}
+ const L=J[J.length-1],T1=L?L.t+L.D:0,TE=L?T1+.75:T0+1.15,far=Math.abs(shift)>2*OVER-20,mid=Math.abs(shift)>OVER-10&&!far?shift/2:0,TC=Math.max(1.25,T1-TH+.5,Math.min(2.6,1+Math.abs(shift)/1100)),TX=Math.max(TE,shift?TH+.08+TC:0);
  // how far the stone r is pressed down at the time t
  const dip=(r,t)=>{let y=0;if(r===a.r){y=2.6*Math.sin(Math.PI*sg(t,T0-.05,T0+.4));if(big&&t-.1>.52)y+=3*Math.exp(-8*(t-.62))*Math.cos(20*(t-.62))}if(r===P1&&L&&t>T1)y+=4.2*Math.exp(-8*(t-T1))*Math.sin(18*(t-T1));return F[r]?y:0};
- const look=(r,t)=>{const f={done:z.d[r]};
-  if(r===a.r){f.gold=sine(sg(t,T0,T0+.5));f.ring=outc(sg(t,T0+.12,T0+1));if(big){const k=t-.1;f.fall=k<=0?0:k<.52?Math.pow(k/.52,2.3):k>1.6?1:1-.085*Math.abs(Math.sin((k-.52)*13))*Math.exp(-(k-.52)*6)}
-   else{f.num=r===P0?0:1-sg(t,T0,T0+.2);f.chk=r!==P0?popu(sg(t,T0+.35,T0+.97)):L?popu(sg(t,TH+.3,TH+.92)):0}}
-  else if(r===P0){f.num=0;f.chk=popu(sg(t,TH+.35,TH+.97))}
-  if(r===P1&&L)f.num=1-io(sg(t,T1-.28,T1));return f};
+ // what a stone looks like at each time
+ const dress=r=>{const q=F[r],d=z.d[r],sc=f=>t=>({transform:'scale('+f(t).toFixed(4)+')'}),op=f=>t=>({opacity:f(t).toFixed(3)});
+  if(r===a.r){q.add('',{part:'body',num:r===P0?0:1});bake(q.add(d,{part:'body',chk:0}),op(t=>sine(sg(t,T0,T0+.42))));bake(q.add(d,{part:'lit'}),op(t=>.34*Math.sin(Math.PI*sg(t,T0,T0+.6))));
+   bake(q.add(d,{part:'ring'}),t=>{const k=outc(sg(t,T0+.12,T0+1));return{transform:'scale('+(.78+k*.5).toFixed(4)+')',opacity:k>0&&k<1?((1-k)*.95).toFixed(3):'0'}});
+   // the king falls, lands twice and lies still
+   if(big){const E=t=>{const k=t-.1,f=k<=0?0:k<.52?Math.pow(k/.52,2.3):k>1.6?1:1-.085*Math.abs(Math.sin((k-.52)*13))*Math.exp(-(k-.52)*6);return[f*82,Math.sin(Math.min(1,f)*Math.PI/2)]},at='translate(0px,3px) scale(1.02) ',x=v=>v.toFixed(2);
+    bake(q.add('',{part:'figs'}),t=>{const[,e]=E(t);return{transform:at+'translate('+x(-3+e*4)+'px,4px) scale('+((20+e*13)/20).toFixed(4)+','+((15-e*3)/15).toFixed(4)+')'}});bake(q.add('',{part:'fig'}),t=>{const[a,e]=E(t);return{transform:at+'translate('+x(12-24*e)+'px,'+x(4+3*e)+'px) rotate('+x(a)+'deg) translate(-12px,-4px)'}})}
+   else if(r!==P0||L){const c=r!==P0?T0+.35:TH+.3;bake(q.add(d,{part:'chk'}),sc(t=>Math.max(.001,popu(sg(t,c,c+.62)))))}}
+  else if(r===P0){q.add(d,{part:'body',num:0,chk:0});if(d)bake(q.add(d,{part:'chk'}),sc(t=>Math.max(.001,popu(sg(t,TH+.35,TH+.97)))))}
+  else{q.add(d,{part:'body',chk:0});if(d)bake(q.add(d,{part:'chk'}),op(t=>1-io(sg(t,T1-.28,T1))));else bake(q.add('',{part:'body',num:0}),op(t=>io(sg(t,T1-.28,T1))))}};
  const pawn=t=>{if(!L)return{x:pos(P0)[0],y:pos(P0)[1]+dip(P0,t),z:0,sx:1,sy:1,rot:0};
   const j=J.find(j=>t<j.t+j.D+(j.last?9:.1)),[ax,ay]=j.a,[bx,by]=j.b;let x=ax,y=ay,z=0,sx=1,sy=1,rot=0;
   if(t<j.t){const s=Math.sin(sg(t,j.t-.16,j.t)*Math.PI/2);sy=1-.13*s;sx=1+.08*s;if(j===J[0])y+=dip(P0,t)}
@@ -1028,11 +1097,12 @@ function celebrate(a){oSid=a.sid;const b=book(a.sid),R=b.rows,late=oLate/1000;oL
   else{const k=t-j.t-j.D;x=bx;y=by;if(j.last){const sq=Math.exp(-7.5*k)*Math.sin(19*k),e=Math.exp(-26*k);y+=dip(P1,t);sy=1+.075*e-.2*sq;sx=1-.045*e+.13*sq}else{const s=Math.sin(Math.PI/2*Math.min(1,k/.1));sy=1.075-.205*s;sx=.955+.125*s}}
   return{x,y,z,sx,sy,rot}};
  // Everything that moves is worked out before the start and handed to the browser in one piece. So it stays smooth even when the phone is busy with something else
- const n=Math.ceil(TX*90),T=Array.from({length:n+1},(_,i)=>i/n*TX),bake=(e,f)=>{const x=e.animate(T.map(f),{duration:TX*1000,fill:'both'});x.pause();an.push(x)},W=T.map(pawn);
- bake($('oPawn'),(t,i)=>({transform:pawnTf(W[i])}));bake($('oShade'),(t,i)=>({transform:shadeTf(W[i]),opacity:shadeOp(W[i])}));for(const r of A){const q=F[r];bake(q.e,t=>({transform:'translate3d('+q.x+'px,'+(q.y+dip(r,t)).toFixed(2)+'px,0)'}));q.draw(look(r,0))}
- if(shift&&!far)bake(S,t=>({transform:'translate3d(0,'+(shift*io(sg(t,TH,TH+TC))).toFixed(2)+'px,0)'}));
- let t0=0,said=false;const loop=tick=>{if(oBusy.stop!==fin)return;if(!t0){t0=tick+late*1000;an.forEach(x=>{x.play();x.startTime=t0})}const t=(tick-t0)/1000;id=requestAnimationFrame(loop);if(t<0)return;for(const r of A)F[r].draw(look(r,t));if(far)S.scrollTop=y0-shift*io(sg(t,TH+.05,TH+.05+TC));
-  if(t>T0+.05&&!said){said=true;sfx(big?'ok':'pt');$('oSub').textContent=subTxt(b)}if(t>=TX)fin()};id=requestAnimationFrame(loop)}
+ const n=Math.ceil(TX*90),T=Array.from({length:n+1},(_,i)=>i/n*TX),bake=(e,f)=>{const K=T.map(f),s=K.map(k=>(k.transform||'')+k.opacity),x=e.animate(K.filter((k,i)=>(k.offset=i/n,!i||i===n||s[i]!==s[i-1]||s[i]!==s[i+1])),{duration:TX*1000,fill:'both'});x.pause();an.push(x)},W=T.map(pawn);
+ bake($('oPawn'),(t,i)=>({transform:pawnTf(W[i])}));bake($('oShade'),(t,i)=>({transform:shadeTf(W[i]),opacity:shadeOp(W[i])}));for(const r of A){const q=F[r];bake(q.e,t=>({transform:'translate3d('+q.x+'px,'+(q.y+dip(r,t)).toFixed(2)+'px,0)'}));dress(r)}
+ // the camera starts and stops without a jerk and moves in one piece with the pawn. For a long way it starts in the middle of what is drawn
+ if(shift&&!far){bake(S,t=>({transform:'translate3d(0,'+(shift*glideTo(sg(t,TH-.06,TH-.06+TC))-mid).toFixed(2)+'px,0)'}));if(mid)S.scrollTop=y0-mid}
+ let t0=0,said=false;const loop=tick=>{if(oBusy.stop!==fin)return;if(!t0){t0=tick+late*1000;an.forEach(x=>{x.play();x.startTime=t0});hush=roadSfx({at:(t0-performance.now())/1000,T0,big,gold:z.d[a.r]!=='green',J,gate:J.find(j=>j.gate)})}const t=(tick-t0)/1000;id=requestAnimationFrame(loop);if(t<0)return;if(far)S.scrollTop=y0-shift*glideTo(sg(t,TH-.06,TH-.06+TC));
+  if(t>T0+.05&&!said){said=true;$('oSub').textContent=subTxt(b)}if(t>=TX)fin()};id=requestAnimationFrame(loop)}
 
 // ---------- My mistakes: a book made of your own games from Lichess, Chess.com or a PGN file. You choose how many of the latest games.
 // MQ stays on this device: g = games still to check, d = ids of the checked ones, b = how many the current round has, w = new games that you have not added yet.
@@ -1245,7 +1315,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='29 December 2026, 18:12';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='30 December 2026, 01:07';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip

@@ -23,7 +23,7 @@
 <section id="vOpen" class="view tabv" hidden>
  <div id="oScroll"><div id="oMap"></div></div>
  <header id="oHead"><button class="icon g" id="bMapX" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h1 id="oName"></h1><p id="oSub"></p></div></header>
- <div id="oPan" class="g"><div class="ot"><button class="icon" id="oPrev" aria-label="Stone before"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div aria-live="polite" id="oTx"><h2 id="oT"></h2><p id="oD"></p></div><button class="icon" id="oNext" aria-label="Next stone"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><button id="oGo" class="primary go"><span></span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+ <div id="oPan" class="g"><div class="ot"><button class="icon" id="oPrev" aria-label="Stone before"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div aria-live="polite" id="oTx"><h2 id="oT"></h2><p id="oD"></p></div><button class="icon" id="oNext" aria-label="Next stone"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="og"><button id="oLes" hidden>Lesson</button><button id="oGo" class="primary go"><span></span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>
 </section>
 
 <!-- MY MISTAKES: your own games -->
@@ -96,6 +96,12 @@
  <div class="scroll"><div class="col"><p class="muted lead">Win the won ones, hold the drawn ones. Every move that keeps the result is right.</p>
   <h2 class="sec">The ones to know</h2><div class="g panel" id="egK"></div><h2 class="sec">From real games</h2><div class="g panel" id="egR"></div></div></div>
 </section>
+<section id="vLes" class="view" hidden>
+ <header><button class="icon g" id="bLeX" aria-label="Stop the lesson"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="leT"></span><i class="sp"></i></header>
+ <div class="rB"><div class="bw" id="leB"></div></div>
+ <div class="scroll"><div class="col" id="leS" aria-live="polite"></div></div>
+ <footer id="leF"><button id="bLeS">Show move</button><button id="bLeA" hidden>Do it again</button><button id="bLeN" class="primary" hidden>Next</button></footer>
+</section>
 <section id="vFind" class="view" hidden>
  <header><button class="icon g" id="bFX" aria-label="Stop"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="fLeft"></span><button class="icon g" id="bFFlip" aria-label="Turn board"><svg viewBox="0 0 24 24"><path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/></svg></button></header>
  <div class="rB"><div class="bw" id="fBoard"></div></div>
@@ -153,8 +159,7 @@
 <!-- ONE BOOK -->
 <section id="vSet" class="view" hidden>
  <header><button class="icon g" id="bSetBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="sName"></h1><button class="icon g" id="bMark" aria-pressed="false" aria-label="Show this book on Home"><svg viewBox="0 0 24 24"><path d="M7 3.500h10v17l-5-4.500-5 4.500z"/></svg></button><button class="icon g" id="bSetMenu" aria-label="Edit book"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/></svg></button></header>
- <div class="scroll"><div class="col"><p id="sSum" class="muted"></p><button id="sMap" class="mp"><span id="sPic" aria-hidden="true"></span><b>Open the map</b><svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div id="sLR" class="two" hidden><button id="bLearn">Learn</button><button id="bRev">Review</button></div><div id="sMiss" hidden><h2 class="sec">What you miss most</h2><div class="g panel" id="sMissL"></div></div><button id="sWalk" class="g sgo" hidden></button><button id="sGames" class="g sgo" hidden></button><label class="sw g panel">New puzzles from this book<input type="checkbox" id="sOn"></label><h2 class="sec">Chapters</h2><div id="sCh" class="g panel"></div></div></div>
- <footer><button id="bSetTrain" class="primary">Train this book</button></footer>
+ <div class="scroll"><div class="col"><p id="sSum" class="muted"></p><button id="sMap" class="mp"><span id="sPic" aria-hidden="true"></span><b>Open the map</b><svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><div id="sLR" class="two"><button id="bLearn">Learn</button><button id="bRev">Review</button></div><div id="sMiss" hidden><h2 class="sec">What you miss most</h2><div class="g panel" id="sMissL"></div></div><button id="sWalk" class="g sgo" hidden></button><button id="sGames" class="g sgo" hidden></button><label class="sw g panel">New puzzles from this book<input type="checkbox" id="sOn"></label><h2 class="sec">Chapters</h2><div id="sCh" class="g panel"></div></div></div>
 </section>
 
 <!-- PLAY -->
@@ -164,16 +169,18 @@
  <div class="scroll" id="pInfo"><div class="col">
   <div id="ckBarB" aria-hidden="true"><i id="ckBar"></i></div><div id="pAna"><div id="aTop"><b id="aEv"></b><span id="aSay" role="status"></span></div><div id="aLn"></div><div id="aMv"></div></div>
   <div id="pMsg" aria-live="polite"></div><div id="pTurn" class="turn g"><i></i><div><span></span><small>Find the best move</small></div></div>
+  <div id="wiB" aria-live="polite" hidden></div>
   <div id="gWalk" hidden><button class="icon" id="gwB" aria-label="Move before in the game"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="gwT"></span><button class="icon" id="gwF" aria-label="Next move in the game"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="pAfter" hidden>
    <div class="pick" id="wyS" role="group" aria-label="Which move" hidden><button data-w="y">Your move</button><button data-w="b">Best move</button></div><div id="wyR" hidden></div>
    <div class="line"><button class="icon" id="bPrev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="pMoves"></div><button class="icon" id="bFwd" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
    <div id="pNote"></div>
-   <div id="pWhy"><button id="wTry"><svg viewBox="0 0 24 24" class="lens"><circle cx="10" cy="10" r="8"/><path d="M16 16l6 6" stroke-width="3"/><g transform="translate(4 3.900) scale(.5)"><path class="f" d="M12 2.900a3.900 3.900 0 012.750 6.660H16.700v1.900h-2.200c.3 2.700 1.500 4.700 3.600 6.200v1.200H5.900v-1.200c2.100-1.500 3.300-3.500 3.600-6.200H7.300V9.560h1.950A3.900 3.900 0 0112 2.900zM4.900 19.900h14.200v2.100H4.900z"/></g></svg><span>Analyse with Stockfish</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div id="wChips"></div></div>
+   <div id="pWhy"><button id="wTry"><svg viewBox="0 0 24 24" class="lens"><circle cx="10" cy="10" r="8"/><path d="M16 16l6 6" stroke-width="3"/><g transform="translate(4 3.900) scale(.5)"><path class="f" d="M12 2.900a3.900 3.900 0 012.750 6.660H16.700v1.900h-2.200c.3 2.700 1.500 4.700 3.600 6.200v1.200H5.900v-1.200c2.100-1.500 3.300-3.500 3.600-6.200H7.300V9.560h1.950A3.900 3.900 0 0112 2.900zM4.900 19.900h14.200v2.100H4.900z"/></g></svg><span>Analyse with Stockfish</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div id="wChips"></div><div id="wiR" hidden></div></div>
    <p id="pMeta" class="muted"></p>
   </div></div></div></div>
  <footer id="fSolve" class="two"><button id="bHint">Hint</button><button id="bShow">Show move</button></footer>
  <footer id="fWhy" hidden><button id="bWyBack" class="primary">Try again</button></footer>
+ <footer id="fWi" class="two" hidden><button id="bWiS">Show move</button><button id="bWiX" class="primary">Back</button></footer>
  <footer id="fWalk" hidden><button id="bResume" class="primary">Resume learning</button></footer>
  <footer id="fDone" hidden><div id="pGrades"></div><button id="bNext" class="primary">Next puzzle</button></footer>
  <footer id="fAna" hidden><button class="icon" id="aBack" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon" id="aFwd" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button id="aThr" aria-pressed="false">Threat</button><button id="aDone" class="primary">Done</button></footer>
@@ -224,5 +231,5 @@
  <button class="primary" id="bSetClose">Done</button></dialog>
 <dialog id="dBooks" aria-labelledby="bkT"><h2 id="bkT" tabindex="-1" autofocus>Add my two books</h2><p class="muted">Beginner's Guide to Chess Tactics and Winning Chess Tactics, 731 puzzles.</p><label for="bkCode">Your code</label><input id="bkCode" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"><p id="bkErr" role="alert"></p><button class="primary" id="bkGo">Add books</button><button class="plain" id="bkClose">Close</button></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="art.js"></script><script src="maps.js"></script><script src="shelf.js"></script><script src="games.js"></script><script src="app.js"></script>
+<script src="chesslib.js"></script><script src="pgn.js"></script><script src="engine.js"></script><script src="board.js"></script><script src="art.js"></script><script src="maps.js"></script><script src="shelf.js"></script><script src="games.js"></script><script src="lessons.js"></script><script src="app.js"></script>
 </body></html>
