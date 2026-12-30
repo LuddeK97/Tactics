@@ -130,7 +130,7 @@ function build(land,rows,me){const L=landOf(land,me),R=rows.length,H=TOP+(R-1)*S
  // bays: right at rows 0, 8, 16…, left at rows 4, 12, 20…
  const bays=[],cnt={left:0,right:0};for(let r=0;r<R-1;r+=4){const side=r%8?'left':'right';bays.push({r,side,i:cnt[side]++,y:Y(r)})}
  // the river: falls in the first bay on the left, out through the bay below it
- const fill=b=>{if(b.m)return b.m;const M=MOD[land][b.side];let m=M[b.i%M.length](b.y);if(m.river&&b.r!==4)m=M[1](b.y);if(m.pool&&b.r)m=M[1+(b.r/8)%2](b.y);return b.m=m};
+ const fill=b=>{if(b.m)return b.m;const M=MOD[land][b.side];let k=b.i%M.length,m=M[k](b.y);if(m.river&&b.r!==4)m=M[k=1](b.y);if(m.pool&&b.r)m=M[k=1+(b.r/8)%2](b.y);b.k=k;return b.m=m};
  // what stands at the two ends of the road
  let ends=null;const END=()=>{if(ends)return ends;const e={under:'',O:[],LV:[],pines:[]},{O,LV,pines}=e;
   if(land==='coast'){const m=palm(360,ys+286,104,-14,1),n=palm(52,ys+262,92,8,.9,2);e.under+=m.sh+n.sh+g(196,ys+238,A.star());LV.push(m.live,n.live)}
@@ -165,7 +165,7 @@ function build(land,rows,me){const L=landOf(land,me),R=rows.length,H=TOP+(R-1)*S
   O.sort((a,b)=>a[0]-b[0]);
   let road='';for(let r=Math.min(R-1,rb);r>=Math.max(0,ra);r--){const q=rows[r];if(!mine(Y(r)))continue;if(!q.gap)road+=`<g data-r="${r}" transform="translate(${f(X(r))} ${f(Y(r)-4)})">${stone(L,q,r)}</g>`;else if(q.gate)road+=g(gateX(X(r),q.gate.n),Y(r)-4,gate(L,q.gate,land))}
   return{still:s+under+over+O.map(q=>q[1]).join(''),road,live:LV.filter(l=>mine(l.y))}};
- return{L,H,X,Y,part}}
+ return{L,H,X,Y,part,bay:r=>{const b=bays[r/4];return b?fill(b)&&b.k:-1}}}
 
 // ---------- the small map on the start page: the next stone and what comes after it, drawn for the space it has.
 // at(i) gives the stone i steps from the pawn (null = no stone there)

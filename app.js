@@ -1141,26 +1141,44 @@ new ResizeObserver(()=>{if(view==='open'&&oGeo&&!oBusy&&mapW()!==oGeo.w){oKey=''
 // after the last puzzle of a stone: it turns gold (or green), the pawn hops on and the camera follows. Small pictures lie on top of the map while it moves
 const sg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a))),io=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,sine=u=>.5-.5*Math.cos(Math.PI*u),glideTo=u=>u*u*u*(10+u*(6*u-15)),outc=u=>1-Math.pow(1-u,3),popu=u=>u<=0?0:u>=1?1:1-Math.exp(-6.5*u)*Math.cos(9.5*u)*(1-u*.15);
 // the places where the pawn touches the ground on its way from row a to row b: stones, and the step in front of a gate. Then it jumps over the gate
-function wayOf(R,a,b){const w=[];for(let r=a+1;r<b;r++)if(R[r].l||R[r].gap&&!R[r].gate&&R[r+1]&&R[r+1].gate)w.push(r);if(w.length>6)w.length=0;return b>a?[...w,b]:[]}
-function celebrate(a){oSid=a.sid;const b=book(a.sid),R=b.rows,late=oLate/1000;oLate=0;drawMap(b,{r:a.r,pawn:a.pawn});const z=state(b),q=R[a.r],P0=a.pawn,N=z.N,P1=z.pr,way=wayOf(R,P0,P1),big=!!q.piece,end=R.length-1;
+function wayOf(R,a,b){const w=[];for(let r=a+1;r<b;r++)if(R[r].l||R[r].gap&&!R[r].gate&&R[r+1]&&R[r+1].gate)w.push(r);if(w.length>4)w.length=0;return b>a?[...w,b]:[]}
+// a long way on the map: both ends of it are put together, what lies between them is left out. The lower one fades in over the upper one.
+// y0: the map at the top of the screen, shift: the whole way. Gives back how much is left out and the height where the ends meet: never on the screen at the start or at the end, best where both ends show the same scenery and no gate
+function seam(y0,shift,vh){const G=oGeo,R=G.b.rows,a=Math.abs(shift),up=shift>0,N=Math.floor((a-vh)/360);let best=[0,0,(a-vh)/1400];
+ for(let n=Math.max(1,N-3);n<=N;n++){const D=a-360*n,g=(up?1:-1)*360*n,lo=up?y0-(D-vh):y0+vh,hi=lo+D-vh;for(let r=0;r<R.length;r++){const y=G.Y(r)-4,r2=r+(up?8:-8)*n;if(y<lo||y>hi||r<5||r2<5||r>R.length-6||r2>R.length-6)continue;let c=(D-vh)/1400;
+  for(let i=-3;i<4;i++){if(!((r+i)%4)&&G.bay(r+i)!==G.bay(r2+i))c+=(3.3-Math.abs(i))/3.3;if(R[r+i]?.gate||R[r2+i]?.gate)c+=(3.5-Math.abs(i))/6}if(c<best[2])best=[g,y,c]}}
+ return best}
+// gap: what is left out, ys: where the ends meet, lo and hi: what will be seen. Gives back what undoes it
+function join(ys,gap,lo,hi){const up=gap>0,F=50,undo=[],cut=up?[ys-F,hi,lo-gap,ys+F-gap]:[lo,ys+F,ys-F-gap,hi-gap],hide=e=>{e.style.display='none';undo.push(()=>e.style.display='')};
+ const half=(E,q,g,low)=>{const ok=y=>low?y+g>=ys:y+g<ys,t=ys-F-q.y0-g;if(low&&t>-2*F){const m='linear-gradient(to bottom,transparent '+t+'px,#000 '+(t+2*F)+'px)';E[0].style.webkitMaskImage=E[0].style.maskImage=m;undo.push(()=>E[0].style.webkitMaskImage=E[0].style.maskImage='')}
+  for(const e of E[1].children){const m=/translate\(\S+ ([-\d.]+)\)/.exec(e.getAttribute('transform')||'');if(m&&!ok(+m[1]))hide(e)}
+  for(const e of E[2].children)if(!ok(parseFloat(e.style.top)+parseFloat(e.style.transformOrigin.split(' ')[1])-oGeo.OY))hide(e)};
+ for(const q of oGeo.parts){const a=q.y1>cut[0]&&q.y0<cut[1],b=q.y1>cut[2]&&q.y0<cut[3],on=a||b;if(on&&!q.e)addPart(q);if(q.e&&q.on!==on){q.on=on;for(const e of q.e)e.style.display=on?'':'none'}if(!on)continue;
+  const B=!b?null:a?q.e.map(e=>{const c=e.cloneNode(true);if(up)e.before(c);else e.after(c);undo.push(()=>c.remove());return c}):q.e;
+  if(B){for(const e of B)e.style.transform='translateY('+gap+'px)';undo.push(()=>{for(const e of B)e.style.transform=''});half(B,q,gap,!up)}if(a)half(q.e,q,0,up)}
+ return undo}
+function celebrate(a){oSid=a.sid;const b=book(a.sid),R=b.rows,late=oLate/1000;oLate=0;drawMap(b,{r:a.r,pawn:a.pawn});const z=state(b),q=R[a.r],P0=a.pawn,N=z.N,P1=z.pr,big=!!q.piece,end=R.length-1;let way=wayOf(R,P0,P1);
  paint($('vOpen'),landFor(a.sid));$('oName').textContent=nameOf(SETS[a.sid]);$('oSub').textContent=subTxt(b,a.nw);$('oBub').hidden=true;oWant=null;select(a.r);
  // a test far behind the pawn: look at the king first, then go back to the pawn
  const back=!way.length&&Math.abs(oGeo.Y(a.r)-oGeo.Y(Math.min(P0,end)))>170;camera(back?a.r:Math.min(P0,end));
  oSel=stoneAt(N,-1);renderPan(); // the panel is ready for the next stone at once
- const S=$('oScroll'),y0=S.scrollTop,shift=way.length||back||N!==a.r&&N<=end?y0-camAt(Math.min(P1,end)):0,an=[],now=(r,on)=>viewRow(R[r],z.d[r],on);let id=0;
- let hush=null;const fin=()=>{if(oBusy.stop!==fin)return;oBusy=0;if(hush)hush();cancelAnimationFrame(id);an.forEach(x=>x.cancel());S.style.transform='';for(const e of $('oMap').querySelectorAll('.fx'))e.remove();
+ const S=$('oScroll'),y0=S.scrollTop,shift=way.length||back||N!==a.r&&N<=end?y0-camAt(Math.min(P1,end)):0,vh=$('vOpen').clientHeight,[gap,ys]=seam(y0,shift,vh),go=shift-gap,mid=Math.abs(go)>OVER-10?go/2:0,wide=mid?Math.max(0,Math.ceil(Math.abs(mid))-OVER+16):0,an=[],undo=[],now=(r,on)=>viewRow(R[r],z.d[r],on);let id=0;if(gap&&way.length)way=[P1];
+ let hush=null;const fin=()=>{if(oBusy.stop!==fin)return;oBusy=0;if(hush)hush();cancelAnimationFrame(id);an.forEach(x=>x.cancel());S.style.transform='';for(const f of undo)f();for(const e of $('oMap').querySelectorAll('.fx'))e.remove();
   for(const r of new Set([a.r,P0,P1]))if(R[r])drawStone(r,R[r].gap?R[r]:now(r,r===P1));
   oGeo.N=N;oGeo.pr=P1;oKey=mapW()===oGeo.w?mapKey(b,z):'';putPawn(P1);putBub(N,true);oSel=null;select(nextSel(),false,true);if(shift)S.scrollTop=y0-shift;cover();renderOpen()};
  oBusy={stop:fin};if(calm())return fin();
- cover(y0-Math.max(0,shift)-OVER,y0-Math.min(0,shift)+$('vOpen').clientHeight+OVER); // everything the camera will pass is drawn before it starts
+ // everything the camera will pass is drawn before it starts
+ const lo=Math.min(y0,y0-go)-OVER,hi=Math.max(y0,y0-go)+vh+OVER;if(gap)undo.push(...join(ys,gap,lo,hi));else cover(lo,hi);
+ // room for a longer movement: the window of the map grows on both sides, what it shows stays where it is
+ if(wide){const M=$('oMap'),h=M.style.height;S.style.top=S.style.bottom=-OVER-wide+'px';M.style.marginTop=wide+'px';M.style.height=parseFloat(h)+wide+'px';S.scrollTop=y0;undo.push(()=>{S.style.top=S.style.bottom=M.style.marginTop='';M.style.height=h})}
  // a stone in motion, on top of the map: a few pictures over each other that are only moved, scaled and faded
- const fx=r=>{const e=document.createElement('div'),[x,y]=pos(r,-4);e.className='fx';put(e,x-130,y-150);$('oMap').insertBefore(e,$('oShade'));const o=$('oRoad').querySelector('[data-r="'+r+'"]');if(o)o.style.visibility='hidden';
+ const fx=r=>{const e=document.createElement('div'),[x,y]=pos(r,r===P1&&r!==P0?gap-4:-4);e.className='fx';put(e,x-130,y-150);$('oMap').insertBefore(e,$('oShade'));const o=[...$('oRoad').querySelectorAll('[data-r="'+r+'"]')].find(o=>o.style.display!=='none');if(o)o.style.visibility='hidden';
   return{e,x:x-130,y:y-150,add:(done,f)=>{const v=document.createElementNS('http://www.w3.org/2000/svg','svg');v.setAttribute('viewBox','-130 -150 260 260');v.innerHTML=MAPS.stone(oGeo.L,{...now(r),done:done||''},r,f);e.appendChild(v);return v}}};
  // farther stones first, so that a nearer one lies on top
  const A=[...new Set([a.r,...(way.length?[P0,P1]:[])])].filter(r=>r<=end&&!R[r].gap).sort((x,y)=>y-x),F={};for(const r of A)F[r]=fx(r);
  // the jumps: from, to, start, length in seconds, height
- const T0=big?.62:.3,TH=T0+(big?.42:.34),J=[];let tj=TH,r0=P0;for(const r of way){const k=r-r0,D=.68+.1*(k-1);J.push({gate:R.slice(r0+1,r).some(q=>q.gate),a:pos(r0),b:pos(r),t:tj,D,H:k<2?40:k<3?78:96+6*Math.min(6,k-3),last:r===P1});tj+=D+.1;r0=r}
- const L=J[J.length-1],T1=L?L.t+L.D:0,TE=L?T1+.75:T0+1.15,far=Math.abs(shift)>2*OVER-20,mid=Math.abs(shift)>OVER-10&&!far?shift/2:0,TC=Math.max(1.25,T1-TH+.5,Math.min(2.6,1+Math.abs(shift)/1100)),TX=Math.max(TE,shift?TH+.08+TC:0);
+ const T0=big?.62:.3,TH=T0+(big?.42:.34),J=[];let tj=TH,r0=P0;for(const r of way){const k=r-r0,fly=k>6,D=fly?Math.min(1.6,.78+Math.abs(go)/1900):.68+.1*(k-1);J.push({gate:R.slice(r0+1,r).some(q=>q.gate),a:pos(r0),b:pos(r,r===P1?gap:0),fly,t:tj,D,H:k<2?40:k<3?78:96+6*Math.min(6,k-3),last:r===P1});tj+=D+.1;r0=r}
+ const L=J[J.length-1],T1=L?L.t+L.D:0,TE=L?T1+.75:T0+1.15,TC=L&&L.fly?L.D+.2:Math.max(1.25,T1-TH+.5,Math.min(2.6,1+Math.abs(shift)/1100)),TX=Math.max(TE,shift?TH+.08+TC:0);
  // how far the stone r is pressed down at the time t
  const dip=(r,t)=>{let y=0;if(r===a.r){y=2.6*Math.sin(Math.PI*sg(t,T0-.05,T0+.4));if(big&&t-.1>.52)y+=3*Math.exp(-8*(t-.62))*Math.cos(20*(t-.62))}if(r===P1&&L&&t>T1)y+=4.2*Math.exp(-8*(t-T1))*Math.sin(18*(t-T1));return F[r]?y:0};
  // what a stone looks like at each time
@@ -1176,7 +1194,7 @@ function celebrate(a){oSid=a.sid;const b=book(a.sid),R=b.rows,late=oLate/1000;oL
  const pawn=t=>{if(!L)return{x:pos(P0)[0],y:pos(P0)[1]+dip(P0,t),z:0,sx:1,sy:1,rot:0};
   const j=J.find(j=>t<j.t+j.D+(j.last?9:.1)),[ax,ay]=j.a,[bx,by]=j.b;let x=ax,y=ay,z=0,sx=1,sy=1,rot=0;
   if(t<j.t){const s=Math.sin(sg(t,j.t-.16,j.t)*Math.PI/2);sy=1-.13*s;sx=1+.08*s;if(j===J[0])y+=dip(P0,t)}
-  else if(t<j.t+j.D){const u=(t-j.t)/j.D,v=Math.abs(1-2*u)*sine(Math.min(1,u/.2)),rel=Math.max(0,1-u/.16);x=ax+(bx-ax)*u;y=ay+(by-ay)*u;z=4*j.H*u*(1-u);sy=(1+.075*v)*(1-.13*rel);sx=(1-.045*v)*(1+.08*rel);rot=(bx>ax?1:-1)*2.7*Math.sin(2*Math.PI*u)}
+  else if(t<j.t+j.D){const u=(t-j.t)/j.D,v=Math.abs(1-2*u)*sine(Math.min(1,u/.2)),rel=Math.max(0,1-u/.16);x=ax+(bx-ax)*u;y=ay+(by-ay)*u;z=4*j.H*u*(1-u);sy=(1+.075*v)*(1-.13*rel);sx=(1-.045*v)*(1+.08*rel);rot=(bx>ax?1:-1)*2.7*Math.sin(2*Math.PI*u);if(j.fly){const s=u*u*(3-2*u),q=1+.16*Math.sin(Math.PI*u);x=ax+(bx-ax)*s;y=ay+(by-ay)*s;sx*=q;sy*=q}}
   // lands and springs, or lands and jumps on
   else{const k=t-j.t-j.D;x=bx;y=by;if(j.last){const sq=Math.exp(-7.5*k)*Math.sin(19*k),e=Math.exp(-26*k);y+=dip(P1,t);sy=1+.075*e-.2*sq;sx=1-.045*e+.13*sq}else{const s=Math.sin(Math.PI/2*Math.min(1,k/.1));sy=1.075-.205*s;sx=.955+.125*s}}
   return{x,y,z,sx,sy,rot}};
@@ -1184,8 +1202,8 @@ function celebrate(a){oSid=a.sid;const b=book(a.sid),R=b.rows,late=oLate/1000;oL
  const n=Math.ceil(TX*90),T=Array.from({length:n+1},(_,i)=>i/n*TX),bake=(e,f)=>{const K=T.map(f),s=K.map(k=>(k.transform||'')+k.opacity),x=e.animate(K.filter((k,i)=>(k.offset=i/n,!i||i===n||s[i]!==s[i-1]||s[i]!==s[i+1])),{duration:TX*1000,fill:'both'});x.pause();an.push(x)},W=T.map(pawn);
  bake($('oPawn'),(t,i)=>({transform:pawnTf(W[i])}));bake($('oShade'),(t,i)=>({transform:shadeTf(W[i]),opacity:shadeOp(W[i])}));for(const r of A){const q=F[r];bake(q.e,t=>({transform:'translate3d('+q.x+'px,'+(q.y+dip(r,t)).toFixed(2)+'px,0)'}));dress(r)}
  // the camera starts and stops without a jerk and moves in one piece with the pawn. For a long way it starts in the middle of what is drawn
- if(shift&&!far){bake(S,t=>({transform:'translate3d(0,'+(shift*glideTo(sg(t,TH-.06,TH-.06+TC))-mid).toFixed(2)+'px,0)'}));if(mid)S.scrollTop=y0-mid}
- let t0=0,said=false;const loop=tick=>{if(oBusy.stop!==fin)return;if(!t0){t0=tick+late*1000;an.forEach(x=>{x.play();x.startTime=t0});hush=roadSfx({at:(t0-performance.now())/1000,T0,big,gold:z.d[a.r]!=='green',J,gate:J.find(j=>j.gate)})}const t=(tick-t0)/1000;id=requestAnimationFrame(loop);if(t<0)return;if(far)S.scrollTop=y0-shift*glideTo(sg(t,TH-.06,TH-.06+TC));
+ if(go){bake(S,t=>({transform:'translate3d(0,'+(go*glideTo(sg(t,TH-.06,TH-.06+TC))-mid).toFixed(2)+'px,0)'}));if(mid)S.scrollTop=y0-mid}
+ let t0=0,said=false;const loop=tick=>{if(oBusy.stop!==fin)return;if(!t0){t0=tick+late*1000;an.forEach(x=>{x.play();x.startTime=t0});hush=roadSfx({at:(t0-performance.now())/1000,T0,big,gold:z.d[a.r]!=='green',J,gate:J.find(j=>j.gate)})}const t=(tick-t0)/1000;id=requestAnimationFrame(loop);if(t<0)return;
   if(t>T0+.05&&!said){said=true;$('oSub').textContent=subTxt(b)}if(t>=TX)fin()};id=requestAnimationFrame(loop)}
 
 // ---------- My mistakes: a book made of your own games from Lichess, Chess.com or a PGN file. You choose how many of the latest games.
@@ -1399,7 +1417,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='30 December 2026, 10:52';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='30 December 2026, 11:16';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
