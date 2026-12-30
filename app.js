@@ -435,7 +435,7 @@ async function after(fen,depth,ms){const g=new Chess(fen);if(g.isCheckmate())ret
 let wasExtra=null,born=0;
 // a double tap on "Next puzzle" must not land on Hint or Show move, which come to the same place
 const tooSoon=()=>performance.now()-born<350;
-function warm(){if(P.p.j){const E=Best();E.start();E.clear();P.best[0]=E.best(P.fens[0],8,18,4000);P.best[0].E=E;if(!CK)repl(P.p);return}if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
+function warm(){if(isMis(P.p)&&!P.p.j&&!CK&&P.ply===P.k)repl(P.p);if(P.p.j){const E=Best();E.start();E.clear();P.best[0]=E.best(P.fens[0],8,18,4000);P.best[0].E=E;if(!CK)repl(P.p);return}if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
 const isM=v=>Math.abs(v)>9e4;
 // Lichess' rule for your own mistakes: every move that keeps nearly all of your chances is right, the one from the game never is
 async function goodToo(u,fen){const j=P.best[0],v=P.p.v;if(u===P.p.y.u||!j)return false;const E=j.E,D=GAMES.drop,F=GAMES.FINE;
@@ -471,7 +471,7 @@ function finish(){whyOff();const p=P.p,clean=!P.miss&&!P.help,mate=board.mate();
  $('fSolve').hidden=true;$('fDone').hidden=false;$('pAfter').hidden=false;$('pInfo').scrollTop=0;if(!calm())for(const[e,d]of[[$('pAfter'),90],[$('fDone'),0]])e.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260,delay:d,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'});
  const s=SETS[p.sid];$('pMeta').textContent=p.guest?'Your opponent’s '+(p.c?'mistake':'blunder'):[s.name,s.ch[p.c]!=='All puzzles'?s.ch[p.c]:'',p.t!==s.ch[p.c]?p.t:''].filter(Boolean).join(' · ');
  // what was played in the game can be tried on the board too
- if(p.y&&!P.wrong.some(w=>!w.i&&w.u===p.y.u))P.wrong=[{i:0,u:p.y.u,san:p.y.s},...P.wrong];$('wChips').innerHTML=P.wrong.map((w,k)=>'<button data-k="'+k+'">'+esc(label(w.i,w.san))+'?</button>').join('');$('pWhy').hidden=false;P.left=$('pLeft').textContent;wiRow();P.view=P.u.length;if(p.j&&p.v)whyStart();else renderAfter();if(allR&&P.wi){P.aq=P.wi.map((_,j)=>j);arRow()}}
+ if(p.y&&!P.wrong.some(w=>!w.i&&w.u===p.y.u))P.wrong=[{i:0,u:p.y.u,san:p.y.s},...P.wrong];$('wChips').innerHTML=P.wrong.map((w,k)=>'<button data-k="'+k+'">'+esc(label(w.i,w.san))+'?</button>').join('');$('pWhy').hidden=false;P.left=$('pLeft').textContent;wiRow();P.view=P.u.length;if(p.j&&p.v)whyStart();else renderAfter();if(repOn()&&P.wi&&!P.aq){P.aq=P.wi.map((_,j)=>j);arRow()}}
 function setGrade(G){P.grade=G;C[P.p.sid][P.p.id]=P.all[G-1];touch('pr~'+P.p.sid+'~'+Math.floor(P.p.i/CH));$('pGrades').innerHTML=['Again','Hard','Good','Easy'].map((l,k)=>'<button data-g="'+(k+1)+'" aria-pressed="'+(G===k+1)+'">'+l+'<small>'+fmtIvl(P.all[k])+'</small></button>').join('')}
 $('pGrades').onclick=e=>{const b=e.target.closest('[data-g]');if(b)setGrade(+b.dataset.g)};
 $('bNext').onclick=()=>{if(P&&P.aq&&P.aq.length)return wiGo(P.aq[0]);if(GR)return grNext();if(CK)return ckNext();if(RN){if(RN.done)return toMap();RN.i++;return startPuzzle(RN.l[RN.i],true)}const n=nextPuzzle(P&&P.p);if(n)startPuzzle(n,true);else{const b=backTo,t=only==='new'?"Today's new puzzles are done.":only==='more'?'You have started them all.':emptyTxt(only?'Reviews done.':'Done for now.');show(b);if(b==='train')renderTrain();toast(t)}};
@@ -483,10 +483,10 @@ const sanOf=(f,u)=>{try{return uciMove(new Chess(f),u).san}catch(e){return''}};
 // how the game could go on after the best move
 function lineTxt(p){const g=new Chess(p.f),b=p.f.split(' ')[1]==='b'?1:0;let o='';[p.u,...p.n.split(' ').slice(0,4)].every((u,i)=>{let m=null;try{m=uciMove(g,u)}catch(e){}if(!m)return false;o+=(o?' ':'')+(!i||!((i+b)%2)?label(i,m.san).replace(' ',''):m.san);return true});return'Best line: '+o}
 const label=(i,san)=>{const f=P.p.f.split(' '),k=i+(f[1]==='b'?1:0);return (+f[5]||1)+Math.floor(k/2)+(k%2?'…':'.')+' '+san};
-function renderAfter(){$('wyS').hidden=$('wyR').hidden=!WY;if(WY)return whyDraw();$('pAfter').classList.remove('mis');let h='';P.mv.forEach((m,i)=>{const b=(i+(P.p.f.split(' ')[1]==='b'?1:0))%2;const n=!b||!i;h+=(n?'<div class="mn"><span>'+label(i,'')+'</span>':'')+'<button data-i="'+(i+1)+'"'+(P.view===i+1?' class="cur"':'')+'>'+esc(m.san)+'</button>'+(n?'</div>':'')});$('pMoves').innerHTML=h;
+function renderAfter(){$('wyS').hidden=$('wyR').hidden=!WY;if(WY)return whyDraw();$('pAfter').classList.toggle('mis',isMis(P.p));let h='';P.mv.forEach((m,i)=>{const b=(i+(P.p.f.split(' ')[1]==='b'?1:0))%2;const n=!b||!i;h+=(n?'<div class="mn"><span>'+label(i,'')+'</span>':'')+'<button data-i="'+(i+1)+'"'+(P.view===i+1?' class="cur"':'')+'>'+esc(m.san)+'</button>'+(n?'</div>':'')});$('pMoves').innerHTML=h;
  const n=P.p.m&&P.p.m[P.view];$('pNote').innerHTML=n?'<p>'+esc(n)+'</p>':P.p.y?(P.p.j&&P.p.n?'<p class="bl">'+esc(lineTxt(P.p))+'</p>':'')+(P.p.j?gameNote(P.p).replace(/<b>.*?<\/b>/,''):gameNote(P.p)):'';$('bPrev').disabled=P.view<=0;$('bFwd').disabled=P.view>=P.u.length;
  $('wTry').disabled=Engine.broken}
-function viewAt(i){if(WY){clearTimeout(wyT);return whyAt(i)}P.view=Math.max(0,Math.min(P.u.length,i));wTok++;setAt(P.view,{interactive:true});const at=P.view;board.onMove=m=>openAna(at,m.from+m.to+(m.promotion||''));renderAfter()}
+function viewAt(i,fade){if(WY){clearTimeout(wyT);return whyAt(i)}P.view=Math.max(0,Math.min(P.u.length,i));wTok++;setAt(P.view,{interactive:true,fade});const at=P.view;board.onMove=m=>openAna(at,m.from+m.to+(m.promotion||''));renderAfter()}
 $('pMoves').onclick=e=>{const b=e.target.closest('[data-i]');if(b&&P&&P.done){viewAt(+b.dataset.i)}};
 $('bPrev').onclick=()=>{if(P&&P.done){viewAt(P.view-1)}};$('bFwd').onclick=()=>{if(P&&P.done){viewAt(P.view+1)}};
 
@@ -557,39 +557,47 @@ let wTok=0;
 
 // ---------- what if the other side plays something else? The point of a puzzle in one line and up to three other answers, to be beaten on the board ----------
 let WI=null; // {j: which answer, g: the position after it, done, seen: the ones that are beaten}
-const ptOf=p=>LB[p.sid]&&LB[p.sid].pts&&!p.guest?LB[p.sid].pts[p.id]:null,wiFen=x=>P.p.j?(P.bf=P.bf||playOn(P.p.f,P.p.u)):P.fens[x[0]+1],wiSan=x=>{const g=new Chess(wiFen(x));return label(x[0]+1,uciMove(g,x[1]).san).replace(' ','')};
+const ptOf=p=>LB[p.sid]&&LB[p.sid].pts&&!p.guest?LB[p.sid].pts[p.id]:null,isMis=p=>p.j||p.sid==='mine',wiFen=x=>isMis(P.p)?playOn(P.p.f,...P.p.u.split(' ').slice(0,x[0]+1)):P.fens[x[0]+1],wiSan=x=>{const g=new Chess(wiFen(x));return label(x[0]+1,uciMove(g,x[1]).san).replace(' ','')};
 const playOn=(f,...u)=>{const g=new Chess(f);for(const x of u)uciMove(g,x);return g.fen()};
 // your own mistakes have no prepared answers: Stockfish looks for them, first while you think and then after the puzzle. They are kept with the puzzle (field wi).
 // A reply counts when it is nearly as good for the other side as its best one, and when only a few moves of yours are right against it. A plain recapture is left out
+const repOn=()=>allR||isMis(P.p)&&!P.p.guest&&!CK; // the replies come before the grade
 const RP=new WeakMap(),repl=p=>{if(p.wi)return Promise.resolve(p.wi);let q=RP.get(p);if(!q){q=findRepl(p).catch(()=>null).then(l=>{if(l){p.wi=l;if(!p.guest)touch('pz~'+p.sid+'~'+Math.floor(p.i/CH))}else RP.delete(p);return l});RP.set(p,q)}return q};
-async function findRepl(p){const D=GAMES.drop,here=()=>P&&P.p===p&&view==='play',f=playOn(p.f,p.u),main=(p.n||'').split(' ')[0],out=[];if(new Chess(f).isGameOver())return[];
+async function findRepl(p){const D=GAMES.drop,here=()=>P&&P.p===p&&view==='play',out=[];
  // the engine is shared: when something else needs it, the question is dropped and asked again
- const ask=async(fen,n,ms)=>{for(let k=0;k<200&&here();k++){const E=Best();if(!AN&&!document.hidden){E.start();const j=E.best(fen,n,16,ms);while(!j.done&&here())await wait(40);const t=j.sn||[];if(j.done&&t.length&&(j.at>=9||j.top.length<n))return t;if(!here())return null;if(E.broken&&E===Best())return null}await wait(250)}return null};
- const R=await ask(f,6,900);if(!R)return null;
- for(const r of R){const u=r.pv[0];if(out.length>2)break;if(u===main||D(R[0],r)>.12)continue;const g=new Chess(f);uciMove(g,u);if(g.isGameOver())continue;const h=g.fen(),A=await ask(h,5,800);if(!A)return null;
+ const ask=async(fen,n,ms)=>{for(let k=0;k<200&&here();k++){const E=Best();if(!AN&&!document.hidden){E.start();const j=E.best(fen,n,16,ms);while(!j.done&&here())await wait(40);const t=j.sn||[];if(j.done&&t.length&&(!j.dead||j.at>=9))return t;if(!here())return null;if(E.broken&&E===Best())return null}await wait(250)}return null};
+ // after each of my moves in the line; most have one
+ const U=p.u.split(' ');for(let i=p.k?1:0;i<U.length&&out.length<3;i+=2){const f=playOn(p.f,...U.slice(0,i+1)),main=U[i+1]||(p.n||'').split(' ')[0];if(new Chess(f).isGameOver())break;
+ const R=await ask(f,6,700);if(!R)return null;
+ for(const r of R){const u=r.pv[0];if(out.length>2)break;if(u===main||D(R[0],r)>.12)continue;const g=new Chess(f);uciMove(g,u);if(g.isGameOver())continue;const h=g.fen(),A=await ask(h,5,600);if(!A)return null;
   const ok=A.filter(x=>D(A[0],x)<=GAMES.FINE),a=ok[0].pv[0];if(ok.length>3||A.length<2||ok.length===A.length||a.slice(2,4)===u.slice(2,4))continue;
-  out.push([0,u,ok.map(x=>x.pv[0]).join(' '),whyLine(h,ok[0].pv,ok[0],false).say.replace('a rook and a rook','two rooks').replace('a queen and a queen','two queens')+'.'])}
+  out.push([i,u,ok.map(x=>x.pv[0]).join(' '),whyLine(h,ok[0].pv,ok[0],false).say.replace('a rook and a rook','two rooks').replace('a queen and a queen','two queens')+'.'])}}
  return out}
-function misRow(){const Q=P,p=P.p,wt=allR&&!p.wi;if(wt){$('bNext').disabled=true;$('bNext').textContent='Looking for other replies…';$('pGrades').hidden=true}
- repl(p).then(l=>{if(P!==Q||!P.done)return;if(wt){$('bNext').disabled=false;P.aq=[];arRow()}if(!l||!l.length||P.wi)return;wiChips(l);$('wiR').classList.add('new');if(allR){P.aq=l.map((_,j)=>j);arRow()}})}
-function wiRow(){const w=$('pWhy'),r=$('wiR'),pt=ptOf(P.p);$('bNext').disabled=false;r.classList.remove('new');w.classList.remove('w2');r.hidden=true;if(P.p.j&&!CK)return misRow();if(!pt||CK||GR)return;const s=$('pMsg').querySelector('.msg span'),t=pt[0]+(P.keep&&P.old?' Next review '+whenTxt(P.old.due)+'.':'');if(s)s.textContent=t;else $('pMsg').firstChild.insertAdjacentHTML('beforeend','<span>'+esc(t)+'</span>');
+function misRow(){const Q=P,p=P.p,wt=repOn()&&!p.wi;let late=false;if(wt){setTimeout(()=>{if(P===Q&&P.done&&!P.aq){late=true;if($('wiR').querySelector('.w'))$('wiR').innerHTML=wiWait();P.aq=[];wakeN();arRow()}},7000);$('bNext').disabled=true;$('bNext').textContent='Looking for other replies…';$('pGrades').hidden=true}
+ if(!p.wi){const w=$('pWhy'),r=$('wiR');w.classList.add('w2');r.hidden=false;r.innerHTML=wt?'<span>What if</span>'+'<button class="w" disabled aria-hidden="true">&nbsp;</button>'.repeat(2)+wiLens():wiWait()}
+ repl(p).then(l=>{if(P!==Q||!P.done)return;if(!l){$('pWhy').classList.remove('w2');$('wiR').hidden=true}else if(!l.length){$('pWhy').classList.add('w2');$('wiR').hidden=false;$('wiR').innerHTML='<em>No other reply is worth trying</em>'+wiLens();$('wiR').classList.add('new')}const n=l&&l.length&&!P.wi;if(n){wiChips(l);$('wiR').classList.add('new')}if(repOn()&&!late&&(wt||n)){if(wt)wakeN();P.aq=n?l.map((_,j)=>j):[];arRow()}})}
+const wakeN=()=>{const b=$('bNext');b.disabled=false;if(!calm())b.animate([{opacity:.45},{opacity:1}],{duration:220,easing:'ease-out'})},wiWait=()=>'<span>What if</span><em>Looking for other replies…</em>'+wiLens();
+function wiRow(){const w=$('pWhy'),r=$('wiR'),pt=ptOf(P.p);$('bNext').disabled=false;P.nx=$('bNext').textContent;r.classList.remove('new');w.classList.remove('w2');r.hidden=true;if(isMis(P.p)&&!CK)return misRow();if(!pt||CK||GR)return;const s=$('pMsg').querySelector('.msg span'),t=pt[0]+(P.keep&&P.old?' Next review '+whenTxt(P.old.due)+'.':'');if(s)s.textContent=t;else $('pMsg').firstChild.insertAdjacentHTML('beforeend','<span>'+esc(t)+'</span>');
  const l=pt.slice(1).filter(x=>x[0]+1<P.fens.length&&x[0]<P.u.length);if(l.length)wiChips(l)}
-function wiChips(l){const w=$('pWhy'),r=$('wiR');P.wi=l;P.wiS=new Set();w.classList.add('w2');r.hidden=false;r.innerHTML='<span>What if</span>'+l.map((x,j)=>'<button data-j="'+j+'">'+esc(wiSan(x))+'</button>').join('')+'<button class="ln" data-a aria-label="Analyse with Stockfish">'+$('wTry').querySelector('.lens').outerHTML+'</button>'}
+function wiChips(l){const w=$('pWhy'),r=$('wiR');P.wi=l;P.wiS=new Set();w.classList.add('w2');r.hidden=false;r.innerHTML='<span>What if</span>'+l.map((x,j)=>'<button data-j="'+j+'">'+esc(wiSan(x))+'</button>').join('')+wiLens()}
+function wiLens(){return '<button class="ln" data-a aria-label="Analyse with Stockfish">'+$('wTry').querySelector('.lens').outerHTML+'</button>'}
 $('wiR').onclick=e=>{const b=e.target.closest('button');if(!b||!P||!P.done)return;if(b.dataset.a!==undefined)return $('wTry').click();wiGo(+b.dataset.j)};
 const wiSay=(h,t,c,x)=>{$('wiB').innerHTML='<div class="in"><h2'+(c?' class="'+c+'"':'')+'>'+esc(h)+'</h2><p>'+esc(t)+'</p>'+(x||'')+'</div>'};
 // All replies. P.aq: the answers that are left. The grades wait until they are through
-function arRow(){const n=P.aq.length;$('bNext').textContent=n?'What if '+wiSan(P.wi[P.aq[0]])+'?':'Next puzzle';$('pGrades').hidden=!!n||P.keep}
-function arMiss(){const j=WI.j;if(!P.aq||P.wiS.has(j)||P.arBad)return;P.arBad=true;if(P.miss||P.help)return;P.keep=false;setGrade(1);const d=M.days[dstr()];if(d&&d.ok)d.ok--;touch('meta');const s=$('pMsg').querySelector('.msg span');if(s){const q=ptOf(P.p);s.textContent=q?q[0]:s.textContent.replace(/(First try, no help\. ?)?Next review still.*$/,'')}}
-function wiGo(j){if(P.aq)P.aq=P.aq.filter(x=>x!==j);$('vPlay').classList.remove('wl');$('bWiX').textContent=P.aq&&!P.wiS.has(j)?'Skip':'Back';$('bWiX').classList.toggle('primary',$('bWiX').textContent==='Back');const x=P.wi[j],g=new Chess(wiFen(x)),m=uciMove(g,x[1]);wTok++;clearTimeout(wyT);WI={j,f:g.fen(),m,done:false};aDraw('');Engine.clear();$('board').classList.remove('flash-ok','flash-no','flash-win');$('vPlay').classList.add('wi');$('wiB').hidden=$('fWi').hidden=false;$('fDone').hidden=true;$('bWiS').hidden=false;$('fWi').classList.add('two');$('pInfo').scrollTop=0;$('pLeft').textContent=P.aq?'Reply '+(P.wi.length-P.aq.length)+' of '+P.wi.length:'What if '+wiSan(x)+'?';
- wiSay(sideName(foe(P.me))+' plays '+m.san,(P.p.j?'After '+label(0,sanOf(P.p.f,P.p.u)).replace(' ','')+'. ':'')+'Find '+sideName(P.me)+'’s best move.');wiSet(m);moveSfx()}
+function arRow(){const n=P.aq.length;$('bNext').textContent=n?'What if '+wiSan(P.wi[P.aq[0]])+'?':P.nx;const g=$('pGrades'),h=g.hidden;g.hidden=!!n||P.keep;if(h&&!g.hidden&&!$('fDone').hidden)rise(g)}
+const rise=e=>{if(!calm())e.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.7,.2,1)'})};
+function arMiss(){const j=WI.j;if(!P.aq||P.wiS.has(j)||P.arBad)return;P.arBad=true;if(P.miss||P.help)return;P.keep=false;setGrade(1);if(RN){RN.bad++;if(RN.done&&RN.old!=='gold'){const q=book(RN.q.b.sid).rows.find(q=>q.key===RN.q.key);if(q)setMark(q,'green')}}const d=M.days[dstr()];if(d&&d.ok)d.ok--;touch('meta');const s=$('pMsg').querySelector('.msg span');if(s){const q=ptOf(P.p);s.textContent=q?q[0]:s.textContent.replace(/(First try, no help\. ?)?Next review still.*$/,'')}}
+function wiGo(j){if(P.aq)P.aq=P.aq.filter(x=>x!==j);$('vPlay').classList.remove('wl');$('bWiX').textContent=P.aq&&!P.wiS.has(j)?'Skip':'Back';$('bWiX').classList.toggle('primary',$('bWiX').textContent==='Back');const x=P.wi[j],g=new Chess(wiFen(x)),m=uciMove(g,x[1]);wTok++;clearTimeout(wyT);if(WY&&!WY.l){WY.k='b';WY.l=WY.b}WI={j,f:g.fen(),m,done:false};aDraw('');Engine.clear();const fr=$('fWi').hidden;$('vPlay').classList.add('wi');$('wiB').hidden=$('fWi').hidden=false;$('fDone').hidden=true;$('bWiS').hidden=false;$('fWi').classList.add('two');$('pInfo').scrollTop=0;$('pLeft').textContent=P.aq?'Reply '+(P.wi.length-P.aq.length)+' of '+P.wi.length:'What if '+wiSan(x)+'?';
+ wiSay(sideName(foe(P.me))+' plays '+m.san,(P.p.j?'After '+label(0,sanOf(P.p.f,P.p.u)).replace(' ','')+'. ':'')+'Find '+sideName(P.me)+'’s best move.');if(fr)rise($('fWi'));
+ const W=WI,b=wiFen(x),go=()=>{if(WI!==W)return;wiSet(m);moveSfx()};if(board.fen===b||calm())return go();const u=isMis(P.p)?P.p.u.split(' ')[x[0]]:P.u[x[0]];board.onMove=null;board.set(b,{last:[u.slice(0,2),u.slice(2,4)],fade:true});setTimeout(go,340)}
 function wiSet(anim){const W=WI;board.set(W.f,{last:[W.m.from,W.m.to],anim,interactive:true});board.onMove=wiMove}
 function wiMove(m){const W=WI,x=P.wi[W.j],u=m.from+m.to+(m.promotion||''),L=x[2].split(' ');moveSfx();board.lock();if(L.includes(u)||m.san.includes('#')){W.done=true;P.wiS.add(W.j);fx1('right');const best=uciMove(new Chess(W.f),L[0]).san,x2=P.wi.length>1?'<div class="wc">'+P.wi.map((y,k)=>'<button data-j="'+k+'"'+(P.wiS.has(k)?' class="dn"':'')+'>'+esc(wiSan(y))+(P.wiS.has(k)?' ✓':'')+'</button>').join('')+'</div>':'';
-  wiSay(u===L[0]||m.san.includes('#')?'Right, '+m.san:m.san+' works too',(u===L[0]||m.san.includes('#')?'':'The clearest is '+best+'. ')+x[3],'',x2);$('bWiS').hidden=true;$('fWi').classList.remove('two');if(P.aq){$('bWiX').textContent='Next reply';$('bWiX').classList.add('primary');if(!P.aq.length){arRow();$('fWi').hidden=true;$('fDone').hidden=false;$('vPlay').classList.add('wl')}}if(board.mate()&&M.set.fall)sfx('mate');return}
+  wiSay(u===L[0]||m.san.includes('#')?'Right, '+m.san:m.san+' works too',(u===L[0]||m.san.includes('#')?'':'The clearest is '+best+'. ')+x[3],'',x2);$('bWiS').hidden=true;$('fWi').classList.remove('two');if(P.aq){$('bWiX').textContent='Next reply';$('bWiX').classList.add('primary');if(!P.aq.length){arRow();$('fWi').hidden=true;$('fDone').hidden=false;$('vPlay').classList.add('wl');rise($('fDone'))}}if(board.mate()&&M.set.fall)sfx('mate');return}
  arMiss();sfx('no');board.flash('no');board.tint('bd');wiSay('Not '+m.san,'Try again. '+'Find '+sideName(P.me)+'’s best move.','no');setTimeout(()=>{if(WI===W&&!W.done)wiSet({from:m.to,to:m.from})},450)}
 $('wiB').onclick=e=>{const b=e.target.closest('[data-j]');if(b&&WI)wiGo(+b.dataset.j)};
 $('bWiS').onclick=()=>{if(WI&&!WI.done&&board.interactive){arMiss();board.play(P.wi[WI.j][2].split(' ')[0])}};
 function wiOff(){if(!WI)return;WI=null;$('vPlay').classList.remove('wi','wl');$('wiB').hidden=$('fWi').hidden=true}
-function wiEnd(){wiOff();for(const b of $('wiR').querySelectorAll('[data-j]'))b.style.borderColor=P.wiS.has(+b.dataset.j)?'#4fae74':'';$('fDone').hidden=false;if(P.aq)arRow();$('pLeft').textContent=P.left;$('pInfo').scrollTop=0;viewAt(P.u.length)}
+function wiEnd(){const f=!WI||!WI.done||$('fDone').hidden;wiOff();for(const b of $('wiR').querySelectorAll('[data-j]'))b.style.borderColor=P.wiS.has(+b.dataset.j)?'#4fae74':'';$('fDone').hidden=false;if(P.aq)arRow();$('pLeft').textContent=P.left;$('pInfo').scrollTop=0;if(f)rise($('fDone'));rise($('pAfter'));if(WY)WY.at=-9;viewAt(P.u.length,true)}
 $('bWiX').onclick=()=>P.aq&&P.aq.length?wiGo(P.aq[0]):wiEnd();
 
 // ---------- the lesson before a chapter: every example of the book, played on the board ----------
@@ -716,9 +724,9 @@ async function refute(u){const Q=P,R=Q.rf=Q.rf||{};if(R[u])return R[u];const g=n
  for(let k=0;k<2;k++){const E=Best();E.start();const r=await E.eval(g.fen(),22,1200);if(r&&r.pv)return R[u]=whyLine(Q.p.f,[u,...r.pv],r.mate!==undefined?{mate:-r.mate}:{cp:-r.cp},true);if(E===Best()&&!E.broken)return null}return null}
 function whyOff(){clearTimeout(wyT);wyN++;WY=null;$('fWhy').hidden=true}
 const whyArrows=(l,i)=>aDraw((l.ar[i]||[]).map(u=>aArrow(u,l.col)).join(''));
-function whySet(l,i,from,on){board.set(l.f[i],{last:i?[l.m[i-1].from,l.m[i-1].to]:null,interactive:on,anim:from===i-1?l.m[i-1]:from===i+1?{from:l.m[i].to,to:l.m[i].from}:undefined});if(from===i-1)moveSfx();whyArrows(l,i)}
+function whySet(l,i,from,on){board.set(l.f[i],{fade:from!==i&&from!==i-1&&from!==i+1,last:i?[l.m[i-1].from,l.m[i-1].to]:null,interactive:on,anim:from===i-1?l.m[i-1]:from===i+1?{from:l.m[i].to,to:l.m[i].from}:undefined});if(from===i-1)moveSfx();whyArrows(l,i)}
 // walks on to the move that explains it
-function whyRun(l,i,step,ms=650){const n=wyN;clearTimeout(wyT);if(i<l.key)wyT=setTimeout(()=>{if(n!==wyN||AN)return;step(i+1);whyRun(l,i+1,step)},ms)}
+function whyRun(l,i,step,ms=650){const n=wyN;clearTimeout(wyT);if(i<l.key)wyT=setTimeout(()=>{if(n!==wyN||AN||!P)return;step(i+1);whyRun(l,i+1,step)},ms)}
 // after a wrong move
 async function whyNot(u,undo){const n=++wyN,Q=P;msg('no','You can do better','Looking for the answer…');$('fSolve').hidden=true;$('fWhy').hidden=false;$('bWyBack').onclick=()=>undo();Best().clear();const l=await refute(u);if(n!==wyN||P!==Q||P.done)return;if(!l)return undo();
  msg('no','You can do better',l.say+'. Winning chance '+whyPc(l.v)+', it was '+whyPc(P.p.v)+'.');let at=1;const go=i=>{whySet(l,i,at,false);board.onBusy=undo;at=i};whyArrows(l,1);whyRun(l,1,go,350)}
@@ -1436,7 +1444,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='30 December 2026, 12:40';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='30 December 2026, 13:49';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
