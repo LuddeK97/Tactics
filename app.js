@@ -1329,7 +1329,7 @@ function glide(a,b){const A=$(VIEWS[a]),B=$(VIEWS[b]),W=B.clientWidth,rc=e=>e.ge
   for(const e of[$('hMap'),H.querySelector('.hf1'),H.querySelector('.hf2'),$('hMel')])add(e,e=>[0,-U*e,1]);add($('hHead'),e=>[0,-U*e,1-smo(e,.02,.22)]);add($('hz1'),e=>[0,-U*e,1-smo(e,.02,.5)]);add($('hz3'),e=>[0,-U*e,1-smo(e,.02,.4)]);
   add($('hPic'),()=>[0,0,0]);add($('tPic'),e=>[X*(1-e),U*(1-e),1]);for(const c of[Z.querySelector('h2'),$('hPz'),$('hBar'),$('bStart')])add(c,e=>[0,-U*e,1-smo(e,.04,.45)]);
   add($('tFloor'),e=>[0,U*(1-e),smo(e,.1,.75)]);add($('tHead'),e=>[0,60*(1-e),smo(e,.5,1)]);
-  [...$('tScroll').querySelectorAll('.tsec')].forEach((r,i)=>add(r,e=>[0,(U+i*14)*(1-e),smo(e,.22+i*.03,.75+i*.05)]))}
+  [...$('tScroll').querySelectorAll('.tsec,#bLess')].forEach((r,i)=>add(r,e=>[0,(U+i*14)*(1-e),smo(e,.22+i*.03,.75+i*.05)]))}
  if(mode==='slide'){ms=400;ez=SL;const d=TABS.indexOf(b)>TABS.indexOf(a)?1:-1,lag=Math.min(.32*W,150);add(A,e=>[-d*W*e,0,1]);add(B,e=>[d*W*(1-e),0,1]);
   if(a==='home')add($('hMap'),e=>[d*lag*e,0,1]);if(b==='home')add($('hMap'),e=>[-d*lag*(1-e),0,1])}
  const n=Math.round(ms/16.7),T=Array.from({length:n+1},(_,i)=>{const e=ez(i/n);return back?1-e:e});
@@ -1384,7 +1384,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='30 December 2026, 02:58';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='30 December 2026, 10:04';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
