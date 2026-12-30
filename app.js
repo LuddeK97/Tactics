@@ -45,7 +45,7 @@ function mergeDoc(key,r){ // take a stored document into memory; true if memory 
  if(t==='mi'){if((r.upd||0)>MI.upd){MI={a:{},off:false,...JSON.parse(JSON.stringify(r))};delete MI.k;return false}return MI.upd>(r.upd||0)}
  if(t==='eg'){const a=EP,b=r,n=(b.upd||0)>a.upd?b:a,k={...b.k};let more=a.upd>(b.upd||0);for(const i in a.k)if(!k[i]||a.k[i][0]>k[i][0]||a.k[i][1]>k[i][1]){k[i]=[Math.max(a.k[i][0],k[i]?k[i][0]:0),Math.max(a.k[i][1],k[i]?k[i][1]:0)];more=true}EP={upd:n.upd||0,r:n.r||1100,s:[...(n.s||[])],k:JSON.parse(JSON.stringify(k))};return more}
  if(t==='tm'){const a=TM.l,b=r.l||[],m=new Map([...b,...a].map(x=>[x[0],x]));TM={upd:Math.max(TM.upd,r.upd||0),l:[...m.values()].map(x=>[...x]).sort((x,y)=>x[0]-y[0]).slice(-400)};return a.some(x=>!b.some(y=>y[0]===x[0]))}
- if(t==='mp'){const a=MP,b={upd:0,cur:'',b:{},l:{},...JSON.parse(JSON.stringify(r))},n=b.upd>a.upd?b:a,o=n===b?a:b;let more=a.upd>b.upd;for(const s in a.b){const x=b.b[s]=b.b[s]||{};for(const k in a.b[s])if(!x[k]||a.b[s][k].t>x[k].t){x[k]=a.b[s][k];more=true}}MP={upd:n.upd,cur:n.cur||o.cur,b:b.b,l:{...o.l,...n.l},le:{...o.le,...n.le}};return more}
+ if(t==='mp'){const a=MP,b={upd:0,cur:'',b:{},l:{},...JSON.parse(JSON.stringify(r))},n=b.upd>a.upd?b:a,o=n===b?a:b;let more=a.upd>b.upd;for(const s in a.b){const x=b.b[s]=b.b[s]||{};for(const k in a.b[s])if(!x[k]||a.b[s][k].t>x[k].t){x[k]=a.b[s][k];more=true}}MP={upd:n.upd,cur:n.cur||o.cur,b:b.b,l:{...o.l,...n.l},le:{...o.le,...n.le},ls:Object.fromEntries([...new Set([...Object.keys(o.ls||{}),...Object.keys(n.ls||{})])].map(k=>{const x=(o.ls||{})[k]||'',y=(n.ls||{})[k]||'';return[k,Array.from({length:Math.max(x.length,y.length)},(_,i)=>x[i]>0||y[i]>0?'1':'0').join('')]})),lc:lcMerge(o.lc,n.lc)};return more}
  if(t==='meta'){const a=M,b=r,nw=(b.upd||0)>(a.upd||0)?b:a;const days={...b.days};for(const d in a.days){const x=a.days[d],y=days[d],l=Math.max(x.l||0,y&&y.l||0);days[d]={...(!y||x.n>y.n?x:y)};if(l)days[d].l=l}
   const nd=a.nd.d===(b.nd||{}).d?(a.nd.n>=b.nd.n?a.nd:b.nd):a.nd.d>((b.nd||{}).d||'')?a.nd:b.nd;
   const best={...b.best};for(const k in a.best||{})if(!best[k]||(k==='knight'?a.best[k]<best[k]:a.best[k]>best[k]))best[k]=a.best[k];
@@ -56,6 +56,8 @@ function mergeDoc(key,r){ // take a stored document into memory; true if memory 
  if(t==='pr'){const o=JSON.parse(r.json),c=C[sid]=C[sid]||{},from=(SETS[sid]||{}).reset||0;let more=false;
   for(const id in o)if(o[id].last>from&&(!c[id]||o[id].last>c[id].last))c[id]=o[id];
   if(PZ[sid])for(const p of cut(sid,+k))if(c[p.id]&&(!o[p.id]||o[p.id].last<c[p.id].last))more=true;return more}}
+// of each lesson card the one with the latest review
+const lcMerge=(a,b)=>{const r={...a};for(const k in b||{})if(!r[k]||b[k][2]>=r[k][2])r[k]=b[k];return r};
 let PARTS={};
 function assemble(){for(const sid in SETS){const s=SETS[sid];if(s.del){delete PZ[sid];delete C[sid];continue}
   if(PARTS[sid]&&(!PZ[sid]||PZ[sid].length<s.n)){const out=[];let ok=true;for(let k=0;k*CH<s.n;k++){if(!PARTS[sid][k]){ok=false;break}out.push(...JSON.parse(PARTS[sid][k]))}if(ok)putPz(sid,out)}
@@ -77,7 +79,7 @@ async function pull(){if(!col)return;lastPull=Date.now();let snap;
  for(const s of Object.values(SETS)){if(s.del){keysOf(s).slice(1).forEach(k=>{if(have.has(k))push.push(k);idbPut(k,null)});if(!have.has('set~'+s.id))push.push('set~'+s.id)}
   else if(PZ[s.id])for(const k of keysOf(s)){idbPut(k,docOf(k));if(!have.has(k)&&(k[1]!=='r'||docOf(k).json!=='{}'))push.push(k)}}
  idbPut('meta',M);if(!have.has('meta')&&M.upd)push.push('meta');for(const k of EXTRA){idbPut(k,docOf(k));if(!have.has(k)&&docOf(k).upd)push.push(k)}
- synced=true;push.forEach(k=>dirty.add(k));flush();applySet();syncText();refresh()}
+ for(const sid in LB)fixBook(sid);synced=true;push.forEach(k=>dirty.add(k));flush();applySet();syncText();refresh()}
 function syncText(){$('gSync').textContent=!idb||saveBad?'Your progress cannot be saved here. Save a backup before you close the app.':'Saved on this phone only. Save a backup now and then.'}
 
 // ---------- FSRS-5 with learning steps ----------
@@ -209,15 +211,15 @@ function moveSfx(){if(!M.set.sound||!AC)return;if(!mBuf){const sr=AC.sampleRate,
 let view='home',P=null,token=0,openSet=null,tT=null;
 const board=Board($('board'),Chess);
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.remove('bye');e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{e.classList.add('bye');tT=setTimeout(()=>e.hidden=true,220)},2700)};
-const VIEWS={home:'vHome',open:'vOpen',acc:'vAcc',tac:'vTac',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight',clock:'vClock',ckend:'vCkEnd',find:'vFind',les:'vLes',fend:'vFEnd',ends:'vEnds',games:'vGames',gend:'vGEnd'},TABS=['home','tac','prog'];
+const VIEWS={home:'vHome',open:'vOpen',acc:'vAcc',tac:'vTac',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight',clock:'vClock',ckend:'vCkEnd',find:'vFind',les:'vLes',less:'vLess',fend:'vFEnd',ends:'vEnds',games:'vGames',gend:'vGEnd'},TABS=['home','tac','prog'];
 // how many pages deep a page lies; the map keeps the tab bar
-const DEEP={set:1,train:1,storm:1,knight:1,clock:1,ends:1,find:3,les:3,fend:4,ckend:4,open:2,acc:2,games:2,gend:4,play:3,run:4,end:4},depth=v=>DEEP[v]||0,hasBar=v=>TABS.includes(v)||v==='open';
+const DEEP={set:1,train:1,storm:1,knight:1,clock:1,ends:1,find:3,les:3,less:1,fend:4,ckend:4,open:2,acc:2,games:2,gend:4,play:3,run:4,end:4},depth=v=>DEEP[v]||0,hasBar=v=>TABS.includes(v)||v==='open';
 // stay: the page that is left goes on being shown, because it slides away. It must never be hidden in between, or its own animations start again
 function reveal(v,stay){if(stay&&v!==view)$(VIEWS[view]).classList.add('gl');view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!hasBar(v)}
 function show(v){token++;const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();if(v!=='run')stopRun();if(v!=='knight')stopKnight();if(v!=='acc')acStop();const slide=a!==v&&!calm();reveal(v,slide);const tab=v==='open'?'tac':v;
  for(const b of $('tabs').children){const on=b.dataset.v===tab;b.classList.toggle('pop',on&&a!==v&&TABS.includes(a)&&TABS.includes(v));b.setAttribute('aria-current',on?'page':'false')}
- if(v!=='find')EG=null;if(v==='ends'){Nova.stop();renderEnds();$('vEnds').querySelector('.scroll').scrollTop=0}if(v!=='les')LE=null;if(v!=='play'){closeAna();if(v!=='find')Nova.stop();stopClock();P=null;scope=null;RN=null;if(v!=='gend')GR=null;mixed=free=false;only=null;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
- if(slide&&v==='open'&&oAnim)oLate=430;refresh();if(v==='open'&&a!=='open'&&!oBusy)place(a==='play');
+ if(v!=='find')EG=null;if(v==='ends'){Nova.stop();renderEnds();$('vEnds').querySelector('.scroll').scrollTop=0}if(v!=='les')LE=null;if(v==='less')renderLess();if(v!=='play'){closeAna();if(v!=='find')Nova.stop();stopClock();P=null;scope=null;RN=null;if(v!=='gend')GR=null;mixed=free=false;only=null;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
+ if(slide&&v==='open'&&oAnim)oLate=430;refresh();if(view!==v)return;if(v==='open'&&a!=='open'&&!oBusy)place(a==='play');
  if(slide){if(a==='run'||v==='run'||v==='end'||a==='fend'||v==='fend'||v==='ckend'||v==='gend'||a==='gend')soft(v);else if(TABS.includes(a)&&TABS.includes(v)||[a,v].sort().join()==='home,open')glide(a,v);else if(depth(a)!==depth(v))push(a,v);else soft(v);if(!gl||gl.soft)$(VIEWS[a]).classList.remove('gl')}if(v!=='play'){if(v!=='gend')while(late.length)putMine(...late.pop()),saveMG();look()}}
 const refresh=()=>{if(view==='home')renderHome();else if(view==='open'){if(oAnim){const a=oAnim;oAnim=null;celebrate(a)}else renderOpen()}else if(view==='tac')renderTac();else if(view==='prog')renderProg();else if(view==='set')renderSet();else if(view==='games')renderGames()};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.dataset.v!==view)show(b.dataset.v)};
@@ -262,7 +264,7 @@ const solved=a=>a.filter(card).length; // tried at least once
 function markBtn(s){const on=s===curBook();$('bMark').setAttribute('aria-pressed',on);$('bMark').style.setProperty('--mk',MAPS.LANDS[landFor(s.id)].lit.base)}
 $('bMark').onclick=()=>{const s=SETS[openSet];if(!s||s===curBook()&&MP.cur===s.id)return toast('Home already goes on with this book');if(!openBook(s))return toast('This book is finished');setCur(s.id);markBtn(s);toast('Home now goes on with this book')};
 function renderSet(){const s=SETS[openSet];if(!s||!PZ[openSet])return show('tac');const a=PZ[openSet],n=solved(a),land=landFor(s.id),own=s.id==='mine';$('sName').textContent=nameOf(s);$('sSum').textContent=own?pl(a.length,'puzzle')+' from your own games, '+n+' solved':pl(a.length,'puzzle')+', '+n+' solved, '+(a.length-n)+' not started';$('sOn').checked=s.on!==false;markBtn(s);
- $('sMap').style.setProperty('--lt',MAPS.LANDS[land].tint);wantH('sPic',land,()=>MAPS.cardPic(land));$('sGames').hidden=$('sWalk').hidden=!own;if(own)$('sWalk').innerHTML=walkRow();if(own)$('sGames').innerHTML=gamesRow();renderMiss(own);renderLR(a.length>n);
+ $('sMap').style.setProperty('--lt',MAPS.LANDS[land].tint);wantH('sPic',land,()=>MAPS.cardPic(land));$('sGames').hidden=$('sWalk').hidden=!own;{const e=$('sLess');e.hidden=!anyLes(s.id);if(!e.hidden)e.innerHTML=lesRow(s.id)}if(own)$('sWalk').innerHTML=walkRow();if(own)$('sGames').innerHTML=gamesRow();renderMiss(own);renderLR(a.length>n);
  $('sCh').innerHTML=s.ch.map((c,i)=>{const x=a.filter(p=>p.c===i);if(!x.length)return'';const l=solved(x);return '<button class="row" data-c="'+i+'"><span>'+esc(chName(s,i))+'</span><span>'+l+' of '+x.length+'</span><span class="bar"><i style="width:'+100*l/x.length+'%"></i></span></button>'}).join('')}
 $('bSetBack').onclick=()=>show('tac');$('sMap').onclick=()=>{fx1('map');openMap(openSet,'set')};$('sGames').onclick=()=>openAcc('set');$('sWalk').onclick=()=>openGames();
 $('sOn').onchange=e=>{const s=SETS[openSet];s.on=e.target.checked;s.upd=Date.now();touch('set~'+s.id)};
@@ -554,7 +556,7 @@ let wTok=0;
 
 // ---------- what if the other side plays something else? The point of a puzzle in one line and up to three other answers, to be beaten on the board ----------
 let WI=null; // {j: which answer, g: the position after it, done, seen: the ones that are beaten}
-const ptOf=p=>(p.sid==='ratsma'||p.sid==='seirawan')&&!p.guest?POINTS[p.id]:null,wiSan=x=>{const g=new Chess(P.fens[x[0]+1]);return label(x[0]+1,uciMove(g,x[1]).san).replace(' ','')};
+const ptOf=p=>LB[p.sid]&&LB[p.sid].pts&&!p.guest?LB[p.sid].pts[p.id]:null,wiSan=x=>{const g=new Chess(P.fens[x[0]+1]);return label(x[0]+1,uciMove(g,x[1]).san).replace(' ','')};
 function wiRow(){const w=$('pWhy'),r=$('wiR'),pt=ptOf(P.p);w.classList.remove('w2');r.hidden=true;if(!pt||CK||GR)return;const s=$('pMsg').querySelector('.msg span'),t=pt[0]+(P.keep&&P.old?' Next review '+whenTxt(P.old.due)+'.':'');if(s)s.textContent=t;else $('pMsg').firstChild.insertAdjacentHTML('beforeend','<span>'+esc(t)+'</span>');
  const l=pt.slice(1).filter(x=>x[0]+1<P.fens.length&&x[0]<P.u.length);if(!l.length)return;P.wi=l;P.wiS=new Set();w.classList.add('w2');r.hidden=false;r.innerHTML='<span>What if</span>'+l.map((x,j)=>'<button data-j="'+j+'">'+esc(wiSan(x))+'</button>').join('')+'<button class="ln" data-a aria-label="Analyse with Stockfish">'+$('wTry').querySelector('.lens').outerHTML+'</button>'}
 $('wiR').onclick=e=>{const b=e.target.closest('button');if(!b||!P||!P.done)return;if(b.dataset.a!==undefined)return $('wTry').click();wiGo(+b.dataset.j)};
@@ -571,23 +573,90 @@ function wiOff(){if(!WI)return;WI=null;$('vPlay').classList.remove('wi');$('wiB'
 function wiEnd(){wiOff();for(const b of $('wiR').querySelectorAll('[data-j]'))b.style.borderColor=P.wiS.has(+b.dataset.j)?'#4fae74':'';$('fDone').hidden=false;$('pLeft').textContent=P.left;$('pInfo').scrollTop=0;viewAt(P.u.length)}
 $('bWiX').onclick=wiEnd;
 
-// ---------- the lesson before a chapter: do something on the board first, then one short rule ----------
-let LE=null; // {k: which lesson, sid, c: chapter, i: step, ok}
-const leB=Board($('leB'),Chess),lesOf=(sid,c)=>(LESSONS.BY[sid]||{})[c],leDraw=l=>{$('leB').querySelectorAll('.shp').forEach(x=>x.remove());for(const[a,b,c]of l||[])$('leB').firstChild.insertAdjacentHTML('beforeend',arrowOn(leB,a+b,c))};
-const leSay=(h,t,c)=>{$('leS').innerHTML='<div class="in"><h2'+(c?' class="'+c+'"':'')+'>'+esc(h)+'</h2>'+t+'</div>';$('leS').parentNode.scrollTop=0},leBtn=(s,a,n)=>{$('bLeS').hidden=!s;$('bLeA').hidden=!a;$('bLeN').hidden=!n;if(n)$('bLeN').textContent=n};
-function lesStart(sid,c){LE={k:lesOf(sid,c),sid,c,i:0};leStep();show('les')}
-function leStep(){const E=LE,S=LESSONS[E.k],s=S.steps[E.i];E.ok=false;$('vLes').classList.remove('end');$('leT').innerHTML=esc(S.name)+'<span>'+S.steps.map((x,i)=>'<i class="'+(i<=E.i?'o':'')+'"></i>').join('')+'</span>';leDraw();leSay(s.t,'<p>'+esc(s.s)+'</p>');leBtn(1,0,'');
- // what the other side did in between is played first
- if(s.pre&&!calm()){leB.set(s.pre[0],{});setTimeout(()=>{if(LE!==E||S.steps[E.i]!==s)return;const g=new Chess(s.pre[0]),m=uciMove(g,s.pre[1]);leSet(s,m);moveSfx()},550)}else leSet(s)}
-function leSet(s,m,anim=m){leB.set(s.f,{interactive:true,last:m?[m.from,m.to]:null,anim});leB.onMove=leMove}
-function leMove(m){const E=LE,s=LESSONS[E.k].steps[E.i],u=m.from+m.to+(m.promotion||'');moveSfx();leB.lock();
- if(s.from?m.from===s.from:s.mv.includes(u)){E.ok=true;leBtn(0,0,'');let d=0;const g=new Chess(leB.fen);for(const r of s.rep||[]){d+=650;const f=(uci=>{const x=uciMove(g,uci);return[g.fen(),x]})(r);setTimeout(()=>{if(LE!==E||!E.ok)return;leB.set(f[0],{last:[f[1].from,f[1].to],anim:f[1]});moveSfx()},d)}
-  setTimeout(()=>{if(LE!==E||!E.ok)return;fx1('right');leDraw(s.ar);leSay(s.h,'<p>'+s.x+'</p>');leBtn(0,0,E.i+1<LESSONS[E.k].steps.length?'Next':'What to remember')},d+300);return}
- sfx('no');leB.flash('no');leB.tint('bd');leSay('Not '+m.san,'<p>'+esc((s.no||{})[u]||s.hint)+'</p>','no');setTimeout(()=>{if(LE===E&&!E.ok&&LESSONS[E.k].steps[E.i]===s)leSet(s,null,{from:m.to,to:m.from})},450)}
-$('bLeS').onclick=()=>{const E=LE;if(!E||E.ok||!leB.interactive)return;const s=LESSONS[E.k].steps[E.i];leB.play(s.from?leB.game.moves({square:s.from,verbose:true}).map(m=>m.from+m.to)[0]:s.mv[0])};
-$('bLeN').onclick=()=>{const E=LE,S=E&&LESSONS[E.k];if(!E)return;if(E.end){const b=book(E.sid),q=b.rows.find(q=>q.l&&q.ch.i===E.c&&!rowDone(q))||b.rows.find(q=>q.l&&q.ch.i===E.c);return q?playRow(q,'open'):show('open')}
- if(E.i+1<S.steps.length){E.i++;return leStep()}E.end=true;$('vLes').classList.add('end');MP.le={...MP.le,[E.k]:Date.now()};nowMP();fx1('done');leSay(S.name+', what to remember','<ul>'+S.sum.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>');leBtn(0,1,'Start the puzzles')};
-$('bLeA').onclick=()=>{if(LE){LE.i=0;LE.end=false;leStep()}};$('bLeX').onclick=()=>show('open');
+// ---------- the lesson before a chapter: every example of the book, played on the board ----------
+// LB: by book {les: {chapter: {id, name, intro, steps, sum}}, fix: {puzzle: new line}, add: [puzzles], pts: {puzzle: [its point, then "what if" answers]}, gloss: [[word, meaning]]}. Comes from a file of its own because it holds the books' positions
+// step: k key, n name, g group (gt its text), w players, f position (none: the start), pre moves that are played first, u the line (mine, theirs, mine ...), look nothing to play, s the task, m {ply: text before my move}, no {ply:move: words for a move that is not it, ! = good too}, al {ply: other good moves}, ar {ply: arrows after that move}, rs/rx the hint and the end in the review where they differ, hl {ply: [[colour, squares]]}, h/x said at the end. from: any move of this man, rep the answer
+let LB={},LE=null; // LE {L, sid, c: chapter, i: step (-1 the list), p: ply, ok, end, n: counts the starts, bad, hint, rv: the review it belongs to, from: page to go back to}
+const LKEY={"ratsma":"R1-8 R1-23 R1-38 R2-11 R2-26 R2-41 R3-5 R3-20 R4-5 R4-20 R4-36 R5-6 R5-21 R5-36 R6-14 R6-29 R7-5 R8-2 R9-6 R10-8 R11-6 R12-12 R13-10 R14-8 R15-7 R16-8 R16-23 R17-11 R18-2 R19-5 R20-10 R21-11 R22-11 R24-2 R25-2 R25-17 R26-7 R27-12 R28-13 R28-28","seirawan":"S3 S6 S9 S12 S15 S18 S21 S25 S30 S34 S37 S43 S46 S51 S58 S60 S63 S66 S70 S73 S76 S79 S82 S85 S91 S93 S96 S99 S102 S105 S108 S111 S114 S117 S120 S122 S125 S128 S132 S136"};
+const readLB=async()=>{const o={},W=crypto.subtle;for(const s in LKEY)if(PZ[s]&&PZ[s].length)try{const m=new Map(PZ[s].map(p=>[p.id,p.f])),b=new Uint8Array(await(await fetch(s==='ratsma'?'lessons-1.bin':'lessons-2.bin')).arrayBuffer());
+ const k=await W.importKey('raw',await W.digest('SHA-256',new TextEncoder().encode(LKEY[s].split(' ').map(i=>m.get(i)).join('|'))),'AES-GCM',false,['decrypt']);o[s]=JSON.parse(new TextDecoder().decode(await W.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))))}catch(e){}return o};
+async function loadLB(){try{const j=await readLB();if(j)LB=j;lxMake();for(const sid in LB)fixBook(sid);if(view==='open'&&!oBusy)renderPan();else if(view==='tac'||view==='set')refresh();lesDot()}catch(e){}}
+// puzzles whose answer was the author's example of a mistake get the right line, and the ones that were missing are put at the end of their chapter
+function fixBook(sid){const b=LB[sid],a=PZ[sid];if(!b||!a)return;const T=new Set(),now=Date.now();for(const p of a){const x=b.fix[p.id];if(!x||p.u===x.u)continue;p.u=x.u;p.k=x.k;delete p.a;if(x.a)p.a=x.a;p.s=undefined;moCache.delete(p);const k='~'+sid+'~'+Math.floor(p.i/CH),c=C[sid]&&C[sid][p.id];T.add('pz'+k);if(c&&c.due>now){c.due=now;T.add('pr'+k)}}
+ if(T.size)touch(...T);if(b.add.length&&grow(sid,b.add.map(p=>({...p}))))delete BK[sid]}
+const leB=Board($('leB'),Chess),lesOf=(sid,c)=>LB[sid]&&LB[sid].les[c],HL={g:'#4fae74',r:'#dc5148',b:'#3f9be0',y:'#d9a63a'},leOff=()=>$('leB').querySelectorAll('.shp,.hq').forEach(x=>x.remove()),leDraw=t=>{leOff();for(const u of(t||'').split(' '))if(u)$('leB').firstChild.insertAdjacentHTML('beforeend',arrowOn(leB,u,'#3f9be0'))};
+// coloured squares: the ones given for this ply, else the latest ones before it
+const leMark=(s,p)=>{leOff();if(!s.hl)return;const h=[...(s.hl.a||[])];let q=[];for(let i=0;i<=p;i+=2)if(s.hl[i])q=s.hl[i];for(const[c,l]of[...h,...q])for(const n of l.split(' ')){const e=$('leB').querySelector('[data-sq="'+n+'"]');if(e)e.insertAdjacentHTML('afterbegin','<i class="hq" style="background:'+HL[c]+'"></i>')}};
+const leSay=(h,t,c,w)=>{$('leS').innerHTML='<div class="in">'+(w?'<small>'+esc(w)+'</small>':'')+'<h2'+(c?' class="'+c+'"':'')+'>'+esc(h)+'</h2>'+t+'</div>';$('leS').parentNode.scrollTop=0},leBtn=(s,a,n,h)=>{$('bLeS').hidden=!s;$('bLeA').hidden=!a;$('bLeH').hidden=!h;$('bLeN').hidden=!n;if(n)$('bLeN').textContent=n;$('bLeS').textContent='Show move';$('bLeA').textContent=LE&&LE.rv?'Not yet':'Do it again'};
+const leGot=L=>((MP.ls||{})[L.id]||'').padEnd(L.steps.length,'0'),leNext=L=>Math.max(0,leGot(L).indexOf('0')),leCount=L=>[...leGot(L)].slice(0,L.steps.length).filter(x=>x>0).length,leGroup=(L,i)=>{for(;i>=0;i--)if(L.steps[i].g)return L.steps[i].g.replace(/^\d+\. /,'');return''},tick='<svg viewBox="0 0 24 24" role="img" aria-label="Done"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
+const leTook=L=>{MP.le={...MP.le,[L.id]:Date.now()};nowMP()},lePage=c=>{$('vLes').classList.remove('end','ls','rv');if(c)$('vLes').classList.add(...c.split(' '))};
+function lesStart(sid,c,from){LE={L:lesOf(sid,c),sid,c,i:-1,n:0,from:from||(PZ[oSid]?'open':'less')};leList();show('les')}
+function leList(){const E=LE,L=E.L,N=L.steps.length,g=leGot(L),n=leCount(L),gl=(LB[E.sid].gloss||[]).length;E.i=-1;E.n++;E.end=E.words=false;lePage('ls');$('leT').textContent=!N?'':n?n+' of '+N+' done':pl(N,'example');
+ $('leS').innerHTML='<h1>'+esc(L.name)+'</h1>'+L.intro.map(t=>'<p>'+t+'</p>').join('')+(N?'':'<ul class="lr">'+L.sum.map(x=>'<li>'+x+'</li>').join('')+'</ul>')+'<div class="ll">'+L.steps.map((s,i)=>(s.g?'<h3>'+esc(s.g)+'</h3>'+(s.gt?'<p>'+s.gt+'</p>':''):'')+'<button data-i="'+i+'"><i>'+(i+1)+'</i><span>'+esc(s.n)+'</span>'+(g[i]>0?tick:'')+'</button>').join('')+(gl?'<button data-w class="lw"><span>Words used in this book</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>':'')+'</div>';$('leS').parentNode.scrollTop=0;if(n<N)leBtn(0,0,n?'Continue':'Start');else{E.end=true;leBtn(0,N,'Start the puzzles')}}
+$('leS').onclick=e=>{const b=e.target.closest('button');if(!b||!LE)return;if(b.dataset.w!==undefined)return leWords();if(b.dataset.i&&LE.i<0){LE.i=+b.dataset.i;leStep()}};
+function leWords(){const E=LE;E.words=true;E.n++;lePage('end wd');$('leT').textContent='';$('leS').innerHTML='<div class="in"><h2>Words used in this book</h2><dl>'+LB[E.sid].gloss.map(([a,b])=>'<dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl></div>';$('leS').parentNode.scrollTop=0;leBtn(0,0,'Back to the lesson')}
+const leLive=(E,n)=>LE===E&&E.n===n,leText=t=>'<p>'+t+'</p>',chessOf=f=>{if(!f)return new Chess();try{return new Chess(f)}catch(e){return new Chess(f,{skipValidation:true})}};
+function leStep(){const E=LE,L=E.L,s=L.steps[E.i],n=++E.n,g=chessOf(s.f),pre=(s.pre||'').split(' ').filter(Boolean),N=L.steps.length;E.ok=E.end=E.words=E.bad=E.hint=false;E.p=0;E.u=(s.u||'').split(' ').filter(Boolean);lePage(E.rv?'rv':'');
+ const me=(g.turn()==='w')===(pre.length%2===0)?'w':'b';let f0=g.fen(),F=pre.map(u=>{const m=uciMove(g,u);return[g.fen(),m]});E.me=me;leOff();
+ if(E.rv){$('leT').textContent=E.rv.q.length+' left';E.say='';leSay(sideName(me)+' to play',leText('Find the idea of this example.'),'','Lesson review');leBtn(1,0,'',1);if(F.length>1){f0=F[F.length-2][0];F=F.slice(-1)}}
+ else{$('leT').innerHTML=N>14?(E.i+1)+' of '+N:'<span>'+L.steps.map((x,i)=>'<i class="'+(i<=E.i?'o':'')+'"></i>').join('')+'</span>';if(s.look)leSay(s.h,leText(s.x),'',s.w||leGroup(L,E.i));else leSay(s.n,leText(s.s),'',s.w||leGroup(L,E.i));E.say=s.s;leBtn(!s.look,0,'')}
+ const go=(f,last,anim)=>{if(s.look){leB.set(f,{last,anim,orient:me});leMark(s,0);return leOver()}leSet(f,last,anim,me)};
+ if(!F.length||calm())return go(g.fen(),F.length?[F[F.length-1][1].from,F[F.length-1][1].to]:null,null);
+ leB.set(f0,{orient:me});const dt=F.length>12?230:F.length>3?360:0;let k=0;E.skip=F.length>6?()=>{k=F.length-1}:null;if(E.skip)$('bLeS').textContent='Skip';const next=()=>{if(!leLive(E,n))return;const[f,m]=F[k++];if(k===F.length){E.skip=null;$('bLeS').textContent='Show move';go(f,[m.from,m.to],m)}else{leB.set(f,{last:[m.from,m.to],anim:m});setTimeout(next,dt)}moveSfx()};setTimeout(next,E.rv?420:650)}
+function leSet(f,last,anim,o){leB.set(f,{interactive:true,last:last?[last.from||last[0],last.to||last[1]]:null,anim,...(o?{orient:o}:{})});leMark(LE.L.steps[LE.i],LE.p);leB.onMove=leMove}
+// what my move attacks, when my next move takes it: from the man that gives check to the king, and from the man that will take to its target. Only shown when there are two of them, as the reason why the move works
+function leWhy(E,m){const a=E.u[E.p+2],g=leB.game,o=[];if(!a||!g.inCheck||E.L.steps[E.i].hl)return'';if(g.inCheck()){const k=g.findPiece?g.findPiece({type:'k',color:g.turn()})[0]:null;if(k)for(const s of g.attackers(k,g.turn()==='w'?'b':'w'))o.push(s+k)}const x=g.get(a.slice(2,4)),y=g.get(a.slice(0,2));if(x&&y&&x.color===g.turn()&&y.color!==x.color&&a.slice(2,4)!==m.to&&a.slice(2,4)!==(E.u[E.p+1]||'').slice(2,4))o.push(a.slice(0,4));return o.length>1&&o.length<4?[...new Set(o)].join(' '):''}
+function leOver(){const E=LE,L=E.L,s=L.steps[E.i];E.ok=true;if(E.rv)return rvOver();const g=leGot(L).split('');g[E.i]='1';MP.ls={...MP.ls,[L.id]:g.join('')};if(LX[L.id+'.'+s.k]&&!(MP.lc||{})[L.id+'.'+s.k])lcGrade(L.id+'.'+s.k,E.bad?1:3);nowMP();if(!s.look){fx1('right');leSay(s.h,leText(s.x),'',s.w||leGroup(L,E.i))}leBtn(0,0,E.i+1<L.steps.length?'Next':'What to remember')}
+function leMove(m){const E=LE,L=E.L,s=L.steps[E.i],n=E.n,u=m.from+m.to+(m.promotion||''),p=E.p,want=E.u[p],late=(ms,f)=>setTimeout(()=>{if(leLive(E,n))f()},ms),front=()=>E.rv?leFront():leSay(s.n,leText(E.say),'',s.w||leGroup(L,E.i));moveSfx();leB.lock();leOff();
+ if(s.from?m.from===s.from:u===want||p+2>E.u.length&&m.san.includes('#')){if($('leS').querySelector('.no,.also'))front();leBtn(0,0,'');const ar=!E.rv&&(s.ar?s.ar[p]:s.from?'':leWhy(E,m)),r=s.from?s.rep:E.u[p+1];if(ar)late(230,()=>leDraw(ar));
+  if(!r)return void late(m.san.includes('#')?500:420,()=>{leB.mate();leMark(s,p);leOver()});
+  return void late(ar?1250:620,()=>{const g=chessOf(leB.fen),x=uciMove(g,r);leDraw(s.from&&s.ar?s.ar.r:'');leB.set(g.fen(),{last:[x.from,x.to],anim:x});moveSfx();if(s.from||p+2>=E.u.length)return void late(520,()=>{leMark(s,p);leOver()});
+   E.p=p+2;if(!E.rv){E.say=(s.m&&s.m[p+2])||'Finish it.';leSay(sideName(x.color)+' plays '+x.san,leText(E.say),'',s.w||leGroup(L,E.i))}leBtn(1,0,'',E.rv&&!E.hint);leSet(g.fen(),x,x)})}
+ const w=(s.no||{})[p+':'+u],soft=w?w[0]==='!':((s.al||{})[p]||[]).includes(u);if(!soft){E.bad=true;sfx('no');leB.flash('no');leB.tint('bd')}
+ leSay(soft?m.san+' is good too':'Not '+m.san,leText(w?w.replace('!',''):soft?'This example shows another move. '+(E.rv?'':E.say):E.rv?'Look again, or take a hint.':s.hint||E.say),soft?'also':'no');late(soft?900:450,()=>leSet(leB.back,null,{from:m.to,to:m.from}))}
+$('bLeS').onclick=()=>{const E=LE;if(!E||!E.rv&&E.i<0||E.ok)return;if(E.skip)return E.skip();if(!leB.interactive)return;E.bad=true;const s=E.L.steps[E.i];leB.play(s.from?leB.game.moves({square:s.from,verbose:true}).map(m=>m.from+m.to)[0]:E.u[E.p])};
+$('bLeN').onclick=()=>{const E=LE;if(!E)return;if(E.rv)return rvTap();if(E.words)return leList();const L=E.L;if(E.i<0&&!E.end){E.i=leGot(L).includes('0')?leNext(L):0;return leStep()}if(E.end){leTook(L);if(E.from!=='open')return openMap(E.sid,E.from,E.c);const b=book(E.sid),q=b.rows.find(q=>q.l&&q.ch.i===E.c&&!rowDone(q))||b.rows.find(q=>q.l&&q.ch.i===E.c);return q?playRow(q,'open'):show('open')}
+ if(E.i+1<L.steps.length){E.i++;return leStep()}E.end=true;lePage('end');leTook(L);if(!(MP.lc||{})[L.id])lcGrade(L.id,3);nowMP();fx1('done');const x=lcOf(E.sid,L.id).filter(k=>(MP.lc||{})[k]).map(k=>MP.lc[k][3]).sort((a,b)=>a-b)[0];leSay(L.name+', what to remember','<ul>'+L.sum.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+(x?'<p class="muted lc">These examples come back for review under Lessons in the Tactics tab, the first ones '+whenTxt(x*MIN)+'.</p>':''));leBtn(0,1,E.from==='open'?'Start the puzzles':'Open the map')};
+$('bLeA').onclick=()=>{if(LE){if(LE.rv)return rvKnow(1);LE.i=0;leStep()}};$('bLeC').onclick=()=>{if(LE)leList()};$('bLeX').onclick=()=>show(LE&&LE.from||'open');
+
+// ---------- the lessons come back: their own review, apart from the puzzles ----------
+// MP.lc {card: [S, D, last, due, times, forgotten]}, times in minutes. A card is an example ("r4.203") or what to remember from a lesson ("r4"). LX: card -> {sid, c, i}, i -1 for the second kind
+let LX={},LP={sid:null,from:'tac'};const RVN=20;
+function lxMake(){LX={};for(const sid in LB)for(const c in LB[sid].les){const L=LB[sid].les[c];L.steps.forEach((s,i)=>{if(!s.look&&!s.from&&!s.nr)LX[L.id+'.'+s.k]={sid,c:+c,i}});if(L.steps.length)LX[L.id]={sid,c:+c,i:-1}}}
+const lcAll=sid=>Object.keys(MP.lc||{}).filter(k=>LX[k]&&PZ[LX[k].sid]&&(!sid||LX[k].sid===sid)),lcOf=(sid,id)=>Object.keys(LX).filter(k=>k===id||k.startsWith(id+'.')),lcDue=sid=>{const t=Date.now()/MIN;return lcAll(sid).filter(k=>MP.lc[k][3]<=t).sort((a,b)=>MP.lc[a][3]-MP.lc[b][3])};
+// G 1 not known, 2 with a hint, 3 known. Back tomorrow at the earliest
+function lcGrade(k,G){const now=Date.now(),o=(MP.lc||{})[k],m=memory(o?{S:o[0],D:o[1],last:o[2]*MIN}:null,G,now),d=G===1?1:ivlFor(m.S);MP.lc={...MP.lc,[k]:[+m.S.toFixed(3),+m.D.toFixed(3),Math.floor(now/MIN),Math.floor(dayStart(d)/MIN),(o?o[4]:0)+1,(o?o[5]:0)+(o&&G===1?1:0)]};nowMP();return d}
+const lesDot=()=>{const b=$('tabs').querySelector('[data-v=tac]');if(b)b.classList.toggle('dot',lcDue().length>0)},anyLes=sid=>Object.keys(LB).some(s=>PZ[s]&&(!sid||s===sid)),lesSub=sid=>{const n=lcAll(sid).length,d=lcDue(sid).length;return d?d+' to review':n?'Nothing to review, next '+whenTxt(Math.min(...lcAll(sid).map(k=>MP.lc[k][3]))*MIN):'Play through the examples'};
+const lesRow=sid=>'<svg class="bk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"/></svg><span>Lessons<small'+(lcDue(sid).length?' class="on"':'')+'>'+esc(lesSub(sid))+'</small></span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+function openLess(sid,from){LP={sid,from};$('vLess').querySelector('.scroll').scrollTop=0;show('less')}
+function renderLess(){const sid=LP.sid,A=lcAll(sid),d=lcDue(sid),t=Date.now(),N=Math.min(RVN,d.length),books=live().filter(s=>LB[s.id]&&PZ[s.id]&&(!sid||s.id===sid)),wk=[0,0,0,0,0,0,0];for(const k of A)for(let i=0;i<7;i++)if(MP.lc[k][3]*MIN<dayStart(i+1)){wk[i]++;break}
+ let nx=null;for(const s of books)for(const c of Object.keys(LB[s.id].les).map(Number).sort((a,b)=>a-b)){const L=LB[s.id].les[c];if(!nx&&L.steps.length&&leCount(L)<L.steps.length)nx={sid:s.id,c,L}}LP.nx=nx;
+ $('lsT').innerHTML='<h2>'+(d.length?d.length+' to review':A.length?'Nothing to review':'Lessons that stay')+'</h2><p>'+(d.length?'About '+Math.max(1,Math.round(N*.6))+' min'+(d.length>RVN?' for the first '+RVN:'')+', mixed from '+pl(new Set(d.map(k=>k.split('.')[0])).size,'lesson')+'.':A.length?'The next ones come '+whenTxt(Math.min(...A.map(k=>MP.lc[k][3]))*MIN)+'. '+pl(A.filter(k=>k.includes('.')).length,'example')+' so far.':'Take a lesson, and its examples come back here for review. First after a few days, then less and less often, just before you would forget them.')+'</p>';
+ const mx=Math.max(4,...wk);$('lsW').hidden=!A.length;$('lsW').innerHTML=wk.map((x,i)=>'<div'+(i?'':' class="on"')+'><small>'+(x||'')+'</small><i style="height:'+Math.round(2+46*x/mx)+'px"></i><span>'+(i?dayTxt(i,{weekday:'short'}):'Today')+'</span></div>').join('');
+ $('lsL').innerHTML=books.map(s=>'<h2 class="sec">'+esc(nameOf(s))+'</h2><div class="g panel">'+Object.keys(LB[s.id].les).map(Number).sort((a,b)=>a-b).map(c=>{const L=LB[s.id].les[c],N=L.steps.length,n=leCount(L),w=d.filter(k=>k===L.id||k.startsWith(L.id+'.')).length;return '<button class="row" data-b="'+s.id+'" data-c="'+c+'"><span>'+esc(L.name)+'</span><span'+(w?' class="on"':'')+'>'+(w?w+' to review':!N?'':n?n+' of '+N:pl(N,'example'))+'</span><span class="bar"><i style="width:'+(N?100*n/N:0)+'%"></i></span></button>'}).join('')+'</div>').join('');
+ const b=$('bLsR'),a=!d.length&&A.length>4;b.hidden=!d.length&&!a&&!nx;b.className=(d.length||!A.length?'primary':'')+' go';b.querySelector('span').textContent=d.length?'Review '+N:nx?(a?'Next lesson':(A.length?'Next lesson, ':'Start with ')+nx.L.name):'Practise 10 anyway';$('bLsX2').hidden=!(a&&nx);lesDot()}
+$('bLessX').onclick=()=>{if(LP.from==='set'&&LP.sid)openSet=LP.sid;show(LP.from)};
+$('lsL').onclick=e=>{const b=e.target.closest('[data-c]');if(b)lesStart(b.dataset.b,+b.dataset.c,'less')};
+$('bLsR').onclick=()=>{const d=lcDue(LP.sid);if(d.length)rvStart(d.slice(0,RVN));else if(LP.nx)lesStart(LP.nx.sid,LP.nx.c,'less');else rvStart(rvWeak(),true)};$('bLsX2').onclick=()=>rvStart(rvWeak(),true);
+$('bLess').onclick=()=>openLess(null,'tac');$('sLess').onclick=()=>openLess(openSet,'set');
+// ten to practise when nothing is waiting: the ones that are closest to being forgotten
+const rvWeak=()=>{const t=Date.now();return lcAll(LP.sid).map(k=>[k,Math.pow(1+FACTOR*Math.max(0,t-MP.lc[k][2]*MIN)/DAY/MP.lc[k][0],DECAY)]).sort((a,b)=>a[1]-b[1]).slice(0,10).map(x=>x[0])};
+// RV {q: cards left, n done, ok: known at once, seen: cards that have had their grade, free: changes nothing}
+function rvStart(keys,free){LE={rv:{q:shuf(keys),n:keys.length,ok:0,seen:new Set(),free:!!free},n:0,i:0,from:'less'};rvCard();show('les')}
+function rvCard(){const E=LE,k=E.rv.q[0],x=LX[k];E.k=k;E.L=lesOf(x.sid,x.c);E.sid=x.sid;E.c=x.c;E.i=x.i;if(x.i>=0)leStep();else rvRule()}
+// what to remember: say it yourself first, then look
+function rvRule(){const E=LE;E.n++;E.ok=E.end=E.shown=false;lePage('rv end');$('leT').textContent=E.rv.q.length+' left';leSay(E.L.name,leText('What do you remember from this lesson? How do you spot it, and what makes it work? Say it to yourself first.'),'','Lesson review');leBtn(0,0,'Show the answer')}
+function rvShow(){const E=LE;E.shown=true;leSay(E.L.name,'<ul>'+E.L.sum.map(x=>'<li>'+x+'</li>').join('')+'</ul>','','Lesson review');leBtn(0,1,'I knew it')}
+const leFront=()=>{const E=LE,s=E.L.steps[E.i];leSay(sideName(E.me)+' to play',leText(E.hint?E.p&&s.m&&s.m[E.p]||s.rs||s.s:'Find the idea of this example.'),'',E.hint?'Hint':'Lesson review')};
+$('bLeH').onclick=()=>{const E=LE;if(!E||!E.rv||E.ok||E.hint)return;E.hint=true;leFront();leBtn(1,0,'',0)};
+// the grade counts once in a round; what was not known comes again at the end of it
+function rvGrade(G){const E=LE,R=E.rv,k=E.k;let d=0;if(!R.seen.has(k)){R.seen.add(k);if(G===3)R.ok++;if(!R.free)d=lcGrade(k,G)}R.q.shift();if(G===1)R.q.push(k);lesDot();
+ return '<p class="nx '+(G===1?'n1':G===2?'n2':'n3')+'"><b>'+(G===1?'Not yet':G===2?'With a hint':'You knew it')+'</b>'+(G===1?' Once more at the end of this round.':d?' Next time '+whenTxt(dayStart(d))+'.':'')+'</p>'}
+function rvOver(){const E=LE,s=E.L.steps[E.i],x=rvGrade(E.bad?1:E.hint?2:3);fx1('right');leSay(s.h,leText(s.rx||s.x)+x,'',E.L.name+(s.w?', '+s.w:''));leBtn(0,0,'Next')}
+function rvNext(){const E=LE,R=E.rv;if(R.q.length)return rvCard();R.fin=true;E.n++;E.ok=true;lePage('rv end');$('leT').textContent='';fx1('done');const d=lcDue(LP.sid).length,x=lcAll(LP.sid).map(k=>MP.lc[k][3]).filter(t=>t*MIN>Date.now()),nt=x.length?Math.min(...x):0,nn=x.filter(t=>t===nt).length;
+ leSay(d?'Round done':'All done','<ul><li>'+R.ok+' of '+R.n+' known at once</li>'+(R.free?'<li>Extra practice, the plan stays as it was</li>':'')+(d?'<li>'+d+' more to review today</li>':nt?'<li>'+(nn===1?'1 comes':nn+' come')+' back '+whenTxt(nt*MIN)+'</li>':'')+'</ul>','','Lesson review');leBtn(0,0,d?'Review '+Math.min(RVN,d)+' more':'Done')}
+function rvTap(){const E=LE,R=E.rv;if(R.fin){const d=lcDue(LP.sid);return d.length?rvStart(d.slice(0,RVN)):show('less')}if(E.i<0&&!E.ok){if(!E.shown)return rvShow();return rvKnow(3)}rvNext()}
+function rvKnow(G){LE.ok=true;if(G===3)fx1('right');rvGrade(G);rvNext()}
 
 // ---------- why? What follows after a move is played on the board, with arrows from the man that wins something ----------
 let WY=null,wyT=0,wyN=0; // WY: {k: 'b' best move or 'y' the move of the game, l: the line that is shown, b, y: both lines, at}
@@ -651,7 +720,7 @@ async function read(txt,name){$('aErr').textContent='';addMode('busy');$('aBar')
 const chosen=()=>draft.pz.filter(p=>!draft.off.has(p.c)&&($('aInfo').checked||!p.info)&&($('aFirst').value!=='opp'||p.u.includes(' ')));
 function tally(){const n=chosen().length,s=draft.skip,x=[];if(s.game)x.push(pl(s.game,'full game')+' without a start position');if(s.nomoves)x.push(pl(s.nomoves,'position')+' without a playable solution');if(s.bad)x.push(pl(s.bad,'unreadable puzzle'));if(s.dup)x.push(pl(s.dup,'duplicate'));$('aCount').textContent=pl(n,'puzzle')+'.'+(x.length?' Left out: '+x.join(', ')+'.':'');$('bSaveSet').disabled=!n;$('bSaveSet').textContent='Add '+pl(n,'puzzle')}
 $('aInfo').onchange=$('aFirst').onchange=tally;$('aCh').onchange=e=>{const c=+e.target.dataset.c;e.target.checked?draft.off.delete(c):draft.off.add(c);tally()};
-function addSet(id,name,ch,pz){const now=Date.now(),old=SETS[id];putPz(id,pz);C[id]={};SETS[id]={id,name,ch,n:pz.length,ts:now,upd:now,on:true,reset:old?now-1:0};delete SETS[id].del;touch(...keysOf(SETS[id]).filter(k=>!k.startsWith('pr')))}
+function addSet(id,name,ch,pz){const now=Date.now(),old=SETS[id];putPz(id,pz);C[id]={};SETS[id]={id,name,ch,n:pz.length,ts:now,upd:now,on:true,reset:old?now-1:0};delete SETS[id].del;touch(...keysOf(SETS[id]).filter(k=>!k.startsWith('pr')));if(LB[id])fixBook(id);else if(id==='ratsma'||id==='seirawan')loadLB()}
 $('bSaveSet').onclick=()=>{const first=$('aFirst').value==='opp',used=[...new Set(chosen().map(p=>p.c))].sort((a,b)=>a-b);const pz=chosen().map(p=>{const {info,...q}=p;q.c=used.indexOf(p.c);if(first)q.k=1;return q});
  addSet(Date.now().toString(36)+Math.random().toString(36).slice(2,6),$('aName').value.trim()||'Puzzles',used.map(i=>draft.ch[i]),pz);draft=null;$('aText').value='';try{sessionStorage.removeItem('pt-draft')}catch(e){}$('dAdd').close();show('tac');toast(pl(pz.length,'puzzle')+' added.')};
 
@@ -972,7 +1041,7 @@ $('hOpen').onclick=()=>{const s=curBook();if(s){fx1('map');openMap(s.id,'home')}
 const TILE='fpks';
 // the title gets a ground of its own only when something goes under it
 $('tScroll').addEventListener('scroll',()=>$('vTac').classList.toggle('sc',$('tScroll').scrollTop>1),{passive:true});
-function renderTac(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);const ls=live(),any=ls.length>0;{const pic=!any||todayTxt().tot?'mate':'three';wantH('tPic',pic,()=>'<svg viewBox="0 0 402 230">'+MAPS[pic]()+'</svg>')}$('tTh').hidden=!any;$('hEmpty').hidden=any;wantH('tFloor',1,()=>MAPS.tiles(402,350,114));
+function renderTac(){$('bBooks2').hidden=!!(PZ.ratsma&&PZ.seirawan);const ls=live(),any=ls.length>0;{const pic=!any||todayTxt().tot?'mate':'three';wantH('tPic',pic,()=>'<svg viewBox="0 0 402 230">'+MAPS[pic]()+'</svg>')}$('tTh').hidden=!any;{const e=$('bLess');e.hidden=!anyLes();if(!e.hidden)e.innerHTML=lesRow()}lesDot();$('hEmpty').hidden=any;wantH('tFloor',1,()=>MAPS.tiles(402,350,114));
  if(any){const own=countThemes(),top=[...four.filter(c=>own[c]),...Object.keys(own).filter(c=>!four.includes(c)&&MOT.find(m=>m[0]===c)[2]===1).sort((a,b)=>own[b]-own[a])].slice(0,4);$('tTh').hidden=!Object.keys(own).length;
   wantH('tFour',top.join(''),()=>top.map(c=>'<button class="g" data-m="'+c+'"><span class="ti">'+sign(c)+'</span>'+moName(c)+'</button>').join(''))}
  const bs=[...ls.filter(s=>s.id!=='mine'),...ls.filter(s=>s.id==='mine')].map(s=>({id:s.id,land:landFor(s.id),title:nameOf(s),done:solved(PZ[s.id]),of:PZ[s.id].length,now:s===curBook(),off:s.on===false}));if(!PZ.mine)bs.push({id:'',land:'desert',title:'My mistakes',tag:'Not started'});if(bs.length%3)bs.push('add');
@@ -1045,7 +1114,7 @@ function renderPan(){const q=oRow(),b=$('oGo'),s=rowDone(q),k=q.l?q.l.length-sol
  if(q.l){d=(k&&k<q.l.length?k+' of '+q.l.length+' left':pl(q.l.length,'puzzle'))+', stone '+(q.j+1)+' of '+q.ch.k;g=k?k===1?'Solve this one':'Solve these '+k:'Solve again'}
  else{const l=R.filter(x=>x.l&&x.ch===q.ch),n=l.filter(rowDone).length;ok=n===l.length;d=ok?'Test, '+testOf(q.ch)+' mixed puzzles':'Test. Finish all '+l.length+' stones first, '+n+' done';g=s?'Take it again':'Take the test'}
  $('oT').textContent=q.ch.name;$('oD').textContent=d;b.querySelector('span').textContent=g;b.disabled=!ok;b.className=(s?'quiet':'primary')+' go';
- {const e=$('oLes'),k=lesOf(q.b.sid,q.ch.i),dn=k&&(MP.le||{})[k];e.hidden=!k;if(k){e.classList.toggle('primary',!dn);if(!dn){b.className='quiet go';if(q.l&&!q.j&&!solved(q.ch.l))d='New chapter. Take the lesson first?'}}}$('oPrev').disabled=stoneAt(oSel-1,-1)<0||oSel<1;$('oNext').disabled=oSel>=R.length-1||stoneAt(oSel+1,1)<0}
+ {const e=$('oLes'),k=lesOf(q.b.sid,q.ch.i),dn=k&&(MP.le||{})[k.id];e.hidden=!k;if(k){e.classList.toggle('primary',!dn);if(!dn){b.className='quiet go';if(q.l&&!q.j&&!solved(q.ch.l))d='New chapter. Take the lesson first?'}}}$('oPrev').disabled=stoneAt(oSel-1,-1)<0||oSel<1;$('oNext').disabled=oSel>=R.length-1||stoneAt(oSel+1,1)<0}
 // drawn in advance while Home is open, so that the first tap on the map is quick
 const early=()=>setTimeout(()=>{if(view==='home'&&!gl&&!oGeo){const s=curBook();if(s){oSid=s.id;drawMap(book(s.id));oSel=null;const y=oGeo.Y(oGeo.pr)-500;cover(y,y+900)}}},1200);
 const step1=d=>{if(oBusy)oBusy.stop();const r=stoneAt(oSel+d,d);if(r>=0)select(r,true)};$('oPrev').onclick=()=>step1(-1);$('oNext').onclick=()=>step1(1);
@@ -1289,7 +1358,7 @@ for(const d of document.querySelectorAll('dialog')){const close=d.close.bind(d),
 // ---------- start ----------
 document.addEventListener('visibilitychange',()=>{if(document.hidden){acOld=true;clearTimeout(fT);flush()}else{if(AC)AC.resume().catch(()=>{});refresh();newGames();if(synced&&Date.now()-lastPull>60000)pull()}});
 setInterval(()=>{if(view==='home'&&!document.querySelector('dialog[open]'))renderHome()},60000);
-(async()=>{applySet();await idbOpen();const all=await idbAll(),ks=Object.keys(all).sort((a,b)=>rank(a)-rank(b));for(const k of ks)if(rank(k)<3)mergeDoc(k,all[k]);assemble();for(const k of ks)if(rank(k)===3)mergeDoc(k,all[k]);assemble();applySet();if(all.mq&&Array.isArray(all.mq.g)){const q=all.mq,d=q.d||[];MQ={g:q.g,d,b:q.b===undefined?q.g.length+d.length:q.b,w:q.w||[],v:q.v,...(q.rd?{rd:q.rd}:{})}}if(Array.isArray(all.gl))MG=all.gl;newWay();show('home');early();setTimeout(newGames,2500);
+(async()=>{applySet();await idbOpen();const all=await idbAll(),ks=Object.keys(all).sort((a,b)=>rank(a)-rank(b));for(const k of ks)if(rank(k)<3)mergeDoc(k,all[k]);assemble();for(const k of ks)if(rank(k)===3)mergeDoc(k,all[k]);assemble();applySet();if(all.mq&&Array.isArray(all.mq.g)){const q=all.mq,d=q.d||[];MQ={g:q.g,d,b:q.b===undefined?q.g.length+d.length:q.b,w:q.w||[],v:q.v,...(q.rd?{rd:q.rd}:{})}}if(Array.isArray(all.gl))MG=all.gl;newWay();loadLB();show('home');early();setTimeout(newGames,2500);
  syncText()})();
 
 
@@ -1315,7 +1384,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='30 December 2026, 01:07';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='30 December 2026, 02:58';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip

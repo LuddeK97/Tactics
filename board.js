@@ -31,7 +31,7 @@ function Board(el,Chess){
   for(const m of B.dests)at(m.to).classList.add(m.captured?'cap':'dot')}
  // the move just played was wrong: B.tint('bd')
  B.tint=k=>{if(B.last)for(const n of B.last)at(n).classList.add(k)};
- B.set=(fen,o={})=>{B.fen=fen;B.onBusy=null;B.game=new Chess(fen);if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();render(o.fade);if(o.anim)slide(o.anim)};
+ B.set=(fen,o={})=>{B.fen=fen;B.onBusy=null;try{B.game=new Chess(fen)}catch(e){B.game=new Chess(fen,{skipValidation:true})}if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();render(o.fade);if(o.anim)slide(o.anim)};
  B.flip=()=>{B.orient=B.orient==='w'?'b':'w';B.sel=null;B.dests=[];render()};
  B.lock=()=>{B.interactive=false;select(null)};
  B.hint=n=>{B.mark=n;render()};
@@ -42,7 +42,7 @@ function Board(el,Chess){
  function select(n){B.sel=n;B.dests=n?B.game.moves({square:n,verbose:true}):[];paint()}
  function sqAt(x,y){const R=grid.getBoundingClientRect();if(x<R.left||y<R.top||x>=R.right||y>=R.bottom)return null;const col=Math.floor((x-R.left)/R.width*8),row=Math.floor((y-R.top)/R.height*8);return B.orient==='w'?sqName(col,7-row):sqName(7-col,row)}
  function tryMove(to,anim){const ms=B.dests.filter(m=>m.to===to);if(!ms.length)return false;if(ms[0].promotion)promo(ms[0].from,to,anim);else finish(ms[0].from,to,undefined,anim);return true}
- function finish(from,to,promotion,anim){let mv;try{mv=B.game.move({from,to,promotion})}catch(e){return}B.last=[from,to];B.sel=null;B.dests=[];B.mark=null;B.fen=B.game.fen();render();if(anim)slide(mv);if(B.onMove)B.onMove(mv)}
+ function finish(from,to,promotion,anim){let mv;const f0=B.game.fen();try{mv=B.game.move({from,to,promotion})}catch(e){return}B.last=[from,to];B.sel=null;B.dests=[];B.mark=null;B.back=f0;B.fen=B.game.fen();render();if(anim)slide(mv);if(B.onMove)B.onMove(mv)}
  let pr=null;function closePromo(){if(pr){pr.remove();pr=null}}
  function promo(from,to,anim){closePromo();const c=B.game.turn();pr=document.createElement('div');pr.className='promo';
   pr.innerHTML='<div>'+['q','r','b','n'].map(t=>'<button data-p="'+t+'" aria-label="Promote to '+PN[t]+'"><span class="pc '+c+t.toUpperCase()+'"></span></button>').join('')+'</div>';
