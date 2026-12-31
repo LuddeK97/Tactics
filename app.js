@@ -435,11 +435,12 @@ async function after(fen,depth,ms){const g=new Chess(fen);if(g.isCheckmate())ret
 let wasExtra=null,born=0;
 // a double tap on "Next puzzle" must not land on Hint or Show move, which come to the same place
 const tooSoon=()=>performance.now()-born<350;
-const LR=4; // 4: the other side plays what Maia expects. The correct line (pl) is the same as with 3
+const LR=5; // 4: the other side plays what Maia expects. 5: a line may go on to half move 15 when much more is won there
 // a mistake in the endgame is one move, as in Lichess' "Learn from your mistakes": no line and no other answers, only the ones you added yourself
 const isEnd=p=>isMis(p)&&(!!p.eg||GAMES.few(p.f));
 // what was found with an older rule, without Maia or with a rating that was only guessed is looked for again
-function mxFit(p){if(!isMis(p)||!p.j)return;if(p.lr!==LR){if(p.lr!==3){delete p.pl;delete p.pq;delete p.qd}delete p.wl;delete p.wi;delete p.mp;p.lr=LR}else if(p.mp?p.mp.g&&p.y.l&&Math.abs(lvl(p)[1]-p.mp.e[1])>75:p.wi&&!Maia.bad&&!p.guest){delete p.wl;delete p.wi;delete p.mp}if(isEnd(p)){p.pl='';p.wi=[]}}
+const mxShort=p=>{if(!p.v)return;try{const more=(l,v)=>poWorth(p.f,l,l.length,v);if(p.pl!==undefined&&more((p.pl||p.pq||p.u).split(' '),p.v)){delete p.pl;delete p.pq}for(const k in p.wl||{}){const o=p.wl[k];if(more((o[1]||p.u+' '+k).split(' '),wlV(o[0])))delete p.wl[k]}}catch(e){delete p.pl;delete p.pq;delete p.wl}};
+function mxFit(p){if(!isMis(p)||!p.j)return;if(p.lr!==LR){if(!(p.lr>2)){delete p.pl;delete p.pq;delete p.qd}if(p.lr!==4){delete p.wl;delete p.wi;delete p.mp}mxShort(p);p.lr=LR}else if(p.mp?p.mp.g&&p.y.l&&Math.abs(lvl(p)[1]-p.mp.e[1])>75:p.wi&&!Maia.bad&&!p.guest){delete p.wl;delete p.wi;delete p.mp}if(isEnd(p)){p.pl='';p.wi=[]}}
 function warm(){mxFit(P.p);if(isMis(P.p)&&!P.p.j){delete P.p.pl;delete P.p.wl}if(isMis(P.p)&&!P.p.j&&!CK&&P.ply===P.k)repl(P.p);if(P.p.j){const E=Best();E.start();E.clear();if(!CK)poAhead(P.p);P.best[0]=E.best(P.fens[0],8,18,4000);P.best[0].E=E;return}if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
 const isM=v=>Math.abs(v)>9e4;
 // Lichess' rule for your own mistakes: every move that keeps nearly all of your chances is right, the one from the game never is
@@ -773,17 +774,23 @@ const ups=p=>!!P&&view==='play'&&(P.p===p||P.nxt===p),bEng=()=>looking||novaBad|
 async function poAsk(f,p=P.p,ms=1100){for(let t=0;t<40;t++){if(!ups(p))return null;const E=bEng();if(!(AN&&E===Best())&&!document.hidden){E.start();const r=await E.eval(f,22,ms);if(r&&r.pv&&r.pv.length)return r}await wait(150)}return null}
 // where the line ends: at mate, or where the most has been won, nothing is taken for two half moves and it is not taken back later. A small thing far away does not count. 0: nothing to play out after move number min; -1: not seen far enough yet
 const poHit=m=>!!m&&!!(m.captured||m.promotion),poSums=(M,me)=>{const S=[0];for(const m of M)S.push(S[S.length-1]+(m.color===me?1:-1)*((m.captured?VAL[m.captured]:0)+(m.promotion?VAL[m.promotion]-1:0)));return S};
-function poCut(f,us,min){const M=aSans(f,us,16),S=poSums(M,f.split(' ')[1]),h=i=>poHit(M[i]),mt=M.findIndex(m=>m.san.includes('#')),calm=n=>h(n-1)&&!h(n)&&!h(n+1);if(mt>=0&&mt<11)return mt+1>min?mt+1:0;if(M.length<14)return -1;
- let had=0,c=0;for(let n=1;n<=11;n++){if(n<=min){if(h(n-1)&&!h(n))had=Math.max(had,S[n]);continue}if(!calm(n))continue;let low=S[n];for(let k=n+1;k<=14;k++)if(k<14?calm(k):!h(14))low=Math.min(low,S[k]);if(low-had<.6*(S[n]-had))continue;
-  if(S[n]-(c?S[c]:had)>=(c?n-c>4?2:1:had>0||n>7?2.5:1))c=n}
+// far: also half moves 12 to 15, but only for a piece or more
+function poCut(f,us,min,far){const N=far?15:11,M=aSans(f,us,N+5),S=poSums(M,f.split(' ')[1]),h=i=>poHit(M[i]),mt=M.findIndex(m=>m.san.includes('#')),calm=n=>h(n-1)&&!h(n)&&!h(n+1);if(mt>=0&&mt<N)return mt+1>min?mt+1:0;if(M.length<N+3)return -1;
+ let had=0,c=0;for(let n=1;n<=N;n++){if(n<=min){if(h(n-1)&&!h(n))had=Math.max(had,S[n]);continue}if(!calm(n))continue;let low=S[n];for(let k=n+1;k<=N+3;k++)if(k<N+3?calm(k):!h(N+3))low=Math.min(low,S[k]);if(low-had<.6*(S[n]-had))continue;
+  if(S[n]-(c?S[c]:had)>=(n>11?3:c?n-c>4?2:1:had>0||n>7?2.5:1))c=n}
  return c}
+// does the score v (from your side) promise much more than what is on the board after n half moves?
+function poWorth(f,us,n,v){if(v.mate!==undefined)return v.mate>0&&!aSans(f,us.slice(0,n),n).some(m=>m.san.includes('#'));const b=f.split(' ')[1]==='b';let x=0;for(const c of playOn(f,...us.slice(0,n)).split(' ')[0]){const l=c.toLowerCase();if(VAL[l]&&l!=='k')x+=(c===l)===b?VAL[l]:-VAL[l]}return v.cp/100-x>=3.5}
+const poGot=(f,us)=>poSums(aSans(f,us,us.length),f.split(' ')[1]).pop();
+// the end of the line; when next to nothing is won there and much more is still to come, it may come a little later than usual
+function poFar(f,us,min,v){const n=poCut(f,us,min);if(n<0||n&&poGot(f,us.slice(0,n))>=3||!poWorth(f,us,n||min,v))return n;const m=poCut(f,us,min,true);return m<0?-1:m>11?m:n}
 // nothing is won by force: the best moves go on for three or four moves of mine and stop where it is quiet. a: at least so many half moves
 function poRest(f,us,v,a=5){const M=aSans(f,us,16),S=poSums(M,f.split(' ')[1]),h=i=>poHit(M[i]),c=[7,9,5].filter(n=>n>=a&&n<=M.length),n=c.find(n=>!h(n-1)&&!h(n)&&!h(n+1)&&S[n]>=0)||c.find(n=>!h(n)&&S[n]>=0)||c.find(n=>!h(n))||(a>5&&a<=M.length?a:0);if(!n)return null;const L=whyLine(f,us.slice(0,n),v,false,true),b=f.split(' ')[1]==='b';L.q=true;L.say=aSay(v.mate!==undefined?{m:b?-v.mate:v.mate}:{c:b?-v.cp:v.cp});return L}
 // null: nothing to play out; undefined: interrupted. Where the saved line stops the engine carries on
-async function poLine(us,v,min=2,o,p=P.p){let twice=false;for(let k=0;;k++){if(o)o.us=us;const n=poCut(p.f,us,min);if(n>0)return whyLine(p.f,us.slice(0,n),v,false,true);if(k>4)return null;
+async function poLine(us,v,min=2,o,p=P.p){let twice=false;for(let k=0;;k++){if(o)o.us=us;const old=()=>{const n=poCut(p.f,us,min);return n>0?whyLine(p.f,us.slice(0,n),v,false,true):null},n=poFar(p.f,us,min,v);if(n>0)return whyLine(p.f,us.slice(0,n),v,false,true);if(k>4)return old();
   // the score says that much is won, but the line does not show it: one longer look at how
   if(!n){if(twice||min!==2||!(v.mate>0||v.cp>=250))return null;twice=true;const h=us.slice(0,2),f=playOn(p.f,...h);if(new Chess(f).isGameOver())return null;const r=await poAsk(f,p,2600);if(!r)return;us=[...h,...r.pv];continue}
-  const f=playOn(p.f,...us);if(new Chess(f).isGameOver())return null;const r=await poAsk(f,p);if(!r)return;us=[...us,...r.pv.slice(0,8)]}}
+  const f=playOn(p.f,...us);if(new Chess(f).isGameOver())return old();const r=await poAsk(f,p);if(!r)return;us=[...us,...r.pv.slice(0,8)]}}
 const poKeep=(p,k,v)=>{p[k]=v;touch('pz~'+p.sid+'~'+Math.floor(p.i/CH))};
 // found while you think and kept on the card (pl, '' = nothing to win), so the line is the same every time
 const PF=new WeakMap(),poFind=p=>{if(p.pl!==undefined)return Promise.resolve(p.pl?whyLine(p.f,p.pl.split(' '),p.v,false,true):null);let q=PF.get(p);if(!q){const o={};q=poLine([p.u,...(p.n||'').split(' ').filter(Boolean)],p.v,2,o,p).catch(()=>undefined).then(L=>{if(L===undefined){PF.delete(p);return null}const R=L?null:poRest(p.f,o.us,p.v);if(R)p.pq=R.m.map(uciOf).join(' ');poKeep(p,'pl',L?L.m.map(uciOf).join(' '):'');return L});PF.set(p,q)}return q};
@@ -819,16 +826,18 @@ const mxPct=(p,u,many,one)=>{if(!p.mp)return'';const n=p.mp.m[u]||0,r=p.mp.r&&Ma
 // a line that is still being found: past(n) waits until it is longer than n half moves or finished
 const mxRun=f=>{let w=[];const R={us:null,v:null,fin:false,L:undefined},tick=()=>{const a=w;w=[];a.forEach(r=>r())};R.past=async n=>{while(!R.fin&&!(R.us&&R.us.length>n))await new Promise(r=>w.push(r))};R.all=f((us,v)=>{R.us=us.slice();R.v=v;tick()}).catch(()=>undefined).then(L=>{R.fin=true;R.L=L;tick();return L});return R};
 // us: the moves so far, the last one is yours; v: the score before it; pv: what Stockfish sees after it. The line goes on while something can be won by force or pieces are being traded, and up to a mistake of the other side within its next three moves that you can use. null: it ends where it is, undefined: interrupted
-async function mxLine(p,us,v,pv,tell){us=us.slice();const D=GAMES.drop,H=before(p),F=[p.f],g=new Chess(p.f),e=p.mp.e,sc0=v;let sc=v,won=false,mv=null,stop=0,scS=v;for(const u of us){mv=uciMove(g,u);F.unshift(g.fen())}
+async function mxLine(p,us,v,pv,tell){us=us.slice();const D=GAMES.drop,H=before(p),F=[p.f],g=new Chess(p.f),e=p.mp.e,sc0=v;let sc=v,won=false,mv=null,stop=0,scS=v,far=null,hasS=false;for(const u of us){mv=uciMove(g,u);F.unshift(g.fen())}
  // stop: so far nothing happens after that many half moves. What comes then is only kept when a mistake turns up
  for(;;){const n=us.length;if(g.isGameOver()){won=g.isCheckmate();if(won)stop=0;break}
   if(!pv||!pv.length){const r=await poAsk(F[0],p,900);if(!r)return;pv=r.pv;sc=r.mate!==undefined?{mate:-r.mate}:{cp:-r.cp}}
-  let c=poCut(p.f,[...us,...pv],3);for(let k=0;c<0&&k<2&&!stop;k++){const h=playOn(p.f,...us,...pv);if(new Chess(h).isGameOver())break;const r=await poAsk(h,p,900);if(!r)return;pv=[...pv,...r.pv.slice(0,8)];c=poCut(p.f,[...us,...pv],3)}
-  if(c>0&&c<=n){won=true;stop=0;break}if(n>=11)break;if(c>0&&stop){stop=0;if(tell)tell(us,sc0)}
-  const T=await mxAsk([...F,...H],e);if(!T)return;const r=uciMove(g,T[0][0]);if(g.isGameOver())break;const f=g.fen();if(!(c>0)&&!stop){stop=n;scS=sc}const A=await poAsk(f,p,stop?600:900);if(!A)return;
+  const end=()=>n>5&&poGot(p.f,us)<3?poFar(p.f,[...us,...pv],3,sc):poCut(p.f,[...us,...pv],3);let c=end();for(let k=0;c<0&&k<(!stop?2:n>5?1:0);k++){const h=playOn(p.f,...us,...pv);if(new Chess(h).isGameOver())break;const r=await poAsk(h,p,900);if(!r)return;pv=[...pv,...r.pv.slice(0,8)];c=end()}if(c<0)c=poCut(p.f,[...us,...pv],3);
+  if(c>0&&c<=n){won=true;stop=0;break}const has=()=>{const S=poSums(aSans(p.f,[...us,...pv],n+4),p.f.split(' ')[1]);return S[n]>=3&&Math.min(...S.slice(n))>=Math.max(3,.6*S[n])};if(n>=15||n>=11&&c<=n){won=has();break}if(n===11)far=[us.slice(),sc];if(c>0&&stop){stop=0;if(tell&&n<12)tell(us,sc0)}
+  const T=await mxAsk([...F,...H],e);if(!T)return;const r=uciMove(g,T[0][0]);if(g.isGameOver())break;const f=g.fen();if(!(c>0)&&!stop){stop=n;scS=sc;hasS=has()}const A=await poAsk(f,p,stop?600:900);if(!A)return;
   if(stop){if(D(A,sc)>=.07||n===stop&&mv.captured&&r.captured&&r.to===mv.to)stop=0;else if(n>=7)break}
-  us.push(T[0][0],A.pv[0]);F.unshift(f);mv=uciMove(g,A.pv[0]);F.unshift(g.fen());pv=A.pv.slice(1);sc=A;if(tell&&!stop)tell(us,sc0)}
- if(stop){us=us.slice(0,stop);sc=scS}
+  us.push(T[0][0],A.pv[0]);F.unshift(f);mv=uciMove(g,A.pv[0]);F.unshift(g.fen());pv=A.pv.slice(1);sc=A;if(tell&&!stop&&us.length<12)tell(us,sc0)}
+ // the win did not come after all: back to the usual end
+ if(!won&&far)[us,sc]=far;
+ if(stop){us=us.slice(0,stop);sc=scS;won=hasS}
  if(us.length<=3)return null;const L=whyLine(p.f,us,sc0,false,true);if(!won){L.q=true;const b=p.f.split(' ')[1]==='b';L.say=aSay(sc.mate!==undefined?{m:b?-sc.mate:sc.mate}:{c:b?-sc.cp:sc.cp})}return L}
 // the same for the other answers: wl {answer: [score, the line, 1 when nothing was won in it]}
 const WF=new WeakMap(),wlRun=(p,x)=>{const k=x[1],best=x[2].split(' ')[0],o=(p.wl||{})[k];if(o&&(!o[1]||o[1].split(' ')[2]===best)){const L=o[1]?whyLine(p.f,o[1].split(' '),wlV(o[0]),false,true):null;if(L&&o[2]){L.q=true;L.say=o[3]||L.say}return{fin:true,L,past:async()=>{},all:Promise.resolve(L)}}
@@ -1627,7 +1636,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='31 December 2026, 16:27';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='31 December 2026, 17:41';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
