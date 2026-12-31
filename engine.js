@@ -26,6 +26,8 @@ const mkEngine=(file='stockfish.js',wasm='')=>{let w=null,ready=false,cur=null,q
   best(fen,n=6,depth=12,ms=2500){const j={fen,n,depth,ms,top:[],at:0,done:!started,res(){j.done=true}};if(started){q.push(j);pump()}return j},
   // the same, but answered when it is done
   top(fen,n,depth,ms){return new Promise(res=>{if(!started){res([]);return}const j={fen,n,depth,ms,top:[],at:0,res:()=>res(j.dead?[]:j.top.filter(Boolean))};q.push(j);pump()})},
+  // takes back one question, the others stay
+  drop(j){const i=q.indexOf(j);j.done=true;if(i>=0)q.splice(i,1);else if(cur===j&&!j.dead){cur.dead=true;w.postMessage('stop')}},
   clear(){q.forEach(j=>j.res(null));q=[];if(cur){cur.dead=true;w.postMessage('stop')}}}};
 const Engine=mkEngine(),Scout=mkEngine();
 // The analysis after a puzzle has Stockfish 19 (WebAssembly, small net): deeper in the same time, and it stops at once. Best is the one to use: 19 where it runs, otherwise 10
