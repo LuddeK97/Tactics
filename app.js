@@ -436,7 +436,9 @@ let wasExtra=null,born=0;
 // a double tap on "Next puzzle" must not land on Hint or Show move, which come to the same place
 const tooSoon=()=>performance.now()-born<350;
 const LR=3;
-function warm(){if(isMis(P.p)&&P.p.lr!==LR){delete P.p.pl;delete P.p.pq;delete P.p.wl;delete P.p.qd;P.p.lr=LR}if(isMis(P.p)&&!P.p.j&&!CK&&P.ply===P.k)repl(P.p);if(P.p.j){const E=Best();E.start();E.clear();if(!CK)poAhead(P.p);P.best[0]=E.best(P.fens[0],8,18,4000);P.best[0].E=E;return}if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
+// a mistake in the endgame is one move, as in Lichess' "Learn from your mistakes": no line and no other answers, only the ones you added yourself
+const isEnd=p=>isMis(p)&&(!!p.eg||GAMES.few(p.f));
+function warm(){if(isMis(P.p)&&P.p.lr!==LR){delete P.p.pl;delete P.p.pq;delete P.p.wl;delete P.p.qd;P.p.lr=LR}if(isEnd(P.p)){P.p.pl='';P.p.wi=[]}if(isMis(P.p)&&!P.p.j&&!CK&&P.ply===P.k)repl(P.p);if(P.p.j){const E=Best();E.start();E.clear();if(!CK)poAhead(P.p);P.best[0]=E.best(P.fens[0],8,18,4000);P.best[0].E=E;return}if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
 const isM=v=>Math.abs(v)>9e4;
 // Lichess' rule for your own mistakes: every move that keeps nearly all of your chances is right, the one from the game never is
 async function goodToo(u,fen){const j=P.best[0],v=P.p.v;if(u===P.p.y.u||!j)return false;const E=j.E,D=GAMES.drop,F=GAMES.FINE;
@@ -475,6 +477,8 @@ function finish(){whyOff();const p=P.p,clean=!P.miss&&!P.help,mate=board.mate();
  if(p.y&&!P.wrong.some(w=>!w.i&&w.u===p.y.u))P.wrong=[{i:0,u:p.y.u,san:p.y.s},...P.wrong];$('wChips').innerHTML=P.wrong.map((w,k)=>'<button data-k="'+k+'">'+esc(label(w.i,w.san))+'?</button>').join('');$('pWhy').hidden=false;P.left=$('pLeft').textContent;wiRow();P.view=P.u.length;if(p.j&&p.v)whyStart();else renderAfter();if(P.wi&&!P.aq&&!P.p.guest&&(repOn()||!CK&&P.wi.some(x=>x[4])))setAq();if(po)poStart()}
 function setGrade(G){P.grade=G;C[P.p.sid][P.p.id]=P.all[G-1];touch('pr~'+P.p.sid+'~'+Math.floor(P.p.i/CH));$('pGrades').innerHTML=['Again','Hard','Good','Easy'].map((l,k)=>'<button data-g="'+(k+1)+'" aria-pressed="'+(G===k+1)+'">'+l+'<small>'+fmtIvl(P.all[k])+'</small></button>').join('')}
 $('pGrades').onclick=e=>{const b=e.target.closest('[data-g]');if(b)setGrade(+b.dataset.g)};
+// the finger goes down on Next: no new move starts, and the one that is under way arrives before the next puzzle comes
+$('bNext').addEventListener('pointerdown',()=>{if(!$('bNext').disabled&&P&&P.done&&!PO){clearTimeout(wyT);board.hurry()}});
 $('bNext').onclick=()=>{if(P&&P.aq&&P.aq.length)return wiGo(P.aq[0]);if(GR)return grNext();if(CK)return ckNext();if(RN){if(RN.done)return toMap();RN.i++;return startPuzzle(RN.l[RN.i],true)}const n=nextPuzzle(P&&P.p);if(n)startPuzzle(n,true);else{const b=backTo,t=only==='new'?"Today's new puzzles are done.":only==='more'?'You have started them all.':emptyTxt(only?'Reviews done.':'Done for now.');show(b);if(b==='train')renderTrain();toast(t)}};
 // your own games: what you played, and where
 const SITE={l:'Lichess',c:'Chess.com',f:''},cap=t=>t?t[0].toUpperCase()+t.slice(1):'';
@@ -600,7 +604,7 @@ async function findRepl(p){const D=GAMES.drop,here=()=>P&&P.p===p&&view==='play'
  return out}
 function misRow(){const Q=P,p=P.p,wt=repOn()&&!p.wi;$('vPlay').classList.toggle('nw',repOn()&&!!poIs());let late=false;if(wt){const lt=()=>{if(P===Q&&PO)return setTimeout(lt,1500);if(P===Q&&P.done&&!P.aq){late=true;if($('wiR').querySelector('.w'))$('wiR').innerHTML=wiWait();P.aq=[];wakeN();arRow()}};setTimeout(lt,7000);$('bNext').disabled=true;$('bNext').textContent=poIs()?'Looking for other answers…':'Looking for other replies…';$('pGrades').hidden=true}
  if(!p.wi){const w=$('pWhy'),r=$('wiR');w.classList.add('w2');r.hidden=false;r.innerHTML=wt?'<span>What if</span>'+'<button class="w" disabled aria-hidden="true">&nbsp;</button>'.repeat(2):wiWait()}
- repl(p).then(l=>{if(P!==Q||!P.done)return;const o=wiAll(p,l||[]);if(l||o.length)l=o.map(x=>x.slice());if(!l){$('pWhy').classList.remove('w2');$('wiR').hidden=true}else if(!l.length){$('pWhy').classList.add('w2');$('wiR').hidden=false;$('wiR').innerHTML='<em>'+((MP.or||{})[orKey(p)]?'No replies on this card':'No other reply is worth trying')+'</em>';$('wiR').classList.add('new')}const n=l&&l.length&&(!P.wi||!WI&&!P.wiS.size);if(n){wiChips(l);$('wiR').classList.add('new')}if(repOn()&&!late&&(wt||n)){if(wt)wakeN();setAq()}})}
+ repl(p).then(l=>{if(P!==Q||!P.done)return;const o=wiAll(p,l||[]);if(isEnd(p)&&!o.length)l=null;else if(l||o.length)l=o.map(x=>x.slice());if(!l){$('pWhy').classList.toggle('w2',isEnd(p)&&repOn());$('wiR').hidden=true}else if(!l.length){$('pWhy').classList.add('w2');$('wiR').hidden=false;$('wiR').innerHTML='<em>'+((MP.or||{})[orKey(p)]?'No replies on this card':'No other reply is worth trying')+'</em>';$('wiR').classList.add('new')}const n=l&&l.length&&(!P.wi||!WI&&!P.wiS.size);if(n){wiChips(l);$('wiR').classList.add('new')}if(repOn()&&!late&&(wt||n)){if(wt)wakeN();setAq()}})}
 const wakeN=()=>{const b=$('bNext');b.disabled=false;if(!calm())b.animate([{opacity:.45},{opacity:1}],{duration:220,easing:'ease-out'})},wiWait=()=>'<span>What if</span><em>Looking for other replies…</em>';
 function wiRow(){const w=$('pWhy'),r=$('wiR'),pt=ptOf(P.p);$('bNext').disabled=false;P.nx=$('bNext').textContent;$('vPlay').classList.remove('nw');r.classList.remove('new');w.classList.remove('w2');r.hidden=true;if(isMis(P.p)&&!CK)return misRow();if(CK||GR)return;if(pt){const s=$('pMsg').querySelector('.msg span'),t=pt[0]+(P.keep&&P.old?' Next review '+whenTxt(P.old.due)+'.':'');if(s)s.textContent=t;else $('pMsg').firstChild.insertAdjacentHTML('beforeend','<span>'+esc(t)+'</span>')}
  const l=wiAll(P.p,pt?pt.slice(1):[]).filter(x=>x[0]+1<P.fens.length&&x[0]<P.u.length).map(x=>x.slice());if(l.length)wiChips(l)}
@@ -778,11 +782,11 @@ const WF=new WeakMap(),wlFind=(p,x)=>{const k=x[1],best=x[2].split(' ')[0],o=(p.
  const M=WF.get(p)||WF.set(p,new Map()).get(p),id=k+best;let q=M.get(id);if(!q){q=(async()=>{const r=await poAsk(playOn(p.f,p.u,k));if(!r)return;const v=r.mate!==undefined?{mate:r.mate+(r.mate>0?1:0)}:{cp:r.cp},L=await poLine([p.u,k,...(r.pv[0]===best?r.pv.slice(0,10):[best])],v,3);if(L===undefined)return;poKeep(p,'wl',{...p.wl,[k]:[v.mate!==undefined?'m'+v.mate:v.cp,L?L.m.map(uciOf).join(' '):'']});return L})().catch(()=>undefined).then(L=>{if(L===undefined)M.delete(id);return L||null});M.set(id,q)}return q},wlV=s=>typeof s==='string'?{mate:+s.slice(1)}:{cp:s};
 const poIs=()=>isMis(P.p)&&P.p.j&&P.p.v&&!P.p.guest&&!CK,poCan=()=>poIs()&&!P.sol&&(P.p.pl!==''||poOther(P.p)!==false)&&!board.game.isGameOver();
 // does another answer have a line to play? null: not known yet
-function poOther(p){if(p.qd)return true;if(!p.wi)return null;const W=(wiAll(p,p.wi)||[]).map(x=>(p.wl||{})[x[1]]);return W.some(x=>x&&x[1])?true:W.every(Boolean)?false:null}
+function poOther(p){if(isEnd(p))return false;if(p.qd)return true;if(!p.wi)return null;const W=(wiAll(p,p.wi)||[]).map(x=>(p.wl||{})[x[1]]);return W.some(x=>x&&x[1])?true:W.every(Boolean)?false:null}
 // so the first line does not stop before the others do. Not known in time: when I am clearly better, and then always for this card (qd)
 async function poQuiet(p,f){const Q=P;for(let t=0;t<1500&&poOther(p)===null;t+=50){await wait(50);if(P!==Q)return null}let o=poOther(p);if(o===null&&(p.v.mate>0||p.v.cp>=200)){o=true;poKeep(p,'qd',1)}return o?f():null}
 // all of it is worked out while you think: the line, the other answers, and their lines
-async function poAhead(p){const on=()=>P&&P.p===p;if(isMis(p)&&!p.guest&&p.v)await poFind(p);if(!on())return;const l=await repl(p);if(!isMis(p)||p.guest||!p.v)return;for(const x of wiAll(p,l||[])||[]){if(!on())return;await wlFind(p,x)}}
+async function poAhead(p){if(isEnd(p))return;const on=()=>P&&P.p===p;if(isMis(p)&&!p.guest&&p.v)await poFind(p);if(!on())return;const l=await repl(p);if(!isMis(p)||p.guest||!p.v)return;for(const x of wiAll(p,l||[])||[]){if(!on())return;await wlFind(p,x)}}
 const KEEP=L=>L&&L.q?'Keep going with the best moves.':L&&poMate(L)?'Keep going until it is mate.':'Keep going until you have won something.';
 async function poStart(){const p=P.p,O=PO={L:null,i:1,v:p.v,bad:new Set(),busy:true,sub:($('pMsg').querySelector('.msg span')||{}).textContent||''},V=$('vPlay'),main=P.u[0]===p.u;clearTimeout(wyT);wTok++;board.onMove=null;
  V.classList.remove('wl','wd');V.classList.add('wi','po');$('wiB').hidden=$('fWi').hidden=false;$('fDone').hidden=true;$('pInfo').scrollTop=0;poFoot();rise($('fWi'));$('wiB').innerHTML='';
@@ -825,7 +829,7 @@ function poEnd(all){const O=PO;if(!O)return;if(O.w)return wlEnd(all);const L=O.L
  msg(clean?'win':'',poTitle(L),O.sub);rise($('pMsg'))}
 // ----- the other answers. Your first move against it was right: go on until something is won
 async function wlGo(W,m,u){const p=P.p,x=P.wi[W.j],O=PO={L:null,i:3,w:W,bad:new Set(),busy:true};W.a=m;W.e=board.fen;$('vPlay').classList.add('po');poFoot();fx1('right');P.wiS.add(W.j);
- const t=Date.now(),n=setTimeout(()=>{if(PO===O&&!O.L)poSay('Right, '+m.san,'Looking at how it goes on…')},250),o=(p.wl||{})[x[1]],L=u===x[2].split(' ')[0]?await wlFind(p,x):await poLine([p.u,x[1],u],o?wlV(o[0]):p.v,3).catch(()=>null);clearTimeout(n);if(PO!==O)return;O.L=L||null;if(!L)return wlEnd();poSay('Your move',KEEP(L));poWait(Math.max(250,480-(Date.now()-t)),poFoe)}
+ const t=Date.now(),n=setTimeout(()=>{if(PO===O&&!O.L)poSay('Right, '+m.san,'Looking at how it goes on…')},250),o=(p.wl||{})[x[1]],L=isEnd(p)?null:u===x[2].split(' ')[0]?await wlFind(p,x):await poLine([p.u,x[1],u],o?wlV(o[0]):p.v,3).catch(()=>null);clearTimeout(n);if(PO!==O)return;O.L=L||null;if(!L)return wlEnd();poSay('Your move',KEEP(L));poWait(Math.max(250,480-(Date.now()-t)),poFoe)}
 function wlEnd(all){const O=PO,L=O.L,W=O.w,n=O.bad.size;if(L)W.L={f:L.f.slice(0,O.i+1),m:L.m.slice(0,O.i)};if(all&&L){if(!poMate(L)||!M.set.fall)fx1('right');W.a=L.m[O.i-1];W.e=L.f[O.i]}else if(L){W.a=L.m[O.i-1];W.e=L.f[O.i]}poDrop();board.lock();board.onMove=null;wiDone(W,all&&L?poTitle(L):'Right, '+W.a1.san,all&&L?n?pl(n,'missed move')+' in the line.':'':wlSay(W))}
 // nothing more to play: only what is on the board already counts as won
 function wlSay(W){const p=P.p,x=P.wi[W.j],o=(p.wl||{})[x[1]];if(!o)return x[3];const l=whyLine(p.f,[p.u,x[1],uciOf(W.a1)],wlV(o[0]),false,true);return l.say.replace('a rook and a rook','two rooks').replace('a queen and a queen','two queens')+'.'}
@@ -833,7 +837,7 @@ function whyOff(){poOff();clearTimeout(wyT);wyN++;WY=null;$('fWhy').hidden=true}
 const whyArrows=(l,i)=>aDraw((l.ar[i]||[]).map(u=>aArrow(u,l.col)).join(''));
 function whySet(l,i,from,on){const near=from===i-1||from===i+1;if(!near&&!WFR&&from>=0)WFR=l.m.slice(0,from);const steps=near?null:way(l.m.slice(0,i));WFR=null;board.set(l.f[i],{steps,last:i?[l.m[i-1].from,l.m[i-1].to]:null,interactive:on,anim:from===i-1?l.m[i-1]:from===i+1?{from:l.m[i].to,to:l.m[i].from}:undefined});if(from===i-1)moveSfx();whyArrows(l,i)}
 // walks on to the move that explains it
-function whyRun(l,i,step,ms=650){const n=wyN;clearTimeout(wyT);if(i<l.key)wyT=setTimeout(()=>{if(n!==wyN||AN||!P)return;step(i+1);whyRun(l,i+1,step)},ms)}
+function whyRun(l,i,step,ms=650){const n=wyN;clearTimeout(wyT);if(i<(P&&isEnd(P.p)?Math.min(1,l.key):l.key))wyT=setTimeout(()=>{if(n!==wyN||AN||!P)return;step(i+1);whyRun(l,i+1,step)},ms)}
 // after a wrong move
 async function whyNot(u,undo){const n=++wyN,Q=P;msg('no','You can do better','Looking for the answer…');$('fSolve').hidden=true;$('fWhy').hidden=false;$('bWyBack').onclick=()=>undo();Best().clear();const l=await refute(u);if(n!==wyN||P!==Q||P.done)return;if(!l)return undo();
  msg('no','You can do better',l.say+'. Winning chance '+whyPc(l.v)+', it was '+whyPc(P.p.v)+'.');let at=1;const go=i=>{whySet(l,i,at,false);board.onBusy=undo;at=i};whyArrows(l,1);whyRun(l,1,go,350)}
@@ -1551,7 +1555,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='31 December 2026, 10:12';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='31 December 2026, 12:34';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip

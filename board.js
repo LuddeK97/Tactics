@@ -14,7 +14,12 @@ function Board(el,Chess){
   pc.style.zIndex='4';pc.style.transform='translate('+(ra.left-rb.left)+'px,'+(ra.top-rb.top)+'px)';void pc.offsetWidth;
   pc.style.transition='transform '+DUR+'ms cubic-bezier(.3,.1,.25,1)';pc.style.transform='';pc.addEventListener('transitionend',()=>{pc.style.zIndex='';pc.style.transition=''},{once:true})}
  function slide(m){if(calm()||document.documentElement.classList.contains('noslide'))return; // turned off in Settings
-  slide1(m.from,m.to);if(m.flags&&/[kq]/.test(m.flags)){const r=m.to[1],k=m.flags.includes('k');slide1((k?'h':'a')+r,(k?'f':'d')+r)}}
+  if(m.flags)before(m);slide1(m.from,m.to);if(m.flags&&/[kq]/.test(m.flags)){const r=m.to[1],k=m.flags.includes('k');slide1((k?'h':'a')+r,(k?'f':'d')+r)}}
+ // what is taken stays until it is reached, and a pawn turns into the new piece when it arrives
+ let pawn=null;const grown=()=>{if(pawn){pawn[0].className=pawn[1];pawn=null}};
+ function before(m){if(m.captured){const n=m.flags.includes('e')?m.to[0]+m.from[1]:m.to,e=document.createElement('div');e.className='pc '+(m.color==='w'?'b':'w')+m.captured.toUpperCase();at(n).prepend(e);tmp.push(e);const a=e.animate([{opacity:1},{opacity:1}],{duration:DUR*.7});a.onfinish=()=>e.remove();an.push(a)}
+  const pc=m.promotion&&where[m.to].pc;if(pc){pawn=[pc,pc.className];pc.className='pc '+m.color+'P';const w=pawn;setTimeout(()=>{if(pawn===w)grown()},DUR*.85)}}
+ B.hurry=()=>{for(const c of cells)if(c.pc)c.pc.getAnimations().forEach(a=>{if(a.playState==='running')a.updatePlaybackRate(4)})};
  function render(fade){const g=B.game,bd=g.board(),chk=g.inCheck()?g.turn():null,mate=!B.plain&&chk&&g.isCheckmate(),spare={},todo=[];fade=fade&&!calm();
   if(shown!==B.orient){shown=B.orient;cells.forEach((c,k)=>{const row=k>>3,col=k&7,n=sqName(B.orient==='w'?col:7-col,B.orient==='w'?7-row:row);c.el.dataset.sq=n;where[n]=c;c.el.querySelectorAll('.co').forEach(x=>x.remove());if(!col)c.el.insertAdjacentHTML('beforeend','<span class="co r">'+n[1]+'</span>');if(row===7)c.el.insertAdjacentHTML('beforeend','<span class="co f">'+n[0]+'</span>')})}
   for(const c of cells){const n=c.el.dataset.sq,f=n.charCodeAt(0)-97,r=+n[1]-1,p=bd[7-r][f],code=p?p.color+p.type.toUpperCase():'';let k='sq'+((f+r)%2===0?' d':'');
@@ -47,7 +52,7 @@ function Board(el,Chess){
  function run(P){for(const c of cells){const q=P.pos[c.el.dataset.sq];if((q?q.code:'')!==c.code)return 0}
   for(const n in P.pos){const p=P.pos[n];if(p.tr.length||p.born)travel(where[n].pc,p,n,P.T)}
   for(const{x,sq,end}of P.gone){const e=document.createElement('div');e.className='pc '+x.code;where[sq].el.prepend(e);tmp.push(e);if(x.tr.length)travel(e,x,sq,P.T);const a=e.animate([{opacity:1},{opacity:1}],{duration:end});a.onfinish=()=>e.remove();an.push(a)}return P.T}
- B.set=(fen,o={})=>{an.forEach(a=>{const e=a.effect&&a.effect.target;a.cancel();if(e)e.style.zIndex=''});tmp.forEach(e=>e.remove());an=[];tmp=[];const pl=o.steps&&o.steps.length&&!still()?plan(o.steps,o.beat):null;B.fen=fen;B.onBusy=null;try{B.game=new Chess(fen)}catch(e){B.game=new Chess(fen,{skipValidation:true})}if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();render(o.fade);const T=pl?run(pl):0;if(o.anim)slide(o.anim);return T};
+ B.set=(fen,o={})=>{grown();an.forEach(a=>{const e=a.effect&&a.effect.target;a.cancel();if(e)e.style.zIndex=''});tmp.forEach(e=>e.remove());an=[];tmp=[];const pl=o.steps&&o.steps.length&&!still()?plan(o.steps,o.beat):null;B.fen=fen;B.onBusy=null;try{B.game=new Chess(fen)}catch(e){B.game=new Chess(fen,{skipValidation:true})}if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();render(o.fade);const T=pl?run(pl):0;if(o.anim)slide(o.anim);return T};
  B.flip=()=>{B.orient=B.orient==='w'?'b':'w';B.sel=null;B.dests=[];render()};
  B.lock=()=>{B.interactive=false;select(null)};
  B.hint=n=>{B.mark=n;render()};
@@ -61,7 +66,7 @@ function Board(el,Chess){
  function select(n){B.sel=n;B.dests=n?B.game.moves({square:n,verbose:true}):[];paint()}
  function sqAt(x,y){const R=grid.getBoundingClientRect();if(x<R.left||y<R.top||x>=R.right||y>=R.bottom)return null;const col=Math.floor((x-R.left)/R.width*8),row=Math.floor((y-R.top)/R.height*8);return B.orient==='w'?sqName(col,7-row):sqName(7-col,row)}
  function tryMove(to,anim){const ms=B.dests.filter(m=>m.to===to);if(!ms.length)return false;if(ms[0].promotion)promo(ms[0].from,to,anim);else finish(ms[0].from,to,undefined,anim);return true}
- function finish(from,to,promotion,anim){let mv;const f0=B.game.fen();try{mv=B.game.move({from,to,promotion})}catch(e){return}B.last=[from,to];B.sel=null;B.dests=[];B.mark=null;B.back=f0;B.fen=B.game.fen();render();if(anim)slide(mv);if(B.onMove)B.onMove(mv)}
+ function finish(from,to,promotion,anim){grown();let mv;const f0=B.game.fen();try{mv=B.game.move({from,to,promotion})}catch(e){return}B.last=[from,to];B.sel=null;B.dests=[];B.mark=null;B.back=f0;B.fen=B.game.fen();render();if(anim)slide(mv);if(B.onMove)B.onMove(mv)}
  let pr=null;function closePromo(){if(pr){pr.remove();pr=null}}
  function promo(from,to,anim){closePromo();const c=B.game.turn();pr=document.createElement('div');pr.className='promo';
   pr.innerHTML='<div>'+['q','r','b','n'].map(t=>'<button data-p="'+t+'" aria-label="Promote to '+PN[t]+'"><span class="pc '+c+t.toUpperCase()+'"></span></button>').join('')+'</div>';

@@ -57,6 +57,8 @@ function middle(F){const sc=(y,w,b)=>[[0,1+y,y<6?8-y:0,y<7?10-y:0,y<7?10-y:0],[9
   if(mid<0){let mix=0;if(n>10&&B[0].filter(W).length>=4&&B[7].filter(K).length>=4)for(let y=0;y<7;y++)for(let x=0;x<7;x++){const q=[B[y][x],B[y][x+1],B[y+1][x],B[y+1][x+1]];mix+=sc(y+1,q.filter(W).length,q.filter(K).length)}else mix=999;if(mix>150)mid=i}
   if(mid>=0&&n<=6)return mid<i?mid:1/0}
  return mid<0?1/0:mid}
+// where the endgame starts, as Lichess counts it: at most 6 queens, rooks, bishops and knights of both sides together
+const few=f=>(f.split(' ')[0].match(/[nbrq]/gi)||[]).length<=6,ending=F=>{const i=F.findIndex(few);return i<0?1/0:i};
 // the moves that at least two master games have in this position. [] = none, null = no answer
 const MA=new Map();async function masters(fen){if(typeof window!=='undefined'&&window.claude)return[];if(MA.has(fen))return MA.get(fen);
  for(let i=0;i<2;i++){try{const r=await fetch('https://explorer.lichess.org/masters?variant=standard&topGames=0&recentGames=0&source=analysis&fen='+encodeURIComponent(fen),{credentials:'omit',referrerPolicy:'no-referrer'});if(r.ok){const l=((await r.json()).moves||[]).filter(m=>m.white+m.draws+m.black>1).map(m=>({e1h1:'e1g1',e1a1:'e1c1',e8h8:'e8g8',e8a8:'e8c8'})[/^O-O/.test(m.san)?m.uci:'']||m.uci);MA.set(fen,l);return l}if(r.status===429)return null;if(r.status>=400&&r.status<500)return[]}catch(e){}await wait(700)}return null}
@@ -75,10 +77,10 @@ async function scan(g,E,Chess,go=()=>true,deep=true,at=()=>{}){const c=new Chess
     if(!slip(a,b,.05))continue;if(!go())return null;a=await E.eval(F[p],d2,m2,N);b=a&&await after(E,Chess,F[p+1],d2,m2,N);if(!a||!b){if(E.broken||!go())return null;continue}
     if(slip(a,b)&&a.pv&&a.pv[0]!==uci(V[p]))put(p,a,b,a.pv[0],a.pv.slice(1,7))}}
   g.r=R}
- const out=[],mid=middle(F);for(const[p,d,v,best,pv]of g.r){const y=V[p],my=uci(y);let ma=[];if(p+1<mid){ma=await masters(F[p]);if(!ma)return'net';if(ma.includes(my))continue}
-  const o={id:'m'+g.i+'-'+p,j:1,f:F[p],u:best,c:d,kd:v.mate>0?0:v.cp>=250?1:2,t:'',v,y:{u:my,s:y.san,w:g.s,t:g.t,v:g.v}};if(pv.length)o.n=pv.join(' ');ma=ma.filter(u=>u!==best);if(ma.length)o.a={0:ma.join(' ')};out.push(o)}
+ const out=[],mid=middle(F),end=ending(F);for(const[p,d,v,best,pv]of g.r){const y=V[p],my=uci(y);let ma=[];if(p+1<mid){ma=await masters(F[p]);if(!ma)return'net';if(ma.includes(my))continue}
+  const o={id:'m'+g.i+'-'+p,j:1,f:F[p],u:best,c:d,kd:v.mate>0?0:v.cp>=250?1:2,t:'',v,y:{u:my,s:y.san,w:g.s,t:g.t,v:g.v}};if(p>=end)o.eg=1;if(pv.length)o.n=pv.join(' ');ma=ma.filter(u=>u!==best);if(ma.length)o.a={0:ma.join(' ')};out.push(o)}
  return out.filter(p=>!again(out).has(p))}
 // the same move missed again soon after in the same game is one mistake: only the first time stays. Map: puzzle -> the one it repeats
 function again(l){const m=new Map(),at=p=>+p.id.slice(p.id.lastIndexOf('-')+1),key=p=>p.f.split(' ').slice(0,4).join(' '),man=(p,s)=>{let f=0;for(const c of p.f.split(' ')[0].split('/')[8-s[1]]){if(+c)f+=+c;else if(f++===s.charCodeAt(0)-97)return c;if(f>s.charCodeAt(0)-97)return''}return''};
  l=[...l].sort((a,b)=>at(a)-at(b));l.forEach((p,i)=>{const u=p.u.split(' ')[0];for(let k=i-1;k>=0;k--){const q=l[k],w=q.u.split(' ')[0];if(key(p)===key(q)||u===w&&at(p)-at(q)<=8&&man(p,u)===man(q,u)&&man(p,u.slice(2))===man(q,u.slice(2))){m.set(p,m.get(q)||q);break}}});return m}
-return{again,analysed,middle,after,slip,read:{l:lichess,c:chesscom},file,scan,KIND,sans,drop,flip,FINE}})();
+return{again,analysed,middle,few,ending,after,slip,read:{l:lichess,c:chesscom},file,scan,KIND,sans,drop,flip,FINE}})();
