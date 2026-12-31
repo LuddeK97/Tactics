@@ -1,4 +1,5 @@
 // Touch board. Tap-tap or drag. Uses chess.js (Chess) and PN (piece names).
+const GLOW=[{opacity:.001,easing:'cubic-bezier(.2,.7,.3,1)'},{opacity:1,offset:.11},{opacity:1,offset:.34,easing:'cubic-bezier(.4,0,.6,1)'},{opacity:.001}];
 function Board(el,Chess){
  const PN={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
  const B={fen:null,orient:'w',interactive:false,last:null,onMove:null,sel:null,dests:[],game:null,mark:null};
@@ -50,7 +51,10 @@ function Board(el,Chess){
  B.flip=()=>{B.orient=B.orient==='w'?'b':'w';B.sel=null;B.dests=[];render()};
  B.lock=()=>{B.interactive=false;select(null)};
  B.hint=n=>{B.mark=n;render()};
- B.flash=k=>{el.classList.remove('flash-ok','flash-no','flash-win');void el.offsetWidth;el.classList.add('flash-'+k);clearTimeout(B._ft);B._ft=setTimeout(()=>el.classList.remove('flash-'+k),2400)};
+ let gw=null;
+ B.prime=(k='win')=>{if(!gw)gw=['gwo','gwi'].map(c=>{const e=document.createElement('i');e.className='gw '+c;e.setAttribute('aria-hidden','true');el.appendChild(e);return e});if(gw.k!==k){gw.k=k;gw.forEach((e,i)=>e.className='gw '+(i?'gwi':'gwo')+' '+k)}};
+ B.calmDown=()=>{el.classList.remove('flash-ok','flash-no','flash-win');if(gw)gw.forEach(e=>e.getAnimations().forEach(a=>a.cancel()))};
+ B.flash=(k,q)=>{B.calmDown();if(q){B.prime(k);const t=document.timeline.currentTime;gw.forEach(e=>{const a=e.animate(GLOW,{duration:800});if(t!==null)a.startTime=t});return}void el.offsetWidth;el.classList.add('flash-'+k);clearTimeout(B._ft);B._ft=setTimeout(()=>el.classList.remove('flash-'+k),2400)};
  // the mated king falls over, then a sign pops up on both kings
  B.mate=()=>{const k=grid.querySelector('.mated');if(!k)return false;const a=[k,...el.querySelectorAll('.bdg')];a.forEach(x=>x.classList.remove('mgo'));void k.offsetWidth;a.forEach(x=>x.classList.add('mgo'));return true};
  B.play=u=>finish(u.slice(0,2),u.slice(2,4),u[4],true);
