@@ -7,6 +7,7 @@ Your files and progress stay on your device. No files, names or progress are upl
 ## Third-party parts
 
 - [Stockfish.js](https://github.com/nmrugg/stockfish.js) 10 (`stockfish.js`) and 19.0.2 lite single-threaded (`sf19.js`, `sf19.wasm`, unchanged files), GPL-3.0, see `stockfish-license.txt`
+- [Maia-3](https://github.com/CSSLab/maia3) 5M by the CSSLab, University of Toronto (`maia3.bin`, its numbers rounded to 8 bits; `maia3.c`, `maia3.wasm` and `maia.js` run it), AGPL-3.0, see `maia-license.txt`. In "My mistakes" it plays the opponent the way people of that rating do
 - [chess.js](https://github.com/jhlywa/chess.js), BSD-2-Clause
 - Chess pieces "Staunty" by sadsnake1 (from [lila](https://github.com/lichess-org/lila)), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), cropped and with a darker outline. `pieces.css` stays under that licence. They are the reserve: the app gets the chess.com pieces from chess.com to your phone the first time it is online, they are not in this repository
 - Geist, Newsreader and Montserrat typefaces, SIL Open Font License 1.1

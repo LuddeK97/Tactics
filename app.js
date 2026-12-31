@@ -219,7 +219,7 @@ const DEEP={set:1,train:1,storm:1,knight:1,clock:1,ends:1,find:3,les:3,less:1,fe
 function reveal(v,stay){if(stay&&v!==view)$(VIEWS[view]).classList.add('gl');view=v;for(const k in VIEWS)$(VIEWS[k]).hidden=k!==v;$('tabs').hidden=!hasBar(v)}
 function show(v){token++;const a=view;if(gl)gl.end();if(oBusy)oBusy.stop();if(v!=='run')stopRun();if(v!=='knight')stopKnight();if(v!=='acc')acStop();const slide=a!==v&&!calm();reveal(v,slide);const tab=v==='open'?'tac':v;
  for(const b of $('tabs').children){const on=b.dataset.v===tab;b.classList.toggle('pop',on&&a!==v&&TABS.includes(a)&&TABS.includes(v));b.setAttribute('aria-current',on?'page':'false')}
- if(v!=='find')EG=null;if(v==='ends'){Nova.stop();renderEnds();$('vEnds').querySelector('.scroll').scrollTop=0}if(v!=='les')LE=null;if(v==='less')renderLess();if(v!=='play'){closeAna();if(v!=='find')Nova.stop();stopClock();P=null;scope=null;RN=null;if(v!=='gend')GR=null;mixed=free=allR=false;only=null;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
+ if(v!=='find')EG=null;if(v==='ends'){Nova.stop();renderEnds();$('vEnds').querySelector('.scroll').scrollTop=0}if(v!=='les')LE=null;if(v==='less')renderLess();if(v!=='play'){closeAna();if(v!=='find')Nova.stop();if(!looking)Seek.stop();stopClock();P=null;scope=null;RN=null;if(v!=='gend')GR=null;mixed=free=allR=false;only=null;Engine.clear()}if(v==='tac'&&TABS.includes(a)&&a!=='tac')$('tScroll').scrollTop=0;if(v==='set'&&a==='tac')$('vSet').querySelector('.scroll').scrollTop=0;
  if(slide&&v==='open'&&oAnim)oLate=430;refresh();if(view!==v)return;if(v==='open'&&a!=='open'&&!oBusy)place(a==='play');
  if(slide){if(a==='run'||v==='run'||v==='end'||a==='fend'||v==='fend'||v==='ckend'||v==='gend'||a==='gend')soft(v);else if(TABS.includes(a)&&TABS.includes(v)||[a,v].sort().join()==='home,open')glide(a,v);else if(depth(a)!==depth(v))push(a,v);else soft(v);if(!gl||gl.soft)$(VIEWS[a]).classList.remove('gl')}if(v!=='play'){if(v!=='gend')while(late.length)putMine(...late.pop()),saveMG();look()}}
 const refresh=()=>{if(view==='home')renderHome();else if(view==='open'){if(oAnim){const a=oAnim;oAnim=null;celebrate(a)}else renderOpen()}else if(view==='tac')renderTac();else if(view==='prog')renderProg();else if(view==='set')renderSet();else if(view==='games')renderGames()};
@@ -435,10 +435,12 @@ async function after(fen,depth,ms){const g=new Chess(fen);if(g.isCheckmate())ret
 let wasExtra=null,born=0;
 // a double tap on "Next puzzle" must not land on Hint or Show move, which come to the same place
 const tooSoon=()=>performance.now()-born<350;
-const LR=3;
+const LR=4; // 4: the other side plays what Maia expects. The correct line (pl) is the same as with 3
 // a mistake in the endgame is one move, as in Lichess' "Learn from your mistakes": no line and no other answers, only the ones you added yourself
 const isEnd=p=>isMis(p)&&(!!p.eg||GAMES.few(p.f));
-function warm(){if(isMis(P.p)&&P.p.lr!==LR){delete P.p.pl;delete P.p.pq;delete P.p.wl;delete P.p.qd;P.p.lr=LR}if(isEnd(P.p)){P.p.pl='';P.p.wi=[]}if(isMis(P.p)&&!P.p.j&&!CK&&P.ply===P.k)repl(P.p);if(P.p.j){const E=Best();E.start();E.clear();if(!CK)poAhead(P.p);P.best[0]=E.best(P.fens[0],8,18,4000);P.best[0].E=E;return}if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
+// what was found with an older rule, without Maia or with a rating that was only guessed is looked for again
+function mxFit(p){if(!isMis(p)||!p.j)return;if(p.lr!==LR){if(p.lr!==3){delete p.pl;delete p.pq;delete p.qd}delete p.wl;delete p.wi;delete p.mp;p.lr=LR}else if(p.mp?p.mp.g&&p.y.l&&Math.abs(lvl(p)[1]-p.mp.e[1])>75:p.wi&&!Maia.bad&&!p.guest){delete p.wl;delete p.wi;delete p.mp}if(isEnd(p)){p.pl='';p.wi=[]}}
+function warm(){mxFit(P.p);if(isMis(P.p)&&!P.p.j){delete P.p.pl;delete P.p.wl}if(isMis(P.p)&&!P.p.j&&!CK&&P.ply===P.k)repl(P.p);if(P.p.j){const E=Best();E.start();E.clear();if(!CK)poAhead(P.p);P.best[0]=E.best(P.fens[0],8,18,4000);P.best[0].E=E;return}if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
 const isM=v=>Math.abs(v)>9e4;
 // Lichess' rule for your own mistakes: every move that keeps nearly all of your chances is right, the one from the game never is
 async function goodToo(u,fen){const j=P.best[0],v=P.p.v;if(u===P.p.y.u||!j)return false;const E=j.E,D=GAMES.drop,F=GAMES.FINE;
@@ -591,7 +593,7 @@ const orMerge=(a={},b={})=>{const r={...a};for(const k in b)if(!r[k]||b[k].t>=r[
 const wiAll=(p,l)=>{const o=(MP.or||{})[orKey(p)];if(!o)return l;return[...(l||[]).filter(x=>!o.r.includes(wiId(x))),...o.a.filter(x=>{try{return wiFen(x)===x[5]}catch(e){return false}})]};
 // which ones are asked before the grade: all of them, or in an ordinary book review only your own
 const setAq=()=>{P.aq=P.wi?P.wi.map((x,j)=>j).filter(j=>!P.wi[j].gone&&(repOn()||P.wi[j][4])):[];P.an=P.aq.length;arRow()};
-const RP=new WeakMap(),repl=p=>{if(p.wi)return Promise.resolve(p.wi);let q=RP.get(p);if(!q){q=findRepl(p).catch(()=>null).then(l=>{if(l){p.wi=l;if(!p.guest)touch('pz~'+p.sid+'~'+Math.floor(p.i/CH))}else RP.delete(p);return l});RP.set(p,q)}return q};
+const RP=new WeakMap(),repl=p=>{if(p.wi)return Promise.resolve(p.wi);let q=RP.get(p);if(!q){q=(p.j&&isMis(p)&&!p.guest&&!Maia.bad?mxRepl(p).then(l=>l===false?findRepl(p):l):findRepl(p)).catch(()=>null).then(l=>{if(l){p.wi=l;if(!p.guest)touch('pz~'+p.sid+'~'+Math.floor(p.i/CH))}else RP.delete(p);return l});RP.set(p,q)}return q};
 async function findRepl(p){const D=GAMES.drop,here=()=>P&&P.p===p&&view==='play',out=[];
  // the engine is shared: when something else needs it, the question is dropped and asked again
  const ask=async(fen,n,ms)=>{for(let k=0;k<200&&here();k++){const E=Best();if(!AN&&!document.hidden){E.start();const j=E.best(fen,n,16,ms);while(!j.done&&here())await wait(40);const t=j.sn||[];if(j.done&&t.length&&(!j.dead||j.at>=9))return t;if(!here())return null;if(E.broken&&E===Best())return null}await wait(250)}return null};
@@ -617,15 +619,18 @@ const wiSay=(h,t,c,x)=>{$('wiB').innerHTML='<div class="in"><h2'+(c?' class="'+c
 function arRow(){const n=P.aq.length;$('bNext').textContent=n?'Continue':P.nx;const g=$('pGrades'),h=g.hidden;g.hidden=!!n||P.keep;if(h&&!g.hidden&&!$('fDone').hidden)rise(g)}
 const rise=e=>{if(!calm())e.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.7,.2,1)'})};
 function arMiss(){const j=WI.j;if(!WI.q||P.wiS.has(j)||P.arBad)return;P.arBad=true;if(P.miss||P.help)return;P.keep=false;setGrade(1);if(RN){RN.bad++;if(RN.done&&RN.old!=='gold'){const q=book(RN.q.b.sid).rows.find(q=>q.key===RN.q.key);if(q)setMark(q,'green')}}const d=M.days[dstr()];if(d&&d.ok)d.ok--;touch('meta');const s=$('pMsg').querySelector('.msg span');if(s){const q=ptOf(P.p);s.textContent=q?q[0]:s.textContent.replace(/(First try, no help\. ?)?Next review still.*$/,'')}}
-function wiGo(j){const tr=trail(),mi=poIs();poDrop();board.calmDown();const q=!!P.aq&&P.aq.includes(j);if(q)P.aq=P.aq.filter(x=>x!==j);$('vPlay').classList.remove('wl','wd');$('bWiX').textContent=q||P.ml?'Skip':'Back';$('bWiX').classList.toggle('primary',$('bWiX').textContent==='Back');const x=P.wi[j],g=new Chess(wiFen(x)),m=uciMove(g,x[1]);wTok++;clearTimeout(wyT);if(WY&&!WY.l){WY.k='b';WY.l=WY.b}WI={j,q,f:g.fen(),m,done:false};aDraw('');Engine.clear();const fr=$('fWi').hidden;$('vPlay').classList.add('wi');$('wiB').hidden=$('fWi').hidden=false;$('fDone').hidden=true;$('bWiS').hidden=false;$('fWi').classList.add('two');$('pInfo').scrollTop=0;$('pLeft').textContent=q?(mi?'Other answer ':'Reply ')+(P.an-P.aq.length)+' of '+P.an:'What if '+wiSan(x)+'?';
- wiSay(sideName(foe(P.me))+' plays '+m.san,(P.p.j&&!mi?'After '+label(0,sanOf(P.p.f,P.p.u)).replace(' ','')+'. ':'')+'Find '+sideName(P.me)+'’s best move.','',mi?'<div class="pm">'+mvRow(P.p.f,[...baseMv(x),m])+'</div>':'');if(fr)rise($('fWi'));
+const e6Off=()=>{const e=WI&&WI.e6;if(e&&!e.done)e.E.drop(e)};
+function wiGo(j){const tr=trail(),mi=poIs();poDrop();e6Off();board.calmDown();const q=!!P.aq&&P.aq.includes(j);if(q)P.aq=P.aq.filter(x=>x!==j);$('vPlay').classList.remove('wl','wd');$('bWiX').textContent=q||P.ml?'Skip':'Back';$('bWiX').classList.toggle('primary',$('bWiX').textContent==='Back');const x=P.wi[j],g=new Chess(wiFen(x)),m=uciMove(g,x[1]);wTok++;clearTimeout(wyT);if(WY&&!WY.l){WY.k='b';WY.l=WY.b}WI={j,q,f:g.fen(),m,done:false};aDraw('');Engine.clear();const fr=$('fWi').hidden;$('vPlay').classList.add('wi');$('wiB').hidden=$('fWi').hidden=false;$('fDone').hidden=true;$('bWiS').hidden=false;$('fWi').classList.add('two');$('pInfo').scrollTop=0;$('pLeft').textContent=q?(mi?P.p.mp?'Typical reply ':'Other answer ':'Reply ')+(P.an-P.aq.length)+' of '+P.an:'What if '+wiSan(x)+'?';
+ wiSay(sideName(foe(P.me))+' plays '+m.san,(P.p.j&&!mi?'After '+label(0,sanOf(P.p.f,P.p.u)).replace(' ','')+'. ':'')+(mi?mxPct(P.p,x[1],' play this. ',' plays this. '):'')+'Find '+sideName(P.me)+'’s best move.','',mi?'<div class="pm">'+mvRow(P.p.f,[...baseMv(x),m])+'</div>':'');if(fr)rise($('fWi'));
  const W=WI,b=wiFen(x),go=()=>{if(WI!==W)return;wiSet(m);moveSfx()};if(board.fen===b||calm()||document.documentElement.classList.contains('noslide'))return go();board.onMove=null;const bm=baseMv(x),my=bm[bm.length-1];WFR=tr;const s=way(bm),st=s&&s.length>1?Math.min(190,900/(s.length-1)):190;
  // the moves are taken back one at a time, the board rests on your move, and then comes the next reply
  const T=board.set(b,{steps:s,beat:[st,st*.95]});let t1=0,t2=0;
  // a tap on the board or Show move does not wait for it
  const fast=W.fast=()=>{clearTimeout(t1);clearTimeout(t2);W.fast=null;go()};board.onBusy=fast;t1=setTimeout(()=>{if(WI!==W)return;board.set(b,{last:[my.from,my.to]});board.onBusy=fast},T);t2=setTimeout(fast,T+350)}
-function wiSet(anim){const W=WI;board.set(W.f,{last:[W.m.from,W.m.to],anim,interactive:true});board.onMove=wiMove}
-function wiMove(m){const W=WI,x=P.wi[W.j],u=m.from+m.to+(m.promotion||''),L=x[2].split(' ');moveSfx();board.lock();if(L.includes(u)||m.san.includes('#')){W.a1=m;if(poIs()&&!m.san.includes('#'))return wlGo(W,m,u);W.a=m;W.e=board.fen;fx1('right');const best=uciMove(new Chess(W.f),L[0]).san;
+function wiSet(anim){const W=WI;board.set(W.f,{last:[W.m.from,W.m.to],anim,interactive:true});board.onMove=wiMove;if(poIs()&&!W.e6){const E=Best();E.start();W.e6=E.best(W.f,6,18,1500);W.e6.E=E}}
+async function wiMove(m){const W=WI,x=P.wi[W.j],u=m.from+m.to+(m.promotion||''),L=x[2].split(' ');moveSfx();board.lock();
+ if(poIs()&&!L.includes(u)&&!m.san.includes('#')){const slow=setTimeout(()=>{if(WI===W)wiSay('Evaluating '+m.san,'','',$('wiB').querySelector('.pm')?.outerHTML||'')},300),g=await poGood(u,board.fen,W.e6,W.f,()=>WI!==W);clearTimeout(slow);if(WI!==W)return;if(g){L.push(u);x[2]+=' '+u;const y=(P.p.wi||[]).find(y=>y[1]===x[1]);if(y&&y!==x)poKeep(P.p,'wi',P.p.wi.map(z=>z===y?Object.assign(z.slice(),{2:x[2]}):z))}}
+ if(L.includes(u)||m.san.includes('#')){W.a1=m;if(poIs()&&!m.san.includes('#'))return wlGo(W,m,u);W.a=m;W.e=board.fen;fx1('right');const best=uciMove(new Chess(W.f),L[0]).san;
   wiDone(W,u===L[0]||m.san.includes('#')?'Right, '+m.san:m.san+' works too',(u===L[0]||m.san.includes('#')?'':'The clearest is '+best+'. ')+x[3]);if(board.mate()&&M.set.fall)sfx('mate');return}
  arMiss();sfx('no');board.flash('no');board.tint('bd');wiSay('Not '+m.san,'Try again. '+'Find '+sideName(P.me)+'’s best move.','no',poIs()?'<div class="pm">'+mvRow(P.p.f,[...baseMv(x),W.m])+'</div>':'');setTimeout(()=>{if(WI===W&&!W.done)wiSet({from:m.to,to:m.from})},450)}
 // the answer is beaten: the words, Analyse, and the way on
@@ -633,7 +638,7 @@ function wiDone(W,h,t){{W.done=true;$('vPlay').classList.add('wd');P.wiS.add(W.j
   wiSay(h,t,'',(mi?'<div class="pm">'+mvRow(P.p.f,wiLine().m)+'</div>':'')+wiWc());$('bWiS').hidden=true;$('fWi').classList.remove('two');if(P.aq||P.ml){$('bWiX').textContent='Continue';$('bWiX').classList.add('primary');if(!P.ml&&!P.aq.length){arRow();$('fWi').hidden=true;$('fDone').hidden=false;$('vPlay').classList.add('wl');rise($('fDone'))}}}}
 $('wiB').onclick=e=>{const b=e.target.closest('[data-j]');if(b&&WI)wiGo(+b.dataset.j)};
 $('bWiS').onclick=()=>{if(PO){if(!PO.busy&&board.interactive){PO.shown=true;poMiss(PO.i);board.play(uciOf(PO.L.m[PO.i]))}return}if(WI&&WI.fast)WI.fast();if(WI&&!WI.done&&board.interactive){arMiss();board.play(P.wi[WI.j][2].split(' ')[0])}};
-function wiOff(){if(!WI)return;WI=null;P.ml=false;$('vPlay').classList.remove('wi','wl','wd');$('wiB').hidden=$('fWi').hidden=true}
+function wiOff(){if(!WI)return;e6Off();WI=null;P.ml=false;$('vPlay').classList.remove('wi','wl','wd');$('wiB').hidden=$('fWi').hidden=true}
 function wiEnd(){const tr=trail();const f=!WI||!WI.done||$('fDone').hidden;wiOff();for(const b of $('wiR').querySelectorAll('[data-j]'))b.style.borderColor=P.wiS.has(+b.dataset.j)?'#4fae74':'';$('fDone').hidden=false;if(P.aq)arRow();$('pLeft').textContent=P.left;$('pInfo').scrollTop=0;if(f)rise($('fDone'));rise($('pAfter'));if(WY)WY.at=-9;WFR=tr;viewAt(P.u.length)}
 $('bWiX').onclick=()=>{const w=PO?PO.w:WI;if(w&&P.aq&&P.aq.length)return wiGo(P.aq[0]);if(w&&P.ml)return mlGo();PO?poEnd():wiEnd()};
 
@@ -763,7 +768,9 @@ async function refute(u){const Q=P,R=Q.rf=Q.rf||{};if(R[u])return R[u];const g=n
 let PO=null; // {L: the line from the start of the puzzle (f positions, m moves, say), i: moves played, bad: the ones of mine that went wrong, busy, w: the other answer it belongs to (WI), sub: the text under the title, t1: timer, fast: what a tap does not wait for, j: what the engine says about the position}
 const uciOf=m=>m.from+m.to+(m.promotion||''),poGain=(L,n)=>{const me=L.f[0].split(' ')[1];let s=0;for(const m of L.m.slice(0,n))s+=(m.color===me?1:-1)*((m.captured?VAL[m.captured]:0)+(m.promotion?VAL[m.promotion]-1:0));return s},poMate=L=>L.m[L.m.length-1].san.includes('#');
 // the engine is shared: a question that was dropped is asked again. null: no answer
-async function poAsk(f){const Q=P;let r=null;for(let t=0;t<14&&!(r&&r.pv&&r.pv.length);t++){if(P!==Q)return null;const E=Best();E.start();r=await E.eval(f,18,800);if(P!==Q)return null;if(!r)await wait(150)}return r&&r.pv&&r.pv.length?r:null}
+// It is asked in the background while you think, so it may take its time; Seek is a second engine, so nothing on the board has to wait
+const ups=p=>!!P&&view==='play'&&(P.p===p||P.nxt===p),bEng=()=>looking||novaBad||Seek.broken?Best():Seek;
+async function poAsk(f,p=P.p,ms=1100){for(let t=0;t<40;t++){if(!ups(p))return null;const E=bEng();if(!(AN&&E===Best())&&!document.hidden){E.start();const r=await E.eval(f,22,ms);if(r&&r.pv&&r.pv.length)return r}await wait(150)}return null}
 // where the line ends: at mate, or where the most has been won, nothing is taken for two half moves and it is not taken back later. A small thing far away does not count. 0: nothing to play out after move number min; -1: not seen far enough yet
 const poHit=m=>!!m&&!!(m.captured||m.promotion),poSums=(M,me)=>{const S=[0];for(const m of M)S.push(S[S.length-1]+(m.color===me?1:-1)*((m.captured?VAL[m.captured]:0)+(m.promotion?VAL[m.promotion]-1:0)));return S};
 function poCut(f,us,min){const M=aSans(f,us,16),S=poSums(M,f.split(' ')[1]),h=i=>poHit(M[i]),mt=M.findIndex(m=>m.san.includes('#')),calm=n=>h(n-1)&&!h(n)&&!h(n+1);if(mt>=0&&mt<11)return mt+1>min?mt+1:0;if(M.length<14)return -1;
@@ -773,31 +780,82 @@ function poCut(f,us,min){const M=aSans(f,us,16),S=poSums(M,f.split(' ')[1]),h=i=
 // nothing is won by force: the best moves go on for three or four moves of mine and stop where it is quiet. a: at least so many half moves
 function poRest(f,us,v,a=5){const M=aSans(f,us,16),S=poSums(M,f.split(' ')[1]),h=i=>poHit(M[i]),c=[7,9,5].filter(n=>n>=a&&n<=M.length),n=c.find(n=>!h(n-1)&&!h(n)&&!h(n+1)&&S[n]>=0)||c.find(n=>!h(n)&&S[n]>=0)||c.find(n=>!h(n))||(a>5&&a<=M.length?a:0);if(!n)return null;const L=whyLine(f,us.slice(0,n),v,false,true),b=f.split(' ')[1]==='b';L.q=true;L.say=aSay(v.mate!==undefined?{m:b?-v.mate:v.mate}:{c:b?-v.cp:v.cp});return L}
 // null: nothing to play out; undefined: interrupted. Where the saved line stops the engine carries on
-async function poLine(us,v,min=2,o){const p=P.p;for(let k=0;;k++){if(o)o.us=us;const n=poCut(p.f,us,min);if(n>0)return whyLine(p.f,us.slice(0,n),v,false,true);if(!n||k>3)return null;const f=playOn(p.f,...us);if(new Chess(f).isGameOver())return null;const r=await poAsk(f);if(!r)return;us=[...us,...r.pv.slice(0,8)]}}
+async function poLine(us,v,min=2,o,p=P.p){let twice=false;for(let k=0;;k++){if(o)o.us=us;const n=poCut(p.f,us,min);if(n>0)return whyLine(p.f,us.slice(0,n),v,false,true);if(k>4)return null;
+  // the score says that much is won, but the line does not show it: one longer look at how
+  if(!n){if(twice||min!==2||!(v.mate>0||v.cp>=250))return null;twice=true;const h=us.slice(0,2),f=playOn(p.f,...h);if(new Chess(f).isGameOver())return null;const r=await poAsk(f,p,2600);if(!r)return;us=[...h,...r.pv];continue}
+  const f=playOn(p.f,...us);if(new Chess(f).isGameOver())return null;const r=await poAsk(f,p);if(!r)return;us=[...us,...r.pv.slice(0,8)]}}
 const poKeep=(p,k,v)=>{p[k]=v;touch('pz~'+p.sid+'~'+Math.floor(p.i/CH))};
 // found while you think and kept on the card (pl, '' = nothing to win), so the line is the same every time
-const PF=new WeakMap(),poFind=p=>{if(p.pl!==undefined)return Promise.resolve(p.pl?whyLine(p.f,p.pl.split(' '),p.v,false,true):null);let q=PF.get(p);if(!q){const o={};q=poLine([p.u,...(p.n||'').split(' ').filter(Boolean)],p.v,2,o).catch(()=>undefined).then(L=>{if(L===undefined){PF.delete(p);return null}const R=L?null:poRest(p.f,o.us,p.v);if(R)p.pq=R.m.map(uciOf).join(' ');poKeep(p,'pl',L?L.m.map(uciOf).join(' '):'');return L});PF.set(p,q)}return q};
-// the same for the other answers: wl {answer: [score, the line]}
-const WF=new WeakMap(),wlFind=(p,x)=>{const k=x[1],best=x[2].split(' ')[0],o=(p.wl||{})[k];if(o&&(!o[1]||o[1].split(' ')[2]===best))return Promise.resolve(o[1]?whyLine(p.f,o[1].split(' '),wlV(o[0]),false,true):null);
- const M=WF.get(p)||WF.set(p,new Map()).get(p),id=k+best;let q=M.get(id);if(!q){q=(async()=>{const r=await poAsk(playOn(p.f,p.u,k));if(!r)return;const v=r.mate!==undefined?{mate:r.mate+(r.mate>0?1:0)}:{cp:r.cp},L=await poLine([p.u,k,...(r.pv[0]===best?r.pv.slice(0,10):[best])],v,3);if(L===undefined)return;poKeep(p,'wl',{...p.wl,[k]:[v.mate!==undefined?'m'+v.mate:v.cp,L?L.m.map(uciOf).join(' '):'']});return L})().catch(()=>undefined).then(L=>{if(L===undefined)M.delete(id);return L||null});M.set(id,q)}return q},wlV=s=>typeof s==='string'?{mate:+s.slice(1)}:{cp:s};
+const PF=new WeakMap(),poFind=p=>{if(p.pl!==undefined)return Promise.resolve(p.pl?whyLine(p.f,p.pl.split(' '),p.v,false,true):null);let q=PF.get(p);if(!q){const o={};q=poLine([p.u,...(p.n||'').split(' ').filter(Boolean)],p.v,2,o,p).catch(()=>undefined).then(L=>{if(L===undefined){PF.delete(p);return null}const R=L?null:poRest(p.f,o.us,p.v);if(R)p.pq=R.m.map(uciOf).join(' ');poKeep(p,'pl',L?L.m.map(uciOf).join(' '):'');return L});PF.set(p,q)}return q};
+// ----- the other side plays like people of its rating (Maia), you play Stockfish's best
+// ratings of both as they would be at Lichess: [yours, the opponent's]. Not known: the middle of your other games
+const lvl=p=>{const T=y=>y.l.map(r=>GAMES.level(r,y.w,y.v));if(p.y.l)return T(p.y);const a=(PZ.mine||[]).filter(x=>x.y&&x.y.l).map(x=>T(x.y)[0]).sort((a,b)=>a-b),m=a.length?a[a.length>>1]:1500;return[m,m]};
+// games that were read before the app kept the ratings: ask for them once. y.l = 0: there are none
+let lvP=null,lvT=0;function levels(){if(lvP)return lvP;const a=(PZ.mine||[]).filter(p=>p.j&&p.y.l===undefined&&(p.y.w==='l'||p.y.w==='c')),id=p=>p.id.slice(1,p.id.lastIndexOf('-')),T=new Set(),put=(p,l)=>{p.y.l=l&&l[0]&&l[1]?l:0;T.add('pz~mine~'+Math.floor(p.i/CH))},turn=(p,r)=>r&&(p.f.split(' ')[1]==='w'?r:[r[1],r[0]]);
+ for(const p of a){const g=MG.find(g=>g.i===id(p));if(g&&g.l)put(p,g.l)}const l=a.filter(p=>p.y.l===undefined);if(!l.length||inClaude()||navigator.onLine===false||Date.now()-lvT<6e4){if(T.size)touch(...T);return Promise.resolve()}lvT=Date.now();
+ return lvP=(async()=>{const L=l.filter(p=>p.y.w==='l'),I=[...new Set(L.map(id))].map(i=>i.slice(1));try{for(let k=0;k<I.length;k+=300){const c=new Set(I.slice(k,k+300)),R=await GAMES.rated([...c]);for(const p of L)if(c.has(id(p).slice(1)))put(p,turn(p,R[id(p)]))}}catch(e){}
+  const u=(MI.a.c||GM.a.c||{}).u,C=l.filter(p=>p.y.w==='c'),ym=p=>new Date(p.y.t*1000).toISOString().slice(0,7).replace('-','/');if(u)try{for(const m of[...new Set(C.map(ym))].sort().reverse().slice(0,24)){const R=await GAMES.ratedC(u,m);for(const p of C)if(ym(p)===m)put(p,turn(p,R[id(p)]))}}catch(e){}
+  if(T.size)touch(...T)})().catch(()=>{}).then(()=>{lvP=null})}
+// the positions of the game before the mistake, newest first: Maia plays better when it sees how things came about
+const before=p=>{const g=MG.find(g=>g.i===p.id.slice(1,p.id.lastIndexOf('-')));if(!g)return[];const c=new Chess(),F=[c.fen()];for(const s of g.m.split(' ').slice(0,plyOf(p))){try{if(!c.move(s))return[]}catch(e){return[]}F.unshift(c.fen())}return F[0].split(' ')[0]===p.f.split(' ')[0]?F.slice(1,8):[]};
+// what the other side plays, [[move, how likely]…], the most likely first. F: the positions, newest first. null: Maia does not answer
+async function mxAsk(F,e){const m=new Chess(F[0]).moves({verbose:true}).map(uciOf),x=m.length?await Maia.ask(F,m,e[1],e[0]):null;return x&&m.map((u,i)=>[u,x[i]]).sort((a,b)=>b[1]-a[1])}
+const mxTop=async(p,f,n,ms)=>{for(let t=0;t<40&&ups(p);t++){const E=bEng();if(!(AN&&E===Best())&&!document.hidden){E.start();const j=E.best(f,n,18,ms);while(!j.done&&ups(p))await wait(30);const l=j.sn||[];if(j.done&&l.length&&(!j.dead||j.at>=9))return l}await wait(150)}return null};
+// your right move is played: up to three answers that at least one in ten would play. The best answer is not one of them, it comes last as the correct line. The most likely one always counts, the others when they are a mistake to punish or when only a few moves of yours are right.
+// Kept on the card: wi (the answers) and mp {e: ratings as at Lichess, r: the opponent's rating as shown, g: guessed, m: {answer: percent}}. false: no Maia, null: interrupted
+async function mxRepl(p){const D=GAMES.drop,f=playOn(p.f,p.u);if(new Chess(f).isGameOver())return[];if(p.y.l===undefined&&levels())await Promise.race([levels(),wait(1500)]);
+ const e=lvl(p),T=await mxAsk([f,p.f,...before(p)],e);if(!ups(p))return null;if(!T)return false;
+ if(!p.n){const r=await poAsk(f,p);if(!r)return null;p.n=r.pv.slice(0,8).join(' ')}
+ let tried=0;const top=p.n.split(' ')[0],m={},out=[];for(const[u,x]of T)if(x>=.005||u===top)m[u]=Math.round(100*x);const mp={e,r:p.y.l?p.y.l[1]:0,g:p.y.l?0:1,m};
+ for(const[u,x]of T.slice(0,7)){if(x<.095||out.length>2)break;if(u===top)continue;const g=new Chess(f),q=uciMove(g,u);if(g.isGameOver())continue;const h=g.fen(),A=await mxTop(p,h,6,700);if(!A)return null;
+  const ok=A.filter(y=>D(A[0],y)<=GAMES.FINE),b=ok[0].pv[0],slip=D(A[0],p.v)>=.07;if(out.length+tried&&(A.length>1&&ok.length===A.length||ok.length>3&&!slip))continue;tried=1;
+  const w=[0,u,ok.map(y=>y.pv[0]).join(' '),whyLine(h,ok[0].pv,ok[0],false).say.replace('a rook and a rook','two rooks').replace('a queen and a queen','two queens')+'.'];
+  // a forced or plain recapture is only worth it when the game goes on from there
+  if(A.length<2||q.captured&&b.slice(2,4)===u.slice(2,4)){p.mp=mp;const L=await wlFind(p,w);if(!ups(p))return null;if(!L||L.q){tried=0;continue}}
+  out.push(w)}
+ p.mp=mp;return out}
+// how many people play this move, in words
+const mxPct=(p,u,many,one)=>{if(!p.mp)return'';const n=p.mp.m[u]||0,r=p.mp.r&&Math.round(p.mp.r/50)*50;return n?n+' % of '+(r?r+'-rated players':'players at your level')+many:(r?'Hardly any '+r+'-rated player':'Hardly anyone at your level')+one};
+// a line that is still being found: past(n) waits until it is longer than n half moves or finished
+const mxRun=f=>{let w=[];const R={us:null,v:null,fin:false,L:undefined},tick=()=>{const a=w;w=[];a.forEach(r=>r())};R.past=async n=>{while(!R.fin&&!(R.us&&R.us.length>n))await new Promise(r=>w.push(r))};R.all=f((us,v)=>{R.us=us.slice();R.v=v;tick()}).catch(()=>undefined).then(L=>{R.fin=true;R.L=L;tick();return L});return R};
+// us: the moves so far, the last one is yours; v: the score before it; pv: what Stockfish sees after it. The line goes on while something can be won by force or pieces are being traded, and up to a mistake of the other side within its next three moves that you can use. null: it ends where it is, undefined: interrupted
+async function mxLine(p,us,v,pv,tell){us=us.slice();const D=GAMES.drop,H=before(p),F=[p.f],g=new Chess(p.f),e=p.mp.e,sc0=v;let sc=v,won=false,mv=null,stop=0,scS=v;for(const u of us){mv=uciMove(g,u);F.unshift(g.fen())}
+ // stop: so far nothing happens after that many half moves. What comes then is only kept when a mistake turns up
+ for(;;){const n=us.length;if(g.isGameOver()){won=g.isCheckmate();if(won)stop=0;break}
+  if(!pv||!pv.length){const r=await poAsk(F[0],p,900);if(!r)return;pv=r.pv;sc=r.mate!==undefined?{mate:-r.mate}:{cp:-r.cp}}
+  let c=poCut(p.f,[...us,...pv],3);for(let k=0;c<0&&k<2&&!stop;k++){const h=playOn(p.f,...us,...pv);if(new Chess(h).isGameOver())break;const r=await poAsk(h,p,900);if(!r)return;pv=[...pv,...r.pv.slice(0,8)];c=poCut(p.f,[...us,...pv],3)}
+  if(c>0&&c<=n){won=true;stop=0;break}if(n>=11)break;if(c>0&&stop){stop=0;if(tell)tell(us,sc0)}
+  const T=await mxAsk([...F,...H],e);if(!T)return;const r=uciMove(g,T[0][0]);if(g.isGameOver())break;const f=g.fen();if(!(c>0)&&!stop){stop=n;scS=sc}const A=await poAsk(f,p,stop?600:900);if(!A)return;
+  if(stop){if(D(A,sc)>=.07||n===stop&&mv.captured&&r.captured&&r.to===mv.to)stop=0;else if(n>=7)break}
+  us.push(T[0][0],A.pv[0]);F.unshift(f);mv=uciMove(g,A.pv[0]);F.unshift(g.fen());pv=A.pv.slice(1);sc=A;if(tell&&!stop)tell(us,sc0)}
+ if(stop){us=us.slice(0,stop);sc=scS}
+ if(us.length<=3)return null;const L=whyLine(p.f,us,sc0,false,true);if(!won){L.q=true;const b=p.f.split(' ')[1]==='b';L.say=aSay(sc.mate!==undefined?{m:b?-sc.mate:sc.mate}:{c:b?-sc.cp:sc.cp})}return L}
+// the same for the other answers: wl {answer: [score, the line, 1 when nothing was won in it]}
+const WF=new WeakMap(),wlRun=(p,x)=>{const k=x[1],best=x[2].split(' ')[0],o=(p.wl||{})[k];if(o&&(!o[1]||o[1].split(' ')[2]===best)){const L=o[1]?whyLine(p.f,o[1].split(' '),wlV(o[0]),false,true):null;if(L&&o[2]){L.q=true;L.say=o[3]||L.say}return{fin:true,L,past:async()=>{},all:Promise.resolve(L)}}
+ const M=WF.get(p)||WF.set(p,new Map()).get(p),id=k+best;let R=M.get(id);if(!R){R=mxRun(async tell=>{const r=await poAsk(playOn(p.f,p.u,k),p);if(!r)return;const v=r.mate!==undefined?{mate:r.mate+(r.mate>0?1:0)}:{cp:r.cp},same=r.pv[0]===best,L=p.mp?await mxLine(p,[p.u,k,best],v,same?r.pv.slice(1):null,tell):await poLine([p.u,k,...(same?r.pv.slice(0,10):[best])],v,3,undefined,p);if(L===undefined)return;poKeep(p,'wl',{...p.wl,[k]:[v.mate!==undefined?'m'+v.mate:v.cp,L?L.m.map(uciOf).join(' '):'',...(L&&L.q?[1,L.say]:[])]});return L});R.all.then(L=>{if(L===undefined)M.delete(id)});M.set(id,R)}return R},wlFind=(p,x)=>wlRun(p,x).all.then(L=>L||null),wlV=s=>typeof s==='string'?{mate:+s.slice(1)}:{cp:s};
+// the line of O as far as it is known, longer than n half moves or finished
+const poGrow=async(O,n)=>{const p=P.p,R=O.run;await R.past(n);return R.fin?R.L||null:whyLine(p.f,R.us,R.v,false,true)};
 const poIs=()=>isMis(P.p)&&P.p.j&&P.p.v&&!P.p.guest&&!CK,poAny=p=>p.pl!==''||poOther(p)!==false,brN=p=>{const l=p.wi&&wiAll(p,p.wi);return l?l.length:null},brCan=()=>poIs()&&!P.sol&&P.u[0]===P.p.u&&brN(P.p)>0&&!board.game.isGameOver(),poCan=()=>poIs()&&!P.sol&&poAny(P.p)&&!board.game.isGameOver();
 // the best line is always played, except in endgames, where one move is all, as at Lichess. When it wins nothing by force it goes on for some of the best moves (pq)
 function poOther(p){return!isEnd(p)}
 async function poQuiet(p,f){return isEnd(p)?null:f()}
 // all of it is worked out while you think: the line, the other answers, and their lines
-async function poAhead(p){if(isEnd(p))return;const on=()=>P&&P.p===p;const l=await repl(p);if(!on()||!isMis(p)||p.guest||!p.v)return;for(const[j,x]of(wiAll(p,l||[])||[]).entries()){if(j===1)await poFind(p);if(!on())return;await wlFind(p,x);if(!on())return}await poFind(p)}
+async function poAhead(p){if(P&&P.p===p&&p.y&&p.y.l===undefined)levels();await poAll(p);const n=nextUp();if(P&&P.p===p&&n&&n!==p&&isMis(n)&&n.j&&!n.guest&&!CK){P.nxt=n;mxFit(n);await poAll(n)}}
+async function poAll(p){if(isEnd(p))return;const l=await repl(p);if(!ups(p)||!isMis(p)||p.guest||!p.v)return;for(const[j,x]of(wiAll(p,l||[])||[]).entries()){if(j===1)await poFind(p);if(!ups(p))return;await wlFind(p,x);if(!ups(p))return}await poFind(p)}
+// the puzzle after this one, if it is known already: it gets ready while you are busy with this one
+const nextUp=()=>!P||CK?null:GR?GR.l[GR.i+1]:RN?RN.l[RN.i+1]:free||only==='xrev'?null:nextPuzzle(P.p);
 const KEEP=L=>L&&L.q?'Keep going with the best moves.':L&&poMate(L)?'Keep going until it is mate.':'Keep going until you have won something.';
-function poOpen(){const O=PO={L:null,i:1,v:P.p.v,bad:new Set(),busy:true,sub:($('pMsg').querySelector('.msg span')||{}).textContent||''},V=$('vPlay'),fr=$('fWi').hidden;clearTimeout(wyT);wTok++;board.onMove=null;
+function poOpen(){const O=PO={L:null,i:1,v:P.p.v,bad:new Set(),busy:true,sub:($('pMsg').querySelector('.msg span')||{}).textContent||''},V=$('vPlay'),fr=$('fWi').hidden,b0=P.best[0];if(b0&&b0.E&&!b0.done)b0.E.drop(b0);clearTimeout(wyT);wTok++;board.onMove=null;
  V.classList.remove('wl','wd');V.classList.add('wi','po');$('wiB').hidden=$('fWi').hidden=false;$('fDone').hidden=true;$('pInfo').scrollTop=0;poFoot();if(fr)rise($('fWi'));$('wiB').innerHTML='';return O}
 // your right move is the point where everything branches: the other answers one after the other, and the correct line last. Not found in time: the line first, as with another good move
 async function brGo(){const p=P.p,O=poOpen(),t=Date.now();P.ml=true;let done=false,said=false;repl(p).then(()=>done=true);poSay('Good move','');
- while(PO===O&&!P.aq&&!done&&Date.now()-t<4000){if(!said&&Date.now()-t>250){said=true;poSay('Good move','Looking for '+sideName(foe(P.me))+'’s other answers…')}await wait(30)}
+ while(PO===O&&!P.aq&&!done&&Date.now()-t<6000){if(!said&&Date.now()-t>250){said=true;poSay('Good move','Looking for '+sideName(foe(P.me))+'’s other answers…')}await wait(30)}
  if(PO!==O)return;if(P.aq&&P.aq.length)return poWait(Math.max(said?200:350,560-(Date.now()-t)),()=>P.aq.length?wiGo(P.aq[0]):mlGo());P.ml=false;poDrop();poStart()}
 // back to your move the way it came, a short rest, and then the correct line
-function mlGo(){const tr=trail(),b=P.fens[1],my=P.mv[0];P.ml=false;poDrop();board.calmDown();aDraw('');Engine.clear();WI=null;$('pLeft').textContent=poAny(P.p)?'Correct line':P.left;let T=0;
+function mlGo(){const tr=trail(),b=P.fens[1],my=P.mv[0];P.ml=false;poDrop();e6Off();board.calmDown();aDraw('');Engine.clear();WI=null;$('pLeft').textContent=poAny(P.p)?P.p.mp?'Best defence':'Correct line':P.left;let T=0;
  if(board.fen!==b){board.onMove=null;if(calm()||document.documentElement.classList.contains('noslide'))board.set(b,{last:[my.from,my.to]});else{WFR=tr;const s=way(P.mv.slice(0,1)),st=s&&s.length>1?Math.min(190,900/(s.length-1)):190;T=board.set(b,{steps:s,beat:[st,st*.95]})||0;const Q=P;setTimeout(()=>{if(P===Q&&PO&&!PO.w&&PO.i===1&&PO.back)board.set(b,{last:[my.from,my.to]}),PO.fast&&(board.onBusy=PO.fast)},T)}}
  poStart(T+350)}
-async function poStart(T=0){const p=P.p,O=poOpen(),main=P.u[0]===p.u,h=T&&poAny(p)?'Now the correct line':'Good move';O.back=!!T;
+async function poStart(T=0){const p=P.p,O=poOpen(),main=P.u[0]===p.u,h=T&&poAny(p)?p.mp?'Now the best defence':'Now the correct line':'Good move';O.back=!!T;
  const t=Date.now();if(main&&p.pl)O.L=await poFind(p);else{poSay(h,'');const n=setTimeout(()=>{if(PO===O&&!O.L)poSay(h,'Looking at how it goes on…')},250),o={};let L=main?await poFind(p):await poLine([P.u[0]],p.v,2,o);if(!L&&PO===O)L=await poQuiet(p,()=>main?p.pq?poRest(p.f,p.pq.split(' '),p.v,p.pq.split(' ').length):null:o.us?poRest(p.f,o.us,p.v):null);clearTimeout(n);if(PO!==O)return;O.L=L}
  if(PO!==O)return;const w=Date.now()-t;if(!O.L)return T?poWait(Math.max(0,T-w),()=>{board.set(P.fens[1],{last:[P.mv[0].from,P.mv[0].to]});poEnd()}):poEnd();poSay(h,KEEP(O.L));poWait(Math.max(350,560-w,T-w),poFoe)}
 function poFoot(){$('fWi').classList.add('two');$('bWiS').hidden=false;$('bWiS').disabled=true;$('bWiX').textContent='Skip the rest';$('bWiX').classList.remove('primary')}
@@ -808,17 +866,22 @@ const mvRow=(f,M)=>{const b0=f.split(' ')[1]==='b'?1:0;return M.map((m,i)=>'<b>'
 function poMvs(){const O=PO,e=$('wiB').querySelector('.pm'),M=O.L?O.L.m.slice(0,O.i):[];if(!e)return;const n=e.children.length;if(M.length>n)e.insertAdjacentHTML('beforeend',M.map((m,i)=>mvRow(P.p.f,M.slice(0,i+1)).split('</b>')[i]+'</b>').slice(n).join('').replaceAll('<b>','<b class="n">'))}
 // the panel stays where it is, and the words change only when there is something new to say
 function poSay(h,t,c){const b=$('wiB'),e=b.querySelector('.in'),n='<div class="in"><h2'+(c?' class="'+c+'"':'')+'>'+esc(h)+'</h2><p>'+(esc(t)||'&nbsp;')+'</p></div>';if(!b.querySelector('.pm'))b.innerHTML=n+'<div class="pm"></div>';else if(e._k!==h+'|'+t)e.outerHTML=n;b.querySelector('.in')._k=h+'|'+t;poMvs()}
-function poFoe(){const O=PO,L=O.L;if(O.i>=L.m.length)return poEnd(true);const m=L.m[O.i];O.i++;const last=O.i>=L.m.length;board.set(L.f[O.i],{last:[m.from,m.to],anim:m,interactive:!last});moveSfx();poSay('Your move',KEEP(L));if(last)return poLast(260);O.busy=false;$('bWiS').disabled=false;board.onMove=poMove;const E=Best();E.start();O.j=E.best(L.f[O.i],6,18,1500);O.j.E=E}
+function poFoe(){const O=PO,L=O.L;if(O.i>=L.m.length)return poEnd(true);const m=L.m[O.i];O.i++;const last=O.i>=L.m.length;board.set(L.f[O.i],{last:[m.from,m.to],anim:m,interactive:!last});moveSfx();if(O.i===2&&!O.w&&P.p.mp&&P.u[0]===P.p.u)poSay(sideName(foe(P.me))+' plays '+m.san,poMate(L)?'The best defence. '+KEEP(L):(P.p.mp.m[uciOf(m)]>=Math.max(9,...Object.values(P.p.mp.m))?'The best and most common defence. ':'The best defence. ')+mxPct(P.p,uciOf(m),' find it.',' finds it.'));else poSay('Your move',KEEP(L));if(last)return poLast(260);O.busy=false;$('bWiS').disabled=false;board.onMove=poMove;const E=Best();E.start();O.j=E.best(L.f[O.i],6,18,1500);O.j.E=E}
 const poQuit=()=>{const j=PO&&PO.j;if(j&&!j.done)j.E.drop(j)};
 // the same measure as for your first move: {pv, v} when it is just as good
-async function poGood(u,h){const O=PO,D=GAMES.drop,F=GAMES.FINE,j=O.j,V=x=>x.mate!==undefined?{mate:x.mate}:{cp:x.cp};for(let t=0;t<600&&j&&!j.done&&j.at<9;t+=30){await wait(30);if(PO!==O)return}
+async function poGood(u,h,j=PO.j,f0=PO.L.f[PO.i],gone=(O=>()=>PO!==O)(PO)){const D=GAMES.drop,F=GAMES.FINE,V=x=>x.mate!==undefined?{mate:x.mate}:{cp:x.cp};for(let t=0;t<900&&j&&!j.done&&j.at<12;t+=30){const s=j.at>=9&&j.sn||[],y=s.length&&(s.find(x=>x.pv[0]===u)||s[s.length-1]);if(y&&D(s[0],y)>4*F)break;await wait(30);if(gone())return}
  const l=j&&j.at>=9&&j.sn||[],m=l.find(x=>x.pv[0]===u);if(l.length){const d=D(l[0],m||l[l.length-1]),far=j.at>=12?2.5:4;if(d>far*F)return null;if(m&&j.at>=12&&d<F/4)return{pv:m.pv,v:V(m)}}
- poQuit();let a=null,b=null;for(let k=0;k<6&&!(a&&b)&&PO===O;k++){a=a||await Best().eval(O.L.f[O.i],16,600);if(PO!==O)return;b=b||await Best().eval(h,16,600);if(!a||!b)await wait(120)}
+ if(j&&!j.done)j.E.drop(j);let a=null,b=null;for(let k=0;k<6&&!(a&&b)&&!gone();k++){a=a||await Best().eval(f0,16,600);if(gone())return;b=b||await Best().eval(h,16,600);if(!a||!b)await wait(120)}
  if(!a||!b)return null;const v=b.mate!==undefined?{mate:-b.mate}:{cp:-b.cp};return D(a,v)<=F?{pv:[u,...(b.pv||[])],v}:null}
 async function poMove(m){const O=PO,L=O.L,i=O.i,u=uciOf(m),id=uciOf(L.m[i]),head=L.m.slice(0,i).map(uciOf),shown=O.shown;O.shown=false;moveSfx();board.lock();aDraw('');O.busy=true;$('bWiS').disabled=true;let nl=u===id?L:null,also=false;
  if(!nl&&m.san.includes('#'))nl=whyLine(P.p.f,[...head,u],{mate:1},false,true);
  if(!nl){const slow=setTimeout(()=>{if(PO===O)poSay('Evaluating '+m.san,'')},300),g=await poGood(u,board.fen);if(PO!==O)return clearTimeout(slow);
-  if(g){also=true;const o={};let x=await poLine([...head,...g.pv],g.v,O.w?3:2,o).catch(()=>null);if(PO!==O)return clearTimeout(slow);if(L.q&&!(x&&x.m.length>i&&uciOf(x.m[i])===u)&&o.us)x=poRest(P.p.f,o.us,g.v,Math.max(5,i+1));if(x&&x.m.length>i&&uciOf(x.m[i])===u)nl=x}clearTimeout(slow)}
+  if(g&&O.w&&P.p.mp){also=true;const p=P.p,R=mxRun(tell=>mxLine(p,[...head,u],g.v,g.pv.slice(1),tell));await R.past(i+1);if(PO!==O)return clearTimeout(slow);const x=R.fin?R.L:whyLine(p.f,R.us,R.v,false,true);
+   // it ends here without a gain although the other move wins something: then it only counts as good
+   if(x&&!(R.fin&&x.m.length===i+1&&x.q&&!L.q)){nl=x;O.run=R}}
+  else if(g){also=true;const o={};let x=await poLine([...head,...g.pv],g.v,O.w?3:2,o).catch(()=>null);if(PO!==O)return clearTimeout(slow);if(L.q&&!(x&&x.m.length>i&&uciOf(x.m[i])===u)&&o.us)x=poRest(P.p.f,o.us,g.v,Math.max(5,i+1));if(x&&x.m.length>i&&uciOf(x.m[i])===u)nl=x}clearTimeout(slow)}
+ // the end of what is known so far: wait for more
+ if(nl===L&&O.run&&i+1>=nl.m.length){const slow=setTimeout(()=>{if(PO===O)poSay('Right, '+m.san,'Looking at how it goes on…')},400),x=await poGrow(O,i+1);clearTimeout(slow);if(PO!==O)return;if(x&&x.m.length>i)nl=x}
  if(nl){poQuit();O.L=nl;O.i=i+1;const end=O.i>=nl.m.length;if(!shown&&!end)fx1('right');if(board.mate()&&M.set.fall)sfx('mate');poSay('Your move',also?m.san+' works just as well.':KEEP(nl));if(end)return poLast(110);return poWait(480,poFoe)}
  // a good move that does not win anything here costs nothing
  const back=()=>{if(PO!==O)return;clearTimeout(O.t1);board.set(L.f[i],{last:[L.m[i-1].from,L.m[i-1].to],anim:{from:m.to,to:m.from},interactive:true});board.onMove=poMove;O.busy=false;O.fast=null;$('bWiS').disabled=false;if(!also)aDraw(aArrow(id,'#3f9be0'))};
@@ -837,8 +900,8 @@ function poEnd(all){const O=PO;if(!O)return;if(O.w)return wlEnd(all);P.ml=false;
  if(all&&n)L.note=pl(n,'missed move')+' in the line';WY.b=L;if(WY.k==='b')WY.l=L;WY.alt=P.u[0]!==P.p.u;WY.at=-9;WFR=tr;whyAt(tr.length);if(!all)return;
  msg(clean?'win':'',poTitle(L),O.sub);rise($('pMsg'))}
 // ----- the other answers. Your first move against it was right: go on until something is won
-async function wlGo(W,m,u){const p=P.p,x=P.wi[W.j],O=PO={L:null,i:3,w:W,bad:new Set(),busy:true};W.a=m;W.e=board.fen;$('vPlay').classList.add('po');poFoot();fx1('right');P.wiS.add(W.j);
- const t=Date.now(),n=setTimeout(()=>{if(PO===O&&!O.L)poSay('Right, '+m.san,'Looking at how it goes on…')},250),o=(p.wl||{})[x[1]],L=isEnd(p)?null:u===x[2].split(' ')[0]?await wlFind(p,x):await poLine([p.u,x[1],u],o?wlV(o[0]):p.v,3).catch(()=>null);clearTimeout(n);if(PO!==O)return;O.L=L||null;if(!L)return wlEnd();poSay('Your move',KEEP(L));poWait(Math.max(250,480-(Date.now()-t)),poFoe)}
+async function wlGo(W,m,u){e6Off();const p=P.p,x=P.wi[W.j],O=PO={L:null,i:3,w:W,bad:new Set(),busy:true};W.a=m;W.e=board.fen;$('vPlay').classList.add('po');poFoot();fx1('right');P.wiS.add(W.j);
+ const t=Date.now(),n=setTimeout(()=>{if(PO===O&&!O.L)poSay('Right, '+m.san,'Looking at how it goes on…')},250),o=(p.wl||{})[x[1]],R=O.run=isEnd(p)?null:u===x[2].split(' ')[0]?wlRun(p,x):mxRun(tell=>p.mp?mxLine(p,[p.u,x[1],u],o?wlV(o[0]):p.v,null,tell):poLine([p.u,x[1],u],o?wlV(o[0]):p.v,3)),L=R?await poGrow(O,3):null;clearTimeout(n);if(PO!==O)return;O.L=L||null;if(!L)return wlEnd();poSay('Your move',KEEP(L));poWait(Math.max(250,480-(Date.now()-t)),poFoe)}
 function wlEnd(all){const O=PO,L=O.L,W=O.w,n=O.bad.size;if(L)W.L={f:L.f.slice(0,O.i+1),m:L.m.slice(0,O.i)};if(all&&L){if(!poMate(L)||!M.set.fall)fx1('right');W.a=L.m[O.i-1];W.e=L.f[O.i]}else if(L){W.a=L.m[O.i-1];W.e=L.f[O.i]}poDrop();board.lock();board.onMove=null;wiDone(W,all&&L?poTitle(L):'Right, '+W.a1.san,all&&L?n?pl(n,'missed move')+' in the line.':'':wlSay(W))}
 // nothing more to play: only what is on the board already counts as won
 function wlSay(W){const p=P.p,x=P.wi[W.j],o=(p.wl||{})[x[1]];if(!o)return x[3];const l=whyLine(p.f,[p.u,x[1],uciOf(W.a1)],wlV(o[0]),false,true);return l.say.replace('a rook and a rook','two rooks').replace('a queen and a queen','two queens')+'.'}
@@ -1401,7 +1464,7 @@ function latest(X,max){const keep=new Set(X.flatMap(x=>x.all).sort((a,b)=>b.t-a.
 // the app was closed while it read your games: read them again. What is there already is not taken twice
 async function goOn(){const max=MQ.rd,ab=RD=new AbortController(),X=['l','c'].filter(k=>MI.a[k]).map(k=>({k,o:MI.a[k],L:[],all:[]}));let ok=true;await Promise.all(X.map(async x=>{try{await readGames(x,max,ab.signal)}catch(e){ok=false}queue(x)}));if(RD===ab)RD=null;if(ab.signal.aborted)return;if(ok){for(const x of X)if(x.all.length)newest(x.o,x.all);latest(X,max);saveMI()}found(0);look()}
 // a few times a day, and when you open the page, the app looks for games that you have played since. It only counts them: you add them yourself
-let peek=0,peeking=false;async function newGames(now){look();askLichess(now);const a=['l','c'].filter(k=>MI.a[k]);if(inClaude()||AB||RD||peeking||!a.length||navigator.onLine===false||Date.now()-peek<(now?3e4:6e5))return;peek=Date.now();if(MQ.rd)return goOn();peeking=true;
+let peek=0,peeking=false;async function newGames(now){look();askLichess(now);levels();const a=['l','c'].filter(k=>MI.a[k]);if(inClaude()||AB||RD||peeking||!a.length||navigator.onLine===false||Date.now()-peek<(now?3e4:6e5))return;peek=Date.now();if(MQ.rd)return goOn();peeking=true;
  for(const k of a){const o=MI.a[k];if(!now&&Date.now()-o.t<6*36e5)continue;const L=[],from=since(o);try{await GAMES.read[k](o.u,from*1000+1,new AbortController().signal,g=>{if(g.t<=from||MI.a[k]!==o)return false;if(real(g))L.push(g);return L.length<MOST});if(MI.a[k]!==o)continue;
    const seen=new Set([...MQ.d,...MQ.g.map(g=>g.i)]);if(!o.g)o.g=from;MQ.w=[...MQ.w.filter(g=>g.s!==k),...L.filter(g=>!seen.has(g.i))];o.t=Date.now();saveMI();saveMQ()}catch(e){}}
  peeking=false;found(0)}
@@ -1564,7 +1627,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='31 December 2026, 13:42';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='31 December 2026, 16:27';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip

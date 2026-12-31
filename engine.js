@@ -46,3 +46,13 @@ const Cloud=(()=>{const had=new Map();let rest=0,last=0;
   catch(e){return null}};
  // Lichess writes castling as the king taking its own rook
  function fix(fen,l){const g=new ChessLib.Chess(fen),o=[];for(let u of l){const a=g.get(u.slice(0,2)),b=g.get(u.slice(2,4));if(a&&b&&a.type==='k'&&b.type==='r'&&a.color===b.color)u=u.slice(0,2)+(u[2]>u[0]?'g':'c')+u[3];try{if(!g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]}))break}catch(e){break}o.push(u)}return o}})();
+// Maia-3 (CSSLab, University of Toronto) says how likely people of a given rating are to play each move. A worker of its own, about 27 MB while it runs. No answer (null) where it cannot run
+const Maia=(()=>{let w=null,on=null,bad=!canWasm,miss=0,n=0,idle=0;const Q=new Map();
+ const stop=()=>{clearTimeout(idle);if(w)w.terminate();w=on=null;for(const r of Q.values())r(null);Q.clear()};
+ const boot=(u,wasm,net)=>new Promise((ok,no)=>{const x=new Worker(u),out=()=>{clearTimeout(t);x.terminate();no(Error('maia'))},t=setTimeout(out,20000);x.onerror=e=>{e.preventDefault&&e.preventDefault();out()};
+  x.onmessage=e=>{if(!e.data.ok)return out();clearTimeout(t);x.onerror=e=>{e.preventDefault&&e.preventDefault();stop()};x.onmessage=e=>{const r=Q.get(e.data.id);Q.delete(e.data.id);if(r)r(e.data.p||null)};ok(x)};x.postMessage({wasm,net})});
+ const start=()=>on=on||(async()=>{try{const[a,b]=await Promise.all(['maia3.wasm','maia3.bin'].map(async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);return r.arrayBuffer()}));
+  try{w=await boot('maia.js',a,b)}catch(e){w=await boot(URL.createObjectURL(new Blob([await(await fetch('maia.js')).text()],{type:'text/javascript'})),a,b)}miss=0;return true}catch(e){on=null;bad=++miss>1;return false}})();
+ return{get bad(){return bad},stop,start,
+  // h: the positions, newest first (up to 8), m: the moves that can be played, s: rating of the side to move, o: of the other. The answer: how likely each move is
+  async ask(h,m,s,o){if(bad||!await start()||!w)return null;const id=++n;clearTimeout(idle);idle=setTimeout(stop,12e4);return new Promise(r=>{Q.set(id,r);w.postMessage({id,h:h.slice(0,8),m,s,o});setTimeout(()=>{if(Q.delete(id))r(null)},8000)})}}})();
