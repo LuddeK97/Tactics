@@ -435,7 +435,8 @@ async function after(fen,depth,ms){const g=new Chess(fen);if(g.isCheckmate())ret
 let wasExtra=null,born=0;
 // a double tap on "Next puzzle" must not land on Hint or Show move, which come to the same place
 const tooSoon=()=>performance.now()-born<350;
-function warm(){if(isMis(P.p)&&!P.p.j&&!CK&&P.ply===P.k)repl(P.p);if(P.p.j){const E=Best();E.start();E.clear();if(!CK)poAhead(P.p);P.best[0]=E.best(P.fens[0],8,18,4000);P.best[0].E=E;return}if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
+const LR=3;
+function warm(){if(isMis(P.p)&&P.p.lr!==LR){delete P.p.pl;delete P.p.pq;delete P.p.wl;delete P.p.qd;P.p.lr=LR}if(isMis(P.p)&&!P.p.j&&!CK&&P.ply===P.k)repl(P.p);if(P.p.j){const E=Best();E.start();E.clear();if(!CK)poAhead(P.p);P.best[0]=E.best(P.fens[0],8,18,4000);P.best[0].E=E;return}if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
 const isM=v=>Math.abs(v)>9e4;
 // Lichess' rule for your own mistakes: every move that keeps nearly all of your chances is right, the one from the game never is
 async function goodToo(u,fen){const j=P.best[0],v=P.p.v;if(u===P.p.y.u||!j)return false;const E=j.E,D=GAMES.drop,F=GAMES.FINE;
@@ -759,25 +760,33 @@ let PO=null; // {L: the line from the start of the puzzle (f positions, m moves,
 const uciOf=m=>m.from+m.to+(m.promotion||''),poGain=(L,n)=>{const me=L.f[0].split(' ')[1];let s=0;for(const m of L.m.slice(0,n))s+=(m.color===me?1:-1)*((m.captured?VAL[m.captured]:0)+(m.promotion?VAL[m.promotion]-1:0));return s},poMate=L=>L.m[L.m.length-1].san.includes('#');
 // the engine is shared: a question that was dropped is asked again. null: no answer
 async function poAsk(f){const Q=P;let r=null;for(let t=0;t<14&&!(r&&r.pv&&r.pv.length);t++){if(P!==Q)return null;const E=Best();E.start();r=await E.eval(f,18,800);if(P!==Q)return null;if(!r)await wait(150)}return r&&r.pv&&r.pv.length?r:null}
-// where the line ends: at mate, or where more has been won and nothing is taken for three half moves. A small thing far away does not count. 0: nothing to play out after move number min; -1: not seen far enough yet
-function poCut(f,us,min){const M=aSans(f,us,16),me=f.split(' ')[1],hit=m=>m&&(m.captured||m.promotion),mt=M.findIndex(m=>m.san.includes('#')),S=[0];if(mt>=0&&mt<11)return mt+1>min?mt+1:0;for(const m of M)S.push(S[S.length-1]+(m.color===me?1:-1)*((m.captured?VAL[m.captured]:0)+(m.promotion?VAL[m.promotion]-1:0)));
- let had=0,c=0;for(let n=1;n<=Math.min(11,M.length);n++){if(!hit(M[n-1])||hit(M[n]))continue;if(n<=min){had=Math.max(had,S[n]);continue}if(hit(M[n+1]))continue;if(n+2>=M.length)break;if(S[n]-had>=(had>0||n>7?2.5:1)){c=n;if(!hit(M[n+2]))return n}}
- return M.length>13?c:-1}
+// where the line ends: at mate, or where the most has been won, nothing is taken for two half moves and it is not taken back later. A small thing far away does not count. 0: nothing to play out after move number min; -1: not seen far enough yet
+const poHit=m=>!!m&&!!(m.captured||m.promotion),poSums=(M,me)=>{const S=[0];for(const m of M)S.push(S[S.length-1]+(m.color===me?1:-1)*((m.captured?VAL[m.captured]:0)+(m.promotion?VAL[m.promotion]-1:0)));return S};
+function poCut(f,us,min){const M=aSans(f,us,16),S=poSums(M,f.split(' ')[1]),h=i=>poHit(M[i]),mt=M.findIndex(m=>m.san.includes('#')),calm=n=>h(n-1)&&!h(n)&&!h(n+1);if(mt>=0&&mt<11)return mt+1>min?mt+1:0;if(M.length<14)return -1;
+ let had=0,c=0;for(let n=1;n<=11;n++){if(n<=min){if(h(n-1)&&!h(n))had=Math.max(had,S[n]);continue}if(!calm(n))continue;let low=S[n];for(let k=n+1;k<=14;k++)if(k<14?calm(k):!h(14))low=Math.min(low,S[k]);if(low-had<.6*(S[n]-had))continue;
+  if(S[n]-(c?S[c]:had)>=(c?n-c>4?2:1:had>0||n>7?2.5:1))c=n}
+ return c}
+// nothing is won by force: the best moves go on for three or four moves of mine and stop where it is quiet. a: at least so many half moves
+function poRest(f,us,v,a=5){const M=aSans(f,us,16),S=poSums(M,f.split(' ')[1]),h=i=>poHit(M[i]),c=[7,9,5].filter(n=>n>=a&&n<=M.length),n=c.find(n=>!h(n-1)&&!h(n)&&!h(n+1)&&S[n]>=0)||c.find(n=>!h(n)&&S[n]>=0)||c.find(n=>!h(n))||(a>5&&a<=M.length?a:0);if(!n)return null;const L=whyLine(f,us.slice(0,n),v,false,true),b=f.split(' ')[1]==='b';L.q=true;L.say=aSay(v.mate!==undefined?{m:b?-v.mate:v.mate}:{c:b?-v.cp:v.cp});return L}
 // null: nothing to play out; undefined: interrupted. Where the saved line stops the engine carries on
-async function poLine(us,v,min=2){const p=P.p;for(let k=0;;k++){const n=poCut(p.f,us,min);if(n>0)return whyLine(p.f,us.slice(0,n),v,false,true);if(!n||k>3)return null;const f=playOn(p.f,...us);if(new Chess(f).isGameOver())return null;const r=await poAsk(f);if(!r)return;us=[...us,...r.pv.slice(0,8)]}}
+async function poLine(us,v,min=2,o){const p=P.p;for(let k=0;;k++){if(o)o.us=us;const n=poCut(p.f,us,min);if(n>0)return whyLine(p.f,us.slice(0,n),v,false,true);if(!n||k>3)return null;const f=playOn(p.f,...us);if(new Chess(f).isGameOver())return null;const r=await poAsk(f);if(!r)return;us=[...us,...r.pv.slice(0,8)]}}
 const poKeep=(p,k,v)=>{p[k]=v;touch('pz~'+p.sid+'~'+Math.floor(p.i/CH))};
 // found while you think and kept on the card (pl, '' = nothing to win), so the line is the same every time
-const PF=new WeakMap(),poFind=p=>{if(p.pl!==undefined)return Promise.resolve(p.pl?whyLine(p.f,p.pl.split(' '),p.v,false,true):null);let q=PF.get(p);if(!q){q=poLine([p.u,...(p.n||'').split(' ').filter(Boolean)],p.v).catch(()=>undefined).then(L=>{if(L===undefined){PF.delete(p);return null}poKeep(p,'pl',L?L.m.map(uciOf).join(' '):'');return L});PF.set(p,q)}return q};
+const PF=new WeakMap(),poFind=p=>{if(p.pl!==undefined)return Promise.resolve(p.pl?whyLine(p.f,p.pl.split(' '),p.v,false,true):null);let q=PF.get(p);if(!q){const o={};q=poLine([p.u,...(p.n||'').split(' ').filter(Boolean)],p.v,2,o).catch(()=>undefined).then(L=>{if(L===undefined){PF.delete(p);return null}const R=L?null:poRest(p.f,o.us,p.v);if(R)p.pq=R.m.map(uciOf).join(' ');poKeep(p,'pl',L?L.m.map(uciOf).join(' '):'');return L});PF.set(p,q)}return q};
 // the same for the other answers: wl {answer: [score, the line]}
 const WF=new WeakMap(),wlFind=(p,x)=>{const k=x[1],best=x[2].split(' ')[0],o=(p.wl||{})[k];if(o&&(!o[1]||o[1].split(' ')[2]===best))return Promise.resolve(o[1]?whyLine(p.f,o[1].split(' '),wlV(o[0]),false,true):null);
  const M=WF.get(p)||WF.set(p,new Map()).get(p),id=k+best;let q=M.get(id);if(!q){q=(async()=>{const r=await poAsk(playOn(p.f,p.u,k));if(!r)return;const v=r.mate!==undefined?{mate:r.mate+(r.mate>0?1:0)}:{cp:r.cp},L=await poLine([p.u,k,...(r.pv[0]===best?r.pv.slice(0,10):[best])],v,3);if(L===undefined)return;poKeep(p,'wl',{...p.wl,[k]:[v.mate!==undefined?'m'+v.mate:v.cp,L?L.m.map(uciOf).join(' '):'']});return L})().catch(()=>undefined).then(L=>{if(L===undefined)M.delete(id);return L||null});M.set(id,q)}return q},wlV=s=>typeof s==='string'?{mate:+s.slice(1)}:{cp:s};
-const poIs=()=>isMis(P.p)&&P.p.j&&P.p.v&&!P.p.guest&&!CK,poCan=()=>poIs()&&!P.sol&&(P.u[0]!==P.p.u||P.p.pl!=='')&&!board.game.isGameOver();
+const poIs=()=>isMis(P.p)&&P.p.j&&P.p.v&&!P.p.guest&&!CK,poCan=()=>poIs()&&!P.sol&&(P.p.pl!==''||poOther(P.p)!==false)&&!board.game.isGameOver();
+// does another answer have a line to play? null: not known yet
+function poOther(p){if(p.qd)return true;if(!p.wi)return null;const W=(wiAll(p,p.wi)||[]).map(x=>(p.wl||{})[x[1]]);return W.some(x=>x&&x[1])?true:W.every(Boolean)?false:null}
+// so the first line does not stop before the others do. Not known in time: when I am clearly better, and then always for this card (qd)
+async function poQuiet(p,f){const Q=P;for(let t=0;t<1500&&poOther(p)===null;t+=50){await wait(50);if(P!==Q)return null}let o=poOther(p);if(o===null&&(p.v.mate>0||p.v.cp>=200)){o=true;poKeep(p,'qd',1)}return o?f():null}
 // all of it is worked out while you think: the line, the other answers, and their lines
 async function poAhead(p){const on=()=>P&&P.p===p;if(isMis(p)&&!p.guest&&p.v)await poFind(p);if(!on())return;const l=await repl(p);if(!isMis(p)||p.guest||!p.v)return;for(const x of wiAll(p,l||[])||[]){if(!on())return;await wlFind(p,x)}}
-const KEEP=L=>L&&poMate(L)?'Keep going until it is mate.':'Keep going until you have won something.';
+const KEEP=L=>L&&L.q?'Keep going with the best moves.':L&&poMate(L)?'Keep going until it is mate.':'Keep going until you have won something.';
 async function poStart(){const p=P.p,O=PO={L:null,i:1,v:p.v,bad:new Set(),busy:true,sub:($('pMsg').querySelector('.msg span')||{}).textContent||''},V=$('vPlay'),main=P.u[0]===p.u;clearTimeout(wyT);wTok++;board.onMove=null;
  V.classList.remove('wl','wd');V.classList.add('wi','po');$('wiB').hidden=$('fWi').hidden=false;$('fDone').hidden=true;$('pInfo').scrollTop=0;poFoot();rise($('fWi'));$('wiB').innerHTML='';
- const t=Date.now();if(main&&p.pl)O.L=await poFind(p);else{poSay('Good move','');const n=setTimeout(()=>{if(PO===O&&!O.L)poSay('Good move','Looking at how it goes on…')},250),L=main?await poFind(p):await poLine([P.u[0]],p.v);clearTimeout(n);if(PO!==O)return;O.L=L}
+ const t=Date.now();if(main&&p.pl)O.L=await poFind(p);else{poSay('Good move','');const n=setTimeout(()=>{if(PO===O&&!O.L)poSay('Good move','Looking at how it goes on…')},250),o={};let L=main?await poFind(p):await poLine([P.u[0]],p.v,2,o);if(!L&&PO===O)L=await poQuiet(p,()=>main?p.pq?poRest(p.f,p.pq.split(' '),p.v,p.pq.split(' ').length):null:o.us?poRest(p.f,o.us,p.v):null);clearTimeout(n);if(PO!==O)return;O.L=L}
  if(PO!==O)return;if(!O.L)return poEnd();poSay('Good move',KEEP(O.L));poWait(Math.max(350,560-(Date.now()-t)),poFoe)}
 function poFoot(){$('fWi').classList.add('two');$('bWiS').hidden=false;$('bWiS').disabled=true;$('bWiX').textContent='Skip the rest';$('bWiX').classList.remove('primary')}
 // a tap on the board does not wait for the pause
@@ -797,17 +806,17 @@ async function poGood(u,h){const O=PO,D=GAMES.drop,F=GAMES.FINE,j=O.j,V=x=>x.mat
 async function poMove(m){const O=PO,L=O.L,i=O.i,u=uciOf(m),id=uciOf(L.m[i]),head=L.m.slice(0,i).map(uciOf),shown=O.shown;O.shown=false;moveSfx();board.lock();aDraw('');O.busy=true;$('bWiS').disabled=true;let nl=u===id?L:null,also=false;
  if(!nl&&m.san.includes('#'))nl=whyLine(P.p.f,[...head,u],{mate:1},false,true);
  if(!nl){const slow=setTimeout(()=>{if(PO===O)poSay('Evaluating '+m.san,'')},300),g=await poGood(u,board.fen);if(PO!==O)return clearTimeout(slow);
-  if(g){also=true;const x=await poLine([...head,...g.pv],g.v,O.w?3:2).catch(()=>null);if(PO!==O)return clearTimeout(slow);if(x&&x.m.length>i&&uciOf(x.m[i])===u)nl=x}clearTimeout(slow)}
+  if(g){also=true;const o={};let x=await poLine([...head,...g.pv],g.v,O.w?3:2,o).catch(()=>null);if(PO!==O)return clearTimeout(slow);if(L.q&&!(x&&x.m.length>i&&uciOf(x.m[i])===u)&&o.us)x=poRest(P.p.f,o.us,g.v,Math.max(5,i+1));if(x&&x.m.length>i&&uciOf(x.m[i])===u)nl=x}clearTimeout(slow)}
  if(nl){poQuit();O.L=nl;O.i=i+1;const end=O.i>=nl.m.length;if(!shown&&!end)fx1('right');if(board.mate()&&M.set.fall)sfx('mate');poSay('Your move',also?m.san+' works just as well.':KEEP(nl));if(end)return poLast(110);return poWait(480,poFoe)}
  // a good move that does not win anything here costs nothing
  const back=()=>{if(PO!==O)return;clearTimeout(O.t1);board.set(L.f[i],{last:[L.m[i-1].from,L.m[i-1].to],anim:{from:m.to,to:m.from},interactive:true});board.onMove=poMove;O.busy=false;O.fast=null;$('bWiS').disabled=false;if(!also)aDraw(aArrow(id,'#3f9be0'))};
- if(also)poSay(m.san+' is good too',poMate(L)?'But there is a mate here.':'But another move wins the material here.');else{poMiss(i);sfx('no');board.flash('no');board.tint('bd');poSay('Not '+m.san,'The arrow shows the move. Play it and go on.','no')}
+ if(also)poSay(m.san+' is good too',poMate(L)?'But there is a mate here.':L.q?'But another move goes on here.':'But another move wins the material here.');else{poMiss(i);sfx('no');board.flash('no');board.tint('bd');poSay('Not '+m.san,'The arrow shows the move. Play it and go on.','no')}
  O.t1=setTimeout(back,also?900:450);board.onBusy=back}
 // the first move and the first move against another answer decide Again; a miss further on makes it Hard
 function poMiss(i){PO.bad.add(i);if(!P.keep&&P.grade===3)setGrade(2)}
 function poDrop(){const O=PO;if(!O)return;poQuit();clearTimeout(O.t1);PO=null;board.onBusy=null;aDraw('');$('bWiS').disabled=false;$('vPlay').classList.remove('po')}
 function poOff(){if(!PO)return;poDrop();$('vPlay').classList.remove('wi');$('wiB').hidden=$('fWi').hidden=true}
-const poTitle=L=>poMate(L)?'Checkmate':/^(White|Black) wins /.test(L.say)?L.say.replace(/^(White|Black) wins /,'You won '):'Line finished';
+const poTitle=L=>L.q?/ is winning$/.test(L.say)?'You are winning':'Line finished':poMate(L)?'Checkmate':/^(White|Black) wins /.test(L.say)?L.say.replace(/^(White|Black) wins /,'You won '):'Line finished';
 // the piece lands, the board lights up, and the page changes while the light stands still, so that neither holds up the other
 function poLast(ms){const O=PO;O.t1=setTimeout(()=>{if(PO!==O)return;if(!O.w){O.fin=true;poFin(!P.miss&&!P.help&&!O.bad.size,O.L)}O.t1=setTimeout(()=>{if(PO===O)poEnd(true)},O.w?0:130)},ms)}
 function poFin(clean,L){board.flash(clean?'win':'ok','q');if(!L||!poMate(L)||!M.set.fall)sfx(clean?'win':'ok')}
@@ -1542,7 +1551,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='31 December 2026, 02:16';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='31 December 2026, 10:12';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
