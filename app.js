@@ -781,10 +781,9 @@ const PF=new WeakMap(),poFind=p=>{if(p.pl!==undefined)return Promise.resolve(p.p
 const WF=new WeakMap(),wlFind=(p,x)=>{const k=x[1],best=x[2].split(' ')[0],o=(p.wl||{})[k];if(o&&(!o[1]||o[1].split(' ')[2]===best))return Promise.resolve(o[1]?whyLine(p.f,o[1].split(' '),wlV(o[0]),false,true):null);
  const M=WF.get(p)||WF.set(p,new Map()).get(p),id=k+best;let q=M.get(id);if(!q){q=(async()=>{const r=await poAsk(playOn(p.f,p.u,k));if(!r)return;const v=r.mate!==undefined?{mate:r.mate+(r.mate>0?1:0)}:{cp:r.cp},L=await poLine([p.u,k,...(r.pv[0]===best?r.pv.slice(0,10):[best])],v,3);if(L===undefined)return;poKeep(p,'wl',{...p.wl,[k]:[v.mate!==undefined?'m'+v.mate:v.cp,L?L.m.map(uciOf).join(' '):'']});return L})().catch(()=>undefined).then(L=>{if(L===undefined)M.delete(id);return L||null});M.set(id,q)}return q},wlV=s=>typeof s==='string'?{mate:+s.slice(1)}:{cp:s};
 const poIs=()=>isMis(P.p)&&P.p.j&&P.p.v&&!P.p.guest&&!CK,poAny=p=>p.pl!==''||poOther(p)!==false,brN=p=>{const l=p.wi&&wiAll(p,p.wi);return l?l.length:null},brCan=()=>poIs()&&!P.sol&&P.u[0]===P.p.u&&brN(P.p)>0&&!board.game.isGameOver(),poCan=()=>poIs()&&!P.sol&&poAny(P.p)&&!board.game.isGameOver();
-// does another answer have a line to play? null: not known yet
-function poOther(p){if(isEnd(p))return false;if(p.qd)return true;if(!p.wi)return null;const W=(wiAll(p,p.wi)||[]).map(x=>(p.wl||{})[x[1]]);return W.some(x=>x&&x[1])?true:W.every(Boolean)?false:null}
-// so the first line does not stop before the others do. Not known in time: when I am clearly better, and then always for this card (qd)
-async function poQuiet(p,f){const Q=P;for(let t=0;t<1500&&poOther(p)===null;t+=50){await wait(50);if(P!==Q)return null}let o=poOther(p);if(o===null&&(p.v.mate>0||p.v.cp>=200)){o=true;poKeep(p,'qd',1)}return o?f():null}
+// the best line is always played, except in endgames, where one move is all, as at Lichess. When it wins nothing by force it goes on for some of the best moves (pq)
+function poOther(p){return!isEnd(p)}
+async function poQuiet(p,f){return isEnd(p)?null:f()}
 // all of it is worked out while you think: the line, the other answers, and their lines
 async function poAhead(p){if(isEnd(p))return;const on=()=>P&&P.p===p;const l=await repl(p);if(!on()||!isMis(p)||p.guest||!p.v)return;for(const[j,x]of(wiAll(p,l||[])||[]).entries()){if(j===1)await poFind(p);if(!on())return;await wlFind(p,x);if(!on())return}await poFind(p)}
 const KEEP=L=>L&&L.q?'Keep going with the best moves.':L&&poMate(L)?'Keep going until it is mate.':'Keep going until you have won something.';
@@ -1565,7 +1564,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='31 December 2026, 13:22';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='31 December 2026, 13:42';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
