@@ -213,7 +213,9 @@
  <p id="aErr" class="err" role="alert"></p><button class="plain" id="bAddClose">Cancel</button></dialog>
 
 <!-- EDIT FILE -->
-<dialog id="dEdit" aria-labelledby="eT"><h2 id="eT" tabindex="-1" autofocus>Edit book</h2><label for="eName">Name</label><input id="eName" maxlength="80" autocomplete="off"><button class="primary" id="bRename">Save name</button><button id="bResetSet">Start over with these puzzles</button><button id="bDelSet" class="danger">Delete book and progress</button><button class="plain" id="bEditClose">Close</button></dialog>
+<dialog id="dEdit" aria-labelledby="eT"><h2 id="eT" tabindex="-1" autofocus>Edit book</h2><label for="eName">Name</label><input id="eName" maxlength="80" autocomplete="off"><button class="primary" id="bRename">Save name</button><button id="bResetSet">Reset all progress</button><button id="bDelSet" class="danger">Delete book</button><button class="plain" id="bEditClose">Close</button></dialog>
+
+<dialog id="dSure" aria-labelledby="suT"><h2 id="suT" tabindex="-1" autofocus></h2><p id="suP"></p><ul id="suL"></ul><p id="suK" class="muted"></p><button id="suNo" class="primary">Keep my progress</button><button id="suYes" class="danger">Reset all progress</button></dialog>
 
 <!-- LOOK AT A STORM PUZZLE -->
 <dialog id="dRev" aria-labelledby="vT"><h2 id="vT" tabindex="-1" autofocus></h2><p id="vM" class="muted"></p><div class="bw" id="vBoard"></div><div class="line"><button class="icon" id="vPrev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="vMoves"></div><button class="icon" id="vFwd" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><button class="primary" id="vClose">Close</button></dialog>

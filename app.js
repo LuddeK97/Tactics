@@ -38,6 +38,9 @@ async function flush(){if(!col||!synced||flushing)return;flushing=true;let wait=
  while(dirty.size){const k=dirty.values().next().value;dirty.delete(k);const v=docOf(k),d=col.doc(k.replaceAll('~','-'));
   try{if(v)await d.set({k,...JSON.parse(JSON.stringify(v))});else await d.delete();syncErr=''}catch(e){syncErr=e&&e.code||'error';dirty.add(k);wait=/quota|invalid/.test(syncErr)?0:6000;break}}
  flushing=false;syncText();if(wait){clearTimeout(fT);fT=setTimeout(flush,wait)}}
+const lesBk=id=>id[0]==='r'?'ratsma':'seirawan';
+// takes out of a maps document what is older than the last reset of a book
+function lzCut(x,z){const f=(o,ok)=>o&&Object.fromEntries(Object.entries(o).filter(([k,v])=>!(z[lesBk(k)]>0)||ok(k,v,z[lesBk(k)])));x.le=f(x.le,(k,v,t)=>v>t);x.lc=f(x.lc,(k,v,t)=>(v[2]+1)*MIN>t);x.ls=f(x.ls,k=>((x.lz||{})[lesBk(k)]||0)===z[lesBk(k)]);return x}
 function mergeDoc(key,r){ // take a stored document into memory; true if memory now knows more than it
  const [t,sid,k]=key.split('~');
  if(t==='op'){const a=OP,b=JSON.parse(JSON.stringify(r)),nw=(b.upd||0)>(a.upd||0)?b:a,c=b.c||{},g=b.b||{},m=b.m||{};let more=!!a.ch&&nw===a&&a.ch!==b.ch;for(const k in a.c)if(!c[k]||a.c[k].last>c[k].last){c[k]=a.c[k];more=true}for(const k in a.b)if(!g[k]||a.b[k].last>g[k].last){g[k]=a.b[k];more=true}for(const k in a.m)if(!(m[k]>=a.m[k])){m[k]=a.m[k];more=true}OP={upd:nw.upd||0,ch:nw.ch||'',c,b:g,m};return more}
@@ -45,7 +48,7 @@ function mergeDoc(key,r){ // take a stored document into memory; true if memory 
  if(t==='mi'){if((r.upd||0)>MI.upd){MI={a:{},off:false,...JSON.parse(JSON.stringify(r))};delete MI.k;return false}return MI.upd>(r.upd||0)}
  if(t==='eg'){const a=EP,b=r,n=(b.upd||0)>a.upd?b:a,k={...b.k};let more=a.upd>(b.upd||0);for(const i in a.k)if(!k[i]||a.k[i][0]>k[i][0]||a.k[i][1]>k[i][1]){k[i]=[Math.max(a.k[i][0],k[i]?k[i][0]:0),Math.max(a.k[i][1],k[i]?k[i][1]:0)];more=true}EP={upd:n.upd||0,r:n.r||1100,s:[...(n.s||[])],k:JSON.parse(JSON.stringify(k))};return more}
  if(t==='tm'){const a=TM.l,b=r.l||[],m=new Map([...b,...a].map(x=>[x[0],x]));TM={upd:Math.max(TM.upd,r.upd||0),l:[...m.values()].map(x=>[...x]).sort((x,y)=>x[0]-y[0]).slice(-400)};return a.some(x=>!b.some(y=>y[0]===x[0]))}
- if(t==='mp'){const a=MP,b={upd:0,cur:'',b:{},l:{},...JSON.parse(JSON.stringify(r))},n=b.upd>a.upd?b:a,o=n===b?a:b;let more=a.upd>b.upd;for(const s in a.b){const x=b.b[s]=b.b[s]||{};for(const k in a.b[s])if(!x[k]||a.b[s][k].t>x[k].t){x[k]=a.b[s][k];more=true}}MP={upd:n.upd,cur:n.cur||o.cur,b:b.b,l:{...o.l,...n.l},le:{...o.le,...n.le},ls:Object.fromEntries([...new Set([...Object.keys(o.ls||{}),...Object.keys(n.ls||{})])].map(k=>{const x=(o.ls||{})[k]||'',y=(n.ls||{})[k]||'';return[k,Array.from({length:Math.max(x.length,y.length)},(_,i)=>x[i]>0||y[i]>0?'1':'0').join('')]})),lc:lcMerge(o.lc,n.lc),or:orMerge(o.or,n.or)};return more}
+ if(t==='mp'){const lz={...(r.lz||{})};for(const k in MP.lz||{})if(Math.abs(MP.lz[k])>=Math.abs(lz[k]||0))lz[k]=MP.lz[k];const a=lzCut({...MP},lz),b=lzCut({upd:0,cur:'',b:{},l:{},...JSON.parse(JSON.stringify(r))},lz),n=b.upd>a.upd?b:a,o=n===b?a:b;let more=a.upd>b.upd;for(const s in a.b){const x=b.b[s]=b.b[s]||{};for(const k in a.b[s])if(!x[k]||a.b[s][k].t>x[k].t){x[k]=a.b[s][k];more=true}}MP={upd:n.upd,cur:n.cur||o.cur,b:b.b,l:{...o.l,...n.l},le:{...o.le,...n.le},ls:Object.fromEntries([...new Set([...Object.keys(o.ls||{}),...Object.keys(n.ls||{})])].map(k=>{const x=(o.ls||{})[k]||'',y=(n.ls||{})[k]||'';return[k,Array.from({length:Math.max(x.length,y.length)},(_,i)=>x[i]>0||y[i]>0?'1':'0').join('')]})),lc:lcMerge(o.lc,n.lc),or:orMerge(o.or,n.or),...(Object.keys(lz).length?{lz}:{})};return more}
  if(t==='meta'){const a=M,b=r,nw=(b.upd||0)>(a.upd||0)?b:a;const days={...b.days};for(const d in a.days){const x=a.days[d],y=days[d],l=Math.max(x.l||0,y&&y.l||0);days[d]={...(!y||x.n>y.n?x:y)};if(l)days[d].l=l}
   const nd=a.nd.d===(b.nd||{}).d?(a.nd.n>=b.nd.n?a.nd:b.nd):a.nd.d>((b.nd||{}).d||'')?a.nd:b.nd;
   const best={...b.best};for(const k in a.best||{})if(!best[k]||(k==='knight'?a.best[k]<best[k]:a.best[k]>best[k]))best[k]=a.best[k];
@@ -211,7 +214,7 @@ function moveSfx(){if(!M.set.sound||!AC)return;if(!mBuf){const sr=AC.sampleRate,
 // ---------- views ----------
 let view='home',P=null,token=0,openSet=null,tT=null;
 const board=Board($('board'),Chess);
-const toast=t=>{const e=$('toast');e.textContent=t;e.classList.remove('bye');e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{e.classList.add('bye');tT=setTimeout(()=>e.hidden=true,220)},2700)};
+const toast=(t,undo)=>{const e=$('toast');e.textContent=t;e.classList.toggle('un',!!undo);if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{clearTimeout(tT);e.hidden=true;undo()};e.append(b)}e.classList.remove('bye');e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{e.classList.add('bye');tT=setTimeout(()=>e.hidden=true,220)},undo?10000:2700)};
 const VIEWS={home:'vHome',open:'vOpen',acc:'vAcc',tac:'vTac',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight',clock:'vClock',ckend:'vCkEnd',find:'vFind',les:'vLes',less:'vLess',fend:'vFEnd',ends:'vEnds',games:'vGames',gend:'vGEnd'},TABS=['home','tac','prog'];
 // how many pages deep a page lies; the map keeps the tab bar
 const DEEP={set:1,train:1,storm:1,knight:1,clock:1,ends:1,find:3,les:3,less:1,fend:4,ckend:4,open:2,acc:2,games:2,gend:4,play:3,run:4,end:4},depth=v=>DEEP[v]||0,hasBar=v=>TABS.includes(v)||v==='open';
@@ -416,7 +419,7 @@ const themeOnly=k=>tMode==='rev'?k.due?'rev':'xrev':tMode==='new'?'more':null;
 let thFrom='tac';const openThemes=(from,mode)=>{thFrom=from;tMode=mode||null;ownMot=countThemes();const t=M.set.train;M.set.train={by:'m',mo:[...t.mo].filter(c=>ownMot[c]).join('')};themeMenu($('tMot'),c=>ownMot[c]||0);show('train');renderTrain()};$('bThemes').onclick=()=>openThemes('tac');
 $('tMot').onclick=e=>{if(jumpTo($('tMot'),e))return;const b=e.target.closest('.th');if(b){M.set.train={...M.set.train,mo:flip(M.set.train.mo,b.dataset.m)};saveSet();renderTrain()}};
 $('bTrGo').onclick=()=>{scope={mo:M.set.train.mo};only=themeOnly(counts());mixed=true;free=!only||only==='xrev';go(scope,'train')};$('bTrX').onclick=()=>show(thFrom);
-$('bQuit').onclick=()=>{if(P&&P.eg)return egFrom();if(PO){if(!PO.w)return poEnd();poEnd();return wiEnd()}if(AN)return closeAna(true);if(WI)return wiEnd();if(GR)return show('games');if(CK&&CK.log.length)return ckEnd();if(RN&&RN.done)return toMap();show(backTo);if(backTo==='train')renderTrain()};$('bFlip').onclick=()=>{board.flip();if(AN)aSet();else if(P&&P.p.j&&!P.done&&board.interactive){aDraw('');badMove()}};
+$('bQuit').onclick=()=>{if(P&&P.eg)return egFrom();if(WQ){const o=WQ;wqOff();o.c.back({anim:undefined})}if(PO){if(!PO.w)return poEnd();poEnd();return wiEnd()}if(AN)return closeAna(true);if(WI)return wiEnd();if(GR)return show('games');if(CK&&CK.log.length)return ckEnd();if(RN&&RN.done)return toMap();show(backTo);if(backTo==='train')renderTrain()};$('bFlip').onclick=()=>{board.flip();if(AN)aSet();else if(WQ)WQ.l&&whyArrows(WQ.l,WQ.at);else if(P&&P.p.j&&!P.done&&board.interactive){aDraw('');badMove()}};
 
 // ---------- play ----------
 // in the two books every other move that is just as good was worked out before (field a, and this list), so a wrong move needs no engine
@@ -438,7 +441,7 @@ function askBetter(){const p=P.p,x=label(0,p.y.s).replace(' ','');msg('',p.guest
 function badMove(){if(P&&P.p.j&&!P.done&&!AN&&!P.ply)aDraw(aArrow(P.p.y.u,'#d5483f'))}
 const setAt=(i,o={})=>board.set(P.fens[i],{last:i?[P.mv[i-1].from,P.mv[i-1].to]:null,...o});
 function reply(){P.ply++;if(CK&&P.k&&P.ply===1)ckStart();setAt(P.ply,{interactive:true,anim:P.mv[P.ply-1]});moveSfx();warm()}
-const msg=(cls,t,b)=>{$('pMsg').innerHTML='<div class="msg '+cls+'"><b>'+esc(t)+'</b>'+(b?'<span>'+esc(b)+'</span>':'')+'</div>'};
+const msg=(cls,t,b,x)=>{$('pMsg').innerHTML='<div class="msg '+cls+'"><b>'+esc(t)+'</b>'+(b?'<span>'+esc(b)+'</span>':'')+(x||'')+'</div>'};
 // engine score after a move, seen from the side that moved. Mate = 100000 - moves
 async function after(fen,depth,ms){const g=new Chess(fen);if(g.isCheckmate())return{v:1e5,pv:[]};if(g.isStalemate()||g.isInsufficientMaterial())return{v:0,pv:[]};const r=await Engine.eval(fen,depth,ms);if(!r)return null;return{v:r.mate!==undefined?(r.mate>0?-1e5+r.mate:1e5+r.mate):-r.cp,pv:r.pv}}
 // files of your own: look for all good moves while you think
@@ -477,9 +480,10 @@ async function onMove(m,my){if(my!==token||P.done)return;if(P.p.j)aDraw('');move
  board.lock();walkOff();$('bHint').disabled=$('bShow').disabled=true;const slow=setTimeout(()=>{if(my===token)msg('',P.p.j?'Evaluating your move':'Checking your move…')},500);
  const ck=P.p.j&&CK,t0=performance.now();if(ck){ck.hold=true;if(ck.an)ck.an.pause()}const lk=P.p.j?look1(m):()=>{},ok=await(P.p.j?goodToo:alsoWorks)(u,board.fen);lk();clearTimeout(slow);if(ck){ck.hold=false;if(ck.on){ck.on+=performance.now()-t0;if(ck.an&&!ck.late)ck.an.play()}}if(my!==token)return;const mid=P.p.j&&ok===2;if(ok&&P.p.j&&!mid){take();P.ply++;return finish()}
  if(mid)msg('alt',m.san+' is good','But there is a better move. Look for it, no penalty.');else if(ok)msg('alt',m.san+' also works','This puzzle wants a different move. Look for it, no penalty.');
- else{P.miss++;if(!P.wrong.some(w=>w.i===i&&w.u===u))P.wrong.push({i,u,san:m.san});board.flash('no');sfx('no');board.tint('bd');P.p.j?msg('no','You can do better','Try another move for '+sideName(P.me)+'.'):msg('no','Not '+m.san,'Try again.')}
+ else{P.miss++;if(!P.wrong.some(w=>w.i===i&&w.u===u))P.wrong.push({i,u,san:m.san});board.flash('no');sfx('no');board.tint('bd');P.p.j?msg('no','You can do better','Try another move for '+sideName(P.me)+'.'):msg('no','Not '+m.san,'Try again.',CK?'':whyB)}
  // the piece goes back by itself, or at once when you touch the board
- let back=false;const undo=()=>{if(back||my!==token||P.done)return;back=true;if(P.p.j&&P.p.v&&!CK&&!mid){whyOff();aDraw('');msg('no','You can do better','Try another move for '+sideName(P.me)+'.')}setAt(i,{interactive:true,anim:{from:m.to,to:m.from}});badMove();walkOn();if($('bHint').disabled=!GR&&P.hint===i)board.hint(P.u[i].slice(0,2));$('bShow').disabled=false};board.onBusy=undo;if(P.p.j&&P.p.v&&!CK&&!mid)whyNot(u,undo);else setTimeout(undo,ok?900:450)}
+ let back=false;const own=P.p.j&&P.p.v&&!CK&&!mid,say=()=>own?msg('no','You can do better','Try another move for '+sideName(P.me)+'.',whyB):msg('no','Not '+m.san,'Try again.',whyB),h=board.fen;if(!ok&&!CK)BW={f:P.fens[i],h,m,pre:P.mv.slice(0,i),was:own?P.p.v:null,t:own?'You can do better':'Not '+m.san,back(a){if(my!==token||P.done)return;back=true;say();again(a)}};
+ const undo=()=>{if(back||my!==token||P.done||WQ)return;back=true;if(own){whyOff();aDraw('');say()}again({anim:{from:m.to,to:m.from}})},again=a=>{setAt(i,{interactive:true,...a});badMove();walkOn();if($('bHint').disabled=!GR&&P.hint===i)board.hint(P.u[i].slice(0,2));$('bShow').disabled=false};board.onBusy=undo;if(own)whyNot(u,undo);else setTimeout(undo,ok?900:450)}
 // one tap marks the piece that has to move, and names the theme below the board
 $('bHint').onclick=()=>{if(!P||P.done||!board.interactive||tooSoon())return;if(GR)return grNext();P.help++;const i=P.ply;P.hint=i;board.hint(P.u[i].slice(0,2));$('bHint').disabled=true;if(P.p.j){const c=motOf(P.p)[0];return msg('',c?moName(c):'This piece has a better move','')}
  const ch=SETS[P.p.sid].ch[P.p.c],nt=i===P.k&&P.p.m&&P.p.m[0]||'';msg('',ch&&ch!=='All puzzles'?ch:P.p.t||'Look for checks and captures',nt||(ch!=='All puzzles'&&P.p.t!==ch?P.p.t:''))};
@@ -649,7 +653,8 @@ async function wiMove(m){const W=WI,x=P.wi[W.j],u=m.from+m.to+(m.promotion||''),
  if(poIs()&&!L.includes(u)&&!m.san.includes('#')){const slow=setTimeout(()=>{if(WI===W)wiSay('Evaluating '+m.san,'','',$('wiB').querySelector('.pm')?.outerHTML||'')},300),lk=look1(m),g=await poGood(u,board.fen,W.e6,W.f,()=>WI!==W);lk();clearTimeout(slow);if(WI!==W)return;if(g&&g.mid){wiSay(m.san+' is good','But there is a better move. Look for it, no penalty.','','<div class="pm">'+mvRow(P.p.f,[...baseMv(x),W.m])+'</div>');setTimeout(()=>{if(WI===W&&!W.done)wiSet({from:m.to,to:m.from})},900);return}if(g){L.push(u);x[2]+=' '+u;const y=(P.p.wi||[]).find(y=>y[1]===x[1]);if(y&&y!==x)poKeep(P.p,'wi',P.p.wi.map(z=>z===y?Object.assign(z.slice(),{2:x[2]}):z))}}
  if(L.includes(u)||m.san.includes('#')){W.a1=m;if(poIs()&&!m.san.includes('#'))return wlGo(W,m,u);W.a=m;W.e=board.fen;fx1('right');const best=uciMove(new Chess(W.f),L[0]).san;
   wiDone(W,u===L[0]||m.san.includes('#')?'Right, '+m.san:m.san+' works too',(u===L[0]||m.san.includes('#')?'':'The clearest is '+best+'. ')+x[3]);if(board.mate()&&M.set.fall)sfx('mate');return}
- arMiss();sfx('no');board.flash('no');board.tint('bd');wiSay('Not '+m.san,'Try again. '+'Find '+sideName(P.me)+'’s best move.','no',poIs()?'<div class="pm">'+mvRow(P.p.f,[...baseMv(x),W.m])+'</div>':'');setTimeout(()=>{if(WI===W&&!W.done)wiSet({from:m.to,to:m.from})},450)}
+ const say=()=>wiSay('Not '+m.san,'Try again. '+'Find '+sideName(P.me)+'’s best move.','no',whyB+(poIs()?'<div class="pm">'+mvRow(P.p.f,[...baseMv(x),W.m])+'</div>':''));BW={f:W.f,h:board.fen,m,pre:[...baseMv(x),W.m],was:poIs()?jgWorth(W.f):null,t:'Not '+m.san,back(a){if(WI!==W||W.done)return;say();board.set(W.f,{last:[W.m.from,W.m.to],interactive:true,...a});board.onMove=wiMove}};
+ arMiss();sfx('no');board.flash('no');board.tint('bd');say();setTimeout(()=>{if(WI===W&&!W.done&&!WQ&&board.fen!==W.f)wiSet({from:m.to,to:m.from})},450)}
 // the answer is beaten: the words, Analyse, and the way on
 function wiDone(W,h,t){{W.done=true;$('vPlay').classList.add('wd');P.wiS.add(W.j);const mi=poIs();
   wiSay(h,t,'',(mi?'<div class="pm">'+mvRow(P.p.f,wiLine().m)+'</div>':'')+wiWc());$('bWiS').hidden=true;$('fWi').classList.remove('two');if(P.aq||P.ml){$('bWiX').textContent='Continue';$('bWiX').classList.add('primary');if(!P.ml&&!P.aq.length){arRow();$('fWi').hidden=true;$('fDone').hidden=false;$('vPlay').classList.add('wl');rise($('fDone'))}}}}
@@ -777,7 +782,7 @@ function whyLine(fen,us,v,bad,all){const me=fen.split(' ')[1],X=bad?foe(me):me,s
    if(t.includes(m[w].to)){ar[i+1]=t.map(q=>x.to+q);key=i+1}break}}
  // in words: only what fits the score
  const a=whyMe(v),wv=a.m!==undefined?{m:me==='w'?a.m:-a.m}:{c:me==='w'?a.c:-a.c};let say=a.m===undefined?aWins(fen,us.slice(0,n),true):'';if(say){const by=say.startsWith('White')?'w':'b';if(by!==X&&!((by===me?1:-1)*a.c>50))say=''}
- return{f,m,v,key,ar,col,say:say||aSay(wv)}}
+ return{f,m,v,key,ar,col,mat:!!say,say:say||aSay(wv)}}
 // the answer to a wrong move, from Stockfish. null: no answer
 async function refute(u){const Q=P,R=Q.rf=Q.rf||{};if(R[u])return R[u];const g=new Chess(Q.p.f);uciMove(g,u);if(g.isGameOver())return R[u]=whyLine(Q.p.f,[u],{cp:0},true);
  for(let k=0;k<2;k++){const E=Best(),w=Q.rv&&Q.rv[u];E.start();const r=w?{pv:w.pv,...(w.mate!==undefined?{mate:-w.mate}:{cp:-w.cp})}:await(E===Nova?E.eval(g.fen(),18,0):E.eval(g.fen(),22,1200));if(r&&r.pv)return R[u]=whyLine(Q.p.f,[u,...r.pv],r.mate!==undefined?{mate:-r.mate}:{cp:-r.cp},true);if(E===Best()&&!E.broken)return null}return null}
@@ -897,7 +902,7 @@ function poWait(ms,f){const O=PO,go=O.fast=()=>{clearTimeout(O.t1);O.fast=null;b
 const mvRow=(f,M)=>{const b0=f.split(' ')[1]==='b'?1:0;return M.map((m,i)=>'<b>'+(!((i+b0)%2)||!i?'<span>'+label(i,'').trim()+'</span>':'')+esc(m.san)+'</b>').join('')};
 function poMvs(){const O=PO,e=$('wiB').querySelector('.pm'),M=O.L?O.L.m.slice(0,O.i):[];if(!e)return;const n=e.children.length;if(M.length>n)e.insertAdjacentHTML('beforeend',M.map((m,i)=>mvRow(P.p.f,M.slice(0,i+1)).split('</b>')[i]+'</b>').slice(n).join('').replaceAll('<b>','<b class="n">'))}
 // the panel stays where it is, and the words change only when there is something new to say
-function poSay(h,t,c){const b=$('wiB'),e=b.querySelector('.in'),n='<div class="in"><h2'+(c?' class="'+c+'"':'')+'>'+esc(h)+'</h2><p>'+(esc(t)||'&nbsp;')+'</p></div>';if(!b.querySelector('.pm'))b.innerHTML=n+'<div class="pm"></div>';else if(e._k!==h+'|'+t)e.outerHTML=n;b.querySelector('.in')._k=h+'|'+t;poMvs()}
+function poSay(h,t,c,x){const b=$('wiB'),e=b.querySelector('.in'),n='<div class="in"><h2'+(c?' class="'+c+'"':'')+'>'+esc(h)+'</h2><p>'+(esc(t)||'&nbsp;')+'</p>'+(x||'')+'</div>';if(!b.querySelector('.pm'))b.innerHTML=n+'<div class="pm"></div>';else if(e._k!==h+'|'+t)e.outerHTML=n;b.querySelector('.in')._k=h+'|'+t;poMvs()}
 function poFoe(){const O=PO,L=O.L;if(O.i>=L.m.length)return poEnd(true);const m=L.m[O.i];O.i++;const last=O.i>=L.m.length;board.set(L.f[O.i],{last:[m.from,m.to],anim:m,interactive:!last});moveSfx();if(O.i===2&&!O.w&&P.p.mp&&P.u[0]===P.p.u)poSay(sideName(foe(P.me))+' plays '+m.san,poMate(L)?'The best defence. '+KEEP(L):(P.p.mp.m[uciOf(m)]>=Math.max(9,...Object.values(P.p.mp.m))?'The best and most common defence. ':'The best defence. ')+mxPct(P.p,uciOf(m),' find it.',' finds it.'));else poSay('Your move',KEEP(L));if(last)return poLast(260);O.busy=false;$('bWiS').disabled=false;board.onMove=poMove;O.j=ponder(L.f[O.i])}
 const poQuit=()=>{const j=PO&&PO.j;if(j&&!j.done)j.E.drop(j)};
 // a small turning sign on the piece that was moved, while Stockfish looks at the move
@@ -907,7 +912,7 @@ const ponder=f=>{const w=jgWorth(f),E=Best(),me=P;if(w)return{E,done:true,a:Prom
 // the same measure as for your first move: {pv, v} when it is just as good
 async function poGood(u,h,j=PO.j,f0=PO.L.f[PO.i],gone=(O=>()=>PO!==O)(PO)){const o=jgOf(f0,u);if(o===0)return null;if(o===2)return{mid:true};
  let a=o===1||jgWorth(f0),b=null;for(let k=0;k<6&&!(a&&b)&&!gone();k++){a=a||await(!k&&j&&!j.dead&&j.a||ponder(f0).a);if(gone())return;const E=Best();E.start();b=b||await E.exact(h).a;if(!a||!b)await wait(120)}
- if(!a||!b||gone())return null;const v=b.mate!==undefined?{mate:-b.mate}:{cp:-b.cp},z=o===1?1:jgPut(f0,u,GAMES.drop(a,v));return z===1?{pv:[u,...(b.pv||[])],v}:z?{mid:true}:null}
+ if(b)ANS.set(h,b);if(!a||!b||gone())return null;const v=b.mate!==undefined?{mate:-b.mate}:{cp:-b.cp},z=o===1?1:jgPut(f0,u,GAMES.drop(a,v));return z===1?{pv:[u,...(b.pv||[])],v}:z?{mid:true}:null}
 async function poMove(m){const O=PO,L=O.L,i=O.i,u=uciOf(m),id=uciOf(L.m[i]),head=L.m.slice(0,i).map(uciOf),shown=O.shown;O.shown=false;moveSfx();board.lock();aDraw('');O.busy=true;$('bWiS').disabled=true;let nl=u===id?L:null,also=false,mid=false;
  if(!nl&&m.san.includes('#'))nl=whyLine(P.p.f,[...head,u],{mate:1},false,true);
  if(!nl){const slow=setTimeout(()=>{if(PO===O)poSay('Evaluating '+m.san,'')},300),lk=look1(m),g=await poGood(u,board.fen);lk();if(PO!==O)return clearTimeout(slow);
@@ -919,9 +924,9 @@ async function poMove(m){const O=PO,L=O.L,i=O.i,u=uciOf(m),id=uciOf(L.m[i]),head
  if(nl===L&&O.run&&i+1>=nl.m.length){let lk=()=>{};const slow=setTimeout(()=>{if(PO===O){lk=look1(m);poSay('Evaluating '+m.san,'Looking at how it goes on…')}},400),x=await poGrow(O,i+1);clearTimeout(slow);lk();if(PO!==O)return;if(x&&x.m.length>i)nl=x}
  if(nl){poQuit();O.L=nl;O.i=i+1;const end=O.i>=nl.m.length;if(!shown&&!end)fx1('right');if(board.mate()&&M.set.fall)sfx('mate');poSay('Your move',also?m.san+' works just as well.':KEEP(nl));if(end)return poLast(110);return poWait(480,poFoe)}
  // a good move that does not win anything here costs nothing
- const back=()=>{if(PO!==O)return;clearTimeout(O.t1);board.set(L.f[i],{last:[L.m[i-1].from,L.m[i-1].to],anim:{from:m.to,to:m.from},interactive:true});board.onMove=poMove;O.busy=false;O.fast=null;$('bWiS').disabled=false;if(!also)aDraw(aArrow(id,'#3f9be0'))};
- if(mid)poSay(m.san+' is good','But there is a better move. Look for it, no penalty.');else if(also)poSay(m.san+' is good too',poMate(L)?'But there is a mate here.':L.q?'But another move goes on here.':'But another move wins the material here.');else{poMiss(i);sfx('no');board.flash('no');board.tint('bd');poSay('Not '+m.san,'The arrow shows the move. Play it and go on.','no')}
- O.t1=setTimeout(back,also?900:450);board.onBusy=back}
+ const bad=()=>poSay('Not '+m.san,'The arrow shows the move. Play it and go on.','no',whyB),h=board.fen,back=a=>{if(PO!==O||WQ)return;clearTimeout(O.t1);board.set(L.f[i],{last:[L.m[i-1].from,L.m[i-1].to],anim:{from:m.to,to:m.from},interactive:true,...a});board.onMove=poMove;O.busy=false;O.fast=null;$('bWiS').disabled=false;if(!also)aDraw(aArrow(id,'#3f9be0'))};
+ if(mid)poSay(m.san+' is good','But there is a better move. Look for it, no penalty.');else if(also)poSay(m.san+' is good too',poMate(L)?'But there is a mate here.':L.q?'But another move goes on here.':'But another move wins the material here.');else{poMiss(i);sfx('no');board.flash('no');board.tint('bd');bad();BW={f:L.f[i],h,m,pre:L.m.slice(0,i),was:jgWorth(L.f[i]),t:'Not '+m.san,back(a){if(PO!==O)return;$('wiB').innerHTML='';bad();back(a)}}}
+ O.t1=setTimeout(back,also?900:450);board.onBusy=()=>back()}
 // the first move and the first move against another answer decide Again; a miss further on makes it Hard
 const poCl=()=>!P.miss&&!P.help&&!P.arBad&&!P.lm;
 function poMiss(i){PO.bad.add(i);P.lm=true;if(!P.keep&&P.grade===3)setGrade(2)}
@@ -940,7 +945,31 @@ async function wlGo(W,m,u){e6Off();const p=P.p,x=P.wi[W.j],O=PO={L:null,i:3,w:W,
 function wlEnd(all){const O=PO,L=O.L,W=O.w,n=O.bad.size;if(L)W.L={f:L.f.slice(0,O.i+1),m:L.m.slice(0,O.i)};if(all&&L){if(!poMate(L)||!M.set.fall)fx1('right');W.a=L.m[O.i-1];W.e=L.f[O.i]}else if(L){W.a=L.m[O.i-1];W.e=L.f[O.i]}poDrop();board.lock();board.onMove=null;wiDone(W,all&&L?poTitle(L):'Right, '+W.a1.san,all&&L?n?pl(n,'missed move')+' in the line.':'':wlSay(W))}
 // nothing more to play: only what is on the board already counts as won
 function wlSay(W){const p=P.p,x=P.wi[W.j],o=(p.wl||{})[x[1]];if(!o)return x[3];const l=whyLine(p.f,[p.u,x[1],uciOf(W.a1)],wlV(o[0]),false,true);return l.say.replace('a rook and a rook','two rooks').replace('a queen and a queen','two queens')+'.'}
-function whyOff(){poOff();clearTimeout(wyT);wyN++;WY=null;$('fWhy').hidden=true}
+function whyOff(){WQ=null;poOff();clearTimeout(wyT);wyN++;WY=null;$('fWhy').hidden=true}
+// the last bad move: {f, h: the position before and after it, m: the move, pre: the moves before, was: what the position was worth, t: the title, back(how): the board and the words as they were}
+let BW=null,WQ=null; // WQ: the explanation that is open: {c: the bad move, l: the line, at, ft: the buttons that come back}
+const ANS=new Map(),whyB='<button class="why" data-why>Why?</button>';
+const wqOff=()=>{const o=WQ;if(!o)return;WQ=null;wyN++;clearTimeout(wyT);o.lk();aDraw('');$('fWhy').hidden=true;o.ft.forEach(e=>e.hidden=false)};
+function wqBack(){const o=WQ;if(!o)return;wqOff();const k=o.at;let a={anim:undefined};if(k===1)a={anim:{from:o.c.m.to,to:o.c.m.from}};else if(k>1){WFR=o.l.m.slice(0,k);a={anim:undefined,steps:way([])}}o.c.back(a)}
+function wqSay(t){const o=WQ,c=o.c,l=o.l,b=WI||PO?$('wiB'):$('pMsg'),M=[...c.pre,...(l?l.m:[c.m])],n=c.pre.length,b0=P.p.f.split(' ')[1]==='b'?1:0;
+ b.innerHTML=(WI||PO?'<div class="in"><h2 class="no">'+esc(c.t)+'</h2><p>'+esc(t)+'</p>':'<div class="msg no"><b>'+esc(c.t)+'</b><span>'+esc(t)+'</span>')+'<div class="pm wq">'+M.map((m,i)=>{const k=i-n+1,nr=!((i+b0)%2)||!i?'<span>'+label(i,'').trim()+'</span>':'';return k<1?'<b class="pr">'+nr+esc(m.san)+'</b>':'<b>'+nr+'<button data-q="'+k+'">'+esc(m.san)+'</button></b>'}).join('')+'</div></div>';wqCur()}
+// nothing is taken: then the reason is what the best move would have given
+function wqTxt(l,w,c){const pc='Winning chance '+whyPc(w)+(c.was?', it was '+whyPc(c.was):'')+'.',me=P.me,t=v=>{const m=whyMe(v),x=aSay(m.m!==undefined?{m:me==='w'?m.m:-m.m}:{c:me==='w'?m.c:-m.c});return x==='About equal'?'it is about equal':x};if(l.mat||!c.was)return l.say+'. '+pc;const a=t(w),b=t(c.was);const mine=aPart(whyMe(w));return'After '+c.m.san+' '+(a!==b?a+'. With the best move '+b+'. ':a.includes('equal')?'it is still about equal, but worse for '+sideName(me)+' than before. ':a.includes('mates')||a.includes('won')?a+'. ':mine>.5?a.replace(' is ',' is still ')+', but less clearly. ':a.replace(' is ',' is even more clearly ').replace('a bit ','')+'. ')+pc}
+function wqCur(){for(const e of document.querySelectorAll('.wq [data-q]'))e.classList.toggle('cur',+e.dataset.q===WQ.at)}
+function wqGo(i){const o=WQ;whySet(o.l,i,o.at,false);o.at=i;board.onBusy=wqBack;wqCur()}
+// walks through to the end of the line, and rests where an arrow shows the point
+function wqRun(){const o=WQ,i=o.at;clearTimeout(wyT);if(i<o.l.m.length)wyT=setTimeout(()=>{if(WQ!==o||AN)return;wqGo(i+1);wqRun()},o.l.ar[i]?1150:i===1?850:700)}
+async function whyShow(){const c=BW,Q=P;if(!c||WQ||!P||AN)return;if(PO)clearTimeout(PO.t1);clearTimeout(wyT);const n=++wyN,o=WQ={c,l:null,at:1,lk:()=>{},ft:['fSolve','fWi','fWalk'].map($).filter(e=>e&&!e.hidden)};
+ o.ft.forEach(e=>e.hidden=true);$('fWhy').hidden=false;$('bWyBack').onclick=wqBack;aDraw('');
+ if(board.fen!==c.h){board.set(c.h,{last:[c.m.from,c.m.to],anim:c.m});moveSfx()}else board.lock();board.onBusy=wqBack;const u=uciOf(c.m);
+ let v=ANS.get(c.h)||Q.rv&&Q.rv[u]&&!PO&&!WI&&(w=>({pv:w.pv,...(w.mate!==undefined?{mate:-w.mate}:{cp:-w.cp})}))(Q.rv[u]);
+ if(!v){wqSay('Looking for the answer…');o.lk=look1(c.m);for(let k=0;k<5&&!v&&WQ===o;k++){const E=Best();E.start();v=await E.exact(c.h).a;if(!v)await wait(150)}if(v)ANS.set(c.h,v)}
+ // what was there to win: known in your own games, looked at here in a book
+ if(v&&!c.was){if(!document.querySelector('#board .jdg')){wqSay('Looking for the answer…');o.lk=look1(c.m)}const E=Best();E.start();const b=ANS.get(c.f)||await E.exact(c.f).a;if(b){ANS.set(c.f,b);c.was=b}}
+ o.lk();if(WQ!==o||wyN!==n||P!==Q)return;if(!v)return wqBack();
+ const w=v.mate!==undefined?{mate:-v.mate}:{cp:-v.cp};o.l=whyLine(c.f,[u,...(v.pv||[])],w,true);
+ wqSay(wqTxt(o.l,w,c));whyArrows(o.l,1);wqRun()}
+$('pInfo').addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(e.target.closest('[data-why]'))return whyShow();if(q&&WQ&&WQ.l){clearTimeout(wyT);wqGo(+q.dataset.q)}});
 const whyArrows=(l,i)=>aDraw((l.ar[i]||[]).map(u=>aArrow(u,l.col)).join(''));
 function whySet(l,i,from,on){const near=from===i-1||from===i+1;if(!near&&!WFR&&from>=0)WFR=l.m.slice(0,from);const steps=near?null:way(l.m.slice(0,i));WFR=null;board.set(l.f[i],{steps,last:i?[l.m[i-1].from,l.m[i-1].to]:null,interactive:on,anim:from===i-1?l.m[i-1]:from===i+1?{from:l.m[i].to,to:l.m[i].from}:undefined});if(from===i-1)moveSfx();whyArrows(l,i)}
 // walks on to the move that explains it
@@ -985,11 +1014,19 @@ $('bSaveSet').onclick=()=>{const first=$('aFirst').value==='opp',used=[...new Se
  addSet(Date.now().toString(36)+Math.random().toString(36).slice(2,6),$('aName').value.trim()||'Puzzles',used.map(i=>draft.ch[i]),pz);draft=null;$('aText').value='';try{sessionStorage.removeItem('pt-draft')}catch(e){}$('dAdd').close();show('tac');toast(pl(pz.length,'puzzle')+' added.')};
 
 // ---------- edit file ----------
-const arm=(id,txt,fn)=>{const b=$(id);let t=0;b.onclick=()=>{if(Date.now()-t<4000){t=0;b.textContent=txt;fn();return}t=Date.now();b.textContent='Tap again to confirm';setTimeout(()=>{b.textContent=txt},4000)}};
+// what goes, in numbers, before anything happens
+function sure(s,del){const sid=s.id,n=Object.keys(C[sid]||{}).length,own=sid==='mine',L=LB[sid]?Object.values(LB[sid].les).filter(L=>L.steps.length&&(leCount(L)||(MP.le||{})[L.id])).length:0,k=lcAll(sid).length,it=[del?'':n?'<b>'+pl(n,'puzzle')+'</b> you have started, with all their reviews':'',!del&&L?'<b>'+pl(L,'lesson')+'</b> you have begun or finished':'',!del&&k?'<b>'+pl(k,'lesson review')+'</b>':''].filter(Boolean);
+ $('suT').textContent=(del?'Delete ':'Reset ')+nameOf(s)+'?';$('suP').textContent=del?own?'All '+pl(PZ[sid].length,'puzzle')+' from your own games go, with their reviews and the list of checked games.':'The book goes, with its '+pl(PZ[sid].length,'puzzle')+(n?' and the reviews of the '+n+' you have started.':'.'):it.length?'This goes back to zero:':'There is no progress in this book yet.';$('suL').innerHTML=it.map(x=>'<li>'+x+'</li>').join('');$('suL').hidden=!it.length;
+ $('suK').textContent=del?LB[sid]&&!inClaude()?'You can add the book again under Tactics. The lessons then remember where you were, the puzzles start over.':'':own?'The puzzles from your games and the replies you added stay. So do your streak and activity.':'The book itself stays, and so do your streak and activity.';$('suNo').textContent=del?'Keep the book':it.length?'Keep my progress':'Close';$('suYes').textContent=del?'Delete book':'Reset all progress';$('suYes').hidden=!del&&!it.length;
+ $('suYes').onclick=()=>{$('dSure').close();$('dEdit').close();del?delBook(s):resetBook(s)};$('dSure').showModal()}
+$('suNo').onclick=()=>$('dSure').close();$('bResetSet').onclick=()=>sure(SETS[openSet]);$('bDelSet').onclick=()=>sure(SETS[openSet],true);
+function resetBook(s){const sid=s.id,now=Date.now(),ks=keysOf(s).filter(k=>!k.startsWith('pz')),bk=x=>Object.fromEntries(Object.entries(x||{}).filter(([k])=>lesBk(k)===sid)),o={C:C[sid],reset:s.reset,b:(MP.b||{})[sid],le:bk(MP.le),ls:bk(MP.ls),lc:bk(MP.lc),best:{}};s.reset=s.upd=now;C[sid]={};for(const k in M.best)if(k.startsWith('t|'+sid+'|')){o.best[k]=M.best[k];delete M.best[k]}
+ if(MP.b)delete MP.b[sid];if(LB[sid]||sid==='ratsma'||sid==='seirawan'){for(const t of['le','ls','lc'])if(MP[t])MP[t]=Object.fromEntries(Object.entries(MP[t]).filter(([k])=>lesBk(k)!==sid));MP.lz={...MP.lz,[sid]:now}}nowMP();touch('meta',...ks);lesDot();refresh();
+ toast('All progress reset',()=>{s.reset=o.reset;s.upd=Date.now();C[sid]=o.C;Object.assign(M.best,o.best);if(o.b)MP.b[sid]=o.b;if((MP.lz||{})[sid]){for(const t of['le','ls','lc'])MP[t]={...MP[t],...o[t]};MP.lz[sid]=-Date.now()}nowMP();touch('meta',...ks);lesDot();refresh();toast('Your progress is back')})}
+function delBook(s){const sid=s.id,ks=keysOf(s),own=sid==='mine',o={s:{...s},pz:PZ[sid],c:C[sid],g:own&&[MG,MQ,MI.a,MI.at,MI.off,GM.a]};s.del=true;s.upd=Date.now();delete PZ[sid];delete C[sid];touch(...ks);if(own)forget();show('tac');
+ toast('Book deleted',()=>{for(const k in s)delete s[k];Object.assign(s,o.s,{upd:Date.now()});SETS[sid]=s;PZ[sid]=o.pz;C[sid]=o.c;touch(...ks);if(own){[MG,MQ]=o.g;MI.a=o.g[2];if(o.g[3]!==undefined)MI.at=o.g[3];MI.off=o.g[4];GM.a=o.g[5];GM.upd=Date.now();saveMG();saveMQ();saveMI();touch('gm')}lesDot();refresh();toast('The book is back')})}
 $('bSetMenu').onclick=()=>{$('eName').value=SETS[openSet].name;$('dEdit').showModal()};$('bEditClose').onclick=()=>$('dEdit').close();
 $('bRename').onclick=()=>{const s=SETS[openSet],n=$('eName').value.trim();if(n){s.name=n;s.upd=Date.now();touch('set~'+s.id)}$('dEdit').close();renderSet()};
-arm('bResetSet','Start over with these puzzles',()=>{const s=SETS[openSet];s.reset=s.upd=Date.now();C[s.id]={};for(const k in M.best)if(k.startsWith('t|'+s.id+'|'))delete M.best[k];touch('meta');touch(...keysOf(s).filter(k=>!k.startsWith('pz')));$('dEdit').close();renderSet()});
-arm('bDelSet','Delete book and progress',()=>{const s=SETS[openSet],ks=keysOf(s);s.del=true;s.upd=Date.now();delete PZ[s.id];delete C[s.id];touch(...ks);if(s.id==='mine')forget();$('dEdit').close();show('tac');toast('Book deleted')});
 
 // ---------- settings ----------
 
@@ -1013,7 +1050,7 @@ $('bExport').onclick=async()=>{const data=JSON.stringify({app:'pocket-tactics',m
  try{if(f&&matchMedia('(pointer:coarse)').matches)await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click()}$('gMsg').textContent='Backup made.'}catch(e){$('gMsg').textContent='The backup was not saved.'}};
 $('bImport').onclick=()=>$('fBack').click();
 $('fBack').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=JSON.parse(await f.text());
-  if(r.app==='pocket-tactics'){for(const x of r.sets){const s=x.set;if(!PZ[s.id])addSet(s.id,s.name,s.ch,x.pz);else if(s.id==='mine')grow('mine',x.pz);if(s.id==='mine')fixMine();SETS[s.id].reset=0;Object.assign(C[s.id],Object.fromEntries(Object.entries(x.cards).filter(([id,c])=>!C[s.id][id]||C[s.id][id].last<c.last)));touch(...keysOf(SETS[s.id]).filter(k=>!k.startsWith('pz')))}mergeDoc('meta',r.meta);touch('meta');for(const k of EXTRA)if(r[k]&&(k==='op'||r[k].upd)){mergeDoc(k,r[k]);touch(k)}$('gMsg').textContent='Backup loaded.'}
+  if(r.app==='pocket-tactics'){for(const x of r.sets){const s=x.set;if(!PZ[s.id])addSet(s.id,s.name,s.ch,x.pz);else if(s.id==='mine')grow('mine',x.pz);if(s.id==='mine')fixMine();SETS[s.id].reset=0;Object.assign(C[s.id],Object.fromEntries(Object.entries(x.cards).filter(([id,c])=>!C[s.id][id]||C[s.id][id].last<c.last)));touch(...keysOf(SETS[s.id]).filter(k=>!k.startsWith('pz')))}mergeDoc('meta',r.meta);touch('meta');for(const k in MP.lz||{})MP.lz[k]=-Date.now();if(r.mp)delete r.mp.lz;for(const k of EXTRA)if(r[k]&&(k==='op'||r[k].upd)){mergeDoc(k,r[k]);touch(k)}$('gMsg').textContent='Backup loaded.'}
   else throw 0;applySet();refresh()}catch(x){$('gMsg').textContent='That is not a backup from this page.'}};
 
 // ---------- puzzle storm. Puzzles: Lichess puzzle database (CC0), made ready in storm.txt, sorted by rating ----------
@@ -1662,7 +1699,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='1 January 2027, 18:44';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='1 January 2027, 20:54';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
