@@ -214,7 +214,7 @@ function moveSfx(){if(!M.set.sound||!AC)return;if(!mBuf){const sr=AC.sampleRate,
 // ---------- views ----------
 let view='home',P=null,token=0,openSet=null,tT=null;
 const board=Board($('board'),Chess);
-const toast=(t,undo)=>{const e=$('toast');e.textContent=t;e.classList.toggle('un',!!undo);if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{clearTimeout(tT);e.hidden=true;undo()};e.append(b)}e.classList.remove('bye');e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{e.classList.add('bye');tT=setTimeout(()=>e.hidden=true,220)},undo?10000:2700)};
+const toast=(t,undo)=>{const e=$('toast');e.textContent=t;e.classList.toggle('un',!!undo);e.style.bottom=view==='acc'?$('acF').offsetHeight+12+'px':'';if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{clearTimeout(tT);e.hidden=true;undo()};e.append(b)}e.classList.remove('bye');e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{e.classList.add('bye');tT=setTimeout(()=>e.hidden=true,220)},undo?10000:2700)};
 const VIEWS={home:'vHome',open:'vOpen',acc:'vAcc',tac:'vTac',prog:'vProg',set:'vSet',play:'vPlay',train:'vTrain',storm:'vStorm',run:'vRun',end:'vEnd',knight:'vKnight',clock:'vClock',ckend:'vCkEnd',find:'vFind',les:'vLes',less:'vLess',fend:'vFEnd',ends:'vEnds',games:'vGames',gend:'vGEnd'},TABS=['home','tac','prog'];
 // how many pages deep a page lies; the map keeps the tab bar
 const DEEP={set:1,train:1,storm:1,knight:1,clock:1,ends:1,find:3,les:3,less:1,fend:4,ckend:4,open:2,acc:2,games:2,gend:4,play:3,run:4,end:4},depth=v=>DEEP[v]||0,hasBar=v=>TABS.includes(v)||v==='open';
@@ -1015,17 +1015,22 @@ $('bSaveSet').onclick=()=>{const first=$('aFirst').value==='opp',used=[...new Se
 
 // ---------- edit file ----------
 // what goes, in numbers, before anything happens
-function sure(s,del){const sid=s.id,n=Object.keys(C[sid]||{}).length,own=sid==='mine',L=LB[sid]?Object.values(LB[sid].les).filter(L=>L.steps.length&&(leCount(L)||(MP.le||{})[L.id])).length:0,k=lcAll(sid).length,it=[del?'':n?'<b>'+pl(n,'puzzle')+'</b> you have started, with all their reviews':'',!del&&L?'<b>'+pl(L,'lesson')+'</b> you have begun or finished':'',!del&&k?'<b>'+pl(k,'lesson review')+'</b>':''].filter(Boolean);
+function sure(s,del,gm){const sid=s.id,n=Object.keys(C[sid]||{}).length,own=sid==='mine',L=LB[sid]?Object.values(LB[sid].les).filter(L=>L.steps.length&&(leCount(L)||(MP.le||{})[L.id])).length:0,k=lcAll(sid).length,it=[del?'':n?'<b>'+pl(n,'puzzle')+'</b> you have started, with all their reviews':'',!del&&L?'<b>'+pl(L,'lesson')+'</b> you have begun or finished':'',!del&&k?'<b>'+pl(k,'lesson review')+'</b>':''].filter(Boolean);
  $('suT').textContent=(del?'Delete ':'Reset ')+nameOf(s)+'?';$('suP').textContent=del?own?'All '+pl(PZ[sid].length,'puzzle')+' from your own games go, with their reviews and the list of checked games.':'The book goes, with its '+pl(PZ[sid].length,'puzzle')+(n?' and the reviews of the '+n+' you have started.':'.'):it.length?'This goes back to zero:':'There is no progress in this book yet.';$('suL').innerHTML=it.map(x=>'<li>'+x+'</li>').join('');$('suL').hidden=!it.length;
- $('suK').textContent=del?LB[sid]&&!inClaude()?'You can add the book again under Tactics. The lessons then remember where you were, the puzzles start over.':'':own?'The puzzles from your games and the replies you added stay. So do your streak and activity.':'The book itself stays, and so do your streak and activity.';$('suNo').textContent=del?'Keep the book':it.length?'Keep my progress':'Close';$('suYes').textContent=del?'Delete book':'Reset all progress';$('suYes').hidden=!del&&!it.length;
- $('suYes').onclick=()=>{$('dSure').close();$('dEdit').close();del?delBook(s):resetBook(s)};$('dSure').showModal()}
-$('suNo').onclick=()=>$('dSure').close();$('bResetSet').onclick=()=>sure(SETS[openSet]);$('bDelSet').onclick=()=>sure(SETS[openSet],true);
+ $('suK').textContent=del?LB[sid]&&!inClaude()?'You can add the book again under Tactics. The lessons then remember where you were, the puzzles start over.':'':own?'The puzzles from your games and the replies you added stay. So do your streak and activity.':'The book itself stays, and so do your streak and activity.';if(gm){const m=PZ.mine.length;$('suT').textContent='Reset your analysed games?';$('suP').textContent='This goes back to zero:';$('suL').innerHTML='<li><b>'+nGames(MQ.d.length)+'</b> looked through</li><li><b>'+pl(m,'puzzle')+'</b> from them'+(n?', with the reviews of the '+n+' you have started':'')+'</li>';$('suL').hidden=false;$('suK').textContent=(inClaude()?'Then you can choose a file with your games again.':'Then you choose how many games to look through, and they are analysed from the start.')+' Your usernames, streak and activity stay.'}
+ $('suNo').textContent=gm?'Keep my games':del?'Keep the book':it.length?'Keep my progress':'Close';$('suYes').textContent=gm?'Reset analysed games':del?'Delete book':'Reset all progress';$('suYes').hidden=!gm&&!del&&!it.length;
+ $('suYes').onclick=()=>{$('dSure').close();$('dEdit').close();gm||del?setTimeout(gm?resetGames:delBook,230,s):resetBook(s)};$('dSure').showModal()}
+$('suNo').onclick=()=>$('dSure').close();$('bResetSet').onclick=()=>sure(SETS[openSet]);$('bDelSet').onclick=()=>sure(SETS[openSet],true);$('bResetGm').onclick=()=>sure(SETS.mine,false,true);
 function resetBook(s){const sid=s.id,now=Date.now(),ks=keysOf(s).filter(k=>!k.startsWith('pz')),bk=x=>Object.fromEntries(Object.entries(x||{}).filter(([k])=>lesBk(k)===sid)),o={C:C[sid],reset:s.reset,b:(MP.b||{})[sid],le:bk(MP.le),ls:bk(MP.ls),lc:bk(MP.lc),best:{}};s.reset=s.upd=now;C[sid]={};for(const k in M.best)if(k.startsWith('t|'+sid+'|')){o.best[k]=M.best[k];delete M.best[k]}
  if(MP.b)delete MP.b[sid];if(LB[sid]||sid==='ratsma'||sid==='seirawan'){for(const t of['le','ls','lc'])if(MP[t])MP[t]=Object.fromEntries(Object.entries(MP[t]).filter(([k])=>lesBk(k)!==sid));MP.lz={...MP.lz,[sid]:now}}nowMP();touch('meta',...ks);lesDot();refresh();
  toast('All progress reset',()=>{s.reset=o.reset;s.upd=Date.now();C[sid]=o.C;Object.assign(M.best,o.best);if(o.b)MP.b[sid]=o.b;if((MP.lz||{})[sid]){for(const t of['le','ls','lc'])MP[t]={...MP[t],...o[t]};MP.lz[sid]=-Date.now()}nowMP();touch('meta',...ks);lesDot();refresh();toast('Your progress is back')})}
-function delBook(s){const sid=s.id,ks=keysOf(s),own=sid==='mine',o={s:{...s},pz:PZ[sid],c:C[sid],g:own&&[MG,MQ,MI.a,MI.at,MI.off,GM.a]};s.del=true;s.upd=Date.now();delete PZ[sid];delete C[sid];touch(...ks);if(own)forget();show('tac');
- toast('Book deleted',()=>{for(const k in s)delete s[k];Object.assign(s,o.s,{upd:Date.now()});SETS[sid]=s;PZ[sid]=o.pz;C[sid]=o.c;touch(...ks);if(own){[MG,MQ]=o.g;MI.a=o.g[2];if(o.g[3]!==undefined)MI.at=o.g[3];MI.off=o.g[4];GM.a=o.g[5];GM.upd=Date.now();saveMG();saveMQ();saveMI();touch('gm')}lesDot();refresh();toast('The book is back')})}
-$('bSetMenu').onclick=()=>{$('eName').value=SETS[openSet].name;$('dEdit').showModal()};$('bEditClose').onclick=()=>$('dEdit').close();
+// takes a book out; what comes back is the way to put it in again
+function takeOut(s){const sid=s.id,ks=keysOf(s),own=sid==='mine',o={s:{...s},pz:PZ[sid],c:C[sid],g:own&&[MG,MQ,MI.a,MI.at,MI.off,GM.a]};s.del=true;s.upd=Date.now();delete PZ[sid];delete C[sid];touch(...ks);if(own)forget();
+ return()=>{const s=SETS[sid]||o.s;for(const k in s)delete s[k];Object.assign(s,o.s,{upd:Date.now()});SETS[sid]=s;PZ[sid]=o.pz;C[sid]=o.c;if(own){acStop();if(RD)RD.abort();RD=null;[MG,MQ]=o.g;MI.a=o.g[2];if(o.g[3]!==undefined)MI.at=o.g[3];MI.off=o.g[4];GM.a=o.g[5];GM.upd=Date.now();saveMG();saveMQ();saveMI();touch('gm')}touch(...ks);lesDot();if(own)look()}}
+function delBook(s){const back=takeOut(s);show('tac');toast('Book deleted',()=>{back();refresh();toast('The book is back')})}
+// the games are forgotten, the names stay filled in and so does a name given to the book
+function resetGames(s){const u={};for(const k of['l','c','f']){const x=MI.a[k]||GM.a[k];if(x&&x.u)u[k]={u:x.u}}const back=takeOut(s);s.keep=1;GM.a=u;touch('gm','set~'+s.id);openAcc('tac');toast('Analysed games reset',()=>{back();openSet='mine';show('set');toast('Your games are back')})}
+$('bSetMenu').onclick=()=>{$('bResetGm').hidden=openSet!=='mine';$('eName').value=SETS[openSet].name;$('dEdit').showModal()};$('bEditClose').onclick=()=>$('dEdit').close();
 $('bRename').onclick=()=>{const s=SETS[openSet],n=$('eName').value.trim();if(n){s.name=n;s.upd=Date.now();touch('set~'+s.id)}$('dEdit').close();renderSet()};
 
 // ---------- settings ----------
@@ -1500,7 +1505,7 @@ function enqueue(list){for(const g of list)if(MQ.d.includes(g.i))keepGame(g);con
 function forget(){MG=[];saveMG();MQ={g:[],d:[],b:0,w:[],v:3};MI.a={};MI.off=false;delete MI.at;GM.a={};GM.upd=Date.now();touch('gm');if(RD)RD.abort();RD=null;saveMI();saveMQ()}
 const resting=()=>MI.off||!MQ.g.length||!!FO;
 // what a game gave goes into the book. If the game was looked at the old way, its puzzles are replaced; one that is found again keeps its progress
-function putMine(g,z){const a=PZ.mine;if(!a){if(z.length)addSet('mine','My mistakes',GAMES.KIND,z);return}
+function putMine(g,z){const a=PZ.mine;if(!a){if(z.length){const o=SETS.mine;addSet('mine',o&&o.del&&o.keep&&o.name||'My mistakes',GAMES.KIND,z)}return}
  const nw=new Map(z.map(p=>[p.id,p])),pre='m'+g.i+'-',old=a.filter(p=>p.id.startsWith(pre)),stay=new Set(old.filter(p=>nw.has(p.id)));
  if(old.length){const s=SETS.mine;for(const p of old){const q=nw.get(p.id);moCache.delete(p);if(q){for(const k in p)if(k!=='i'&&k!=='s')delete p[k];Object.assign(p,q);nw.delete(p.id)}}
   if(stay.size<old.length)putPz('mine',a.filter(p=>!old.includes(p)||stay.has(p)));s.n=PZ.mine.length;s.upd=Date.now();touch(...keysOf(s))}
@@ -1699,7 +1704,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='1 January 2027, 20:54';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='1 January 2027, 21:35';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
