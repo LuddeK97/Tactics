@@ -1,7 +1,7 @@
 // Stockfish in workers. Everything still works if they cannot start.
 // Two of them: Engine answers while you train, Scout looks through your own games in the background. Both are Stockfish 10 (asm.js), which runs everywhere.
 const mkEngine=(file='stockfish.js',wasm='')=>{let w=null,ready=false,cur=null,q=[],started=false,tries=0,code='';
- function pump(){if(!ready||cur||!q.length)return;cur=q.shift();if(cur.dead){cur.res(null);cur=null;return pump()}cur.r=null;w.postMessage('setoption name MultiPV value '+(cur.n||1));w.postMessage('position fen '+cur.fen);w.postMessage('go depth '+cur.depth+' movetime '+cur.ms+(cur.nodes?' nodes '+cur.nodes:''))}
+ function pump(){if(!ready||cur||!q.length)return;cur=q.shift();if(cur.dead){cur.res(null);cur=null;return pump()}cur.r=null;if(cur.fresh)w.postMessage('ucinewgame');w.postMessage('setoption name MultiPV value '+(cur.n||1));w.postMessage('position fen '+cur.fen);w.postMessage('go depth '+cur.depth+(cur.ms?' movetime '+cur.ms:'')+(cur.nodes?' nodes '+cur.nodes:''))}
  function line(s){s=String(s&&s.data!==undefined?s.data:s);
   if(s.startsWith('uciok')||s.startsWith('readyok')){ready=true;pump();return}
   if(!cur)return;
@@ -22,12 +22,14 @@ const mkEngine=(file='stockfish.js',wasm='')=>{let w=null,ready=false,cur=null,q
   // ends the worker and gives its memory back
   stop(){if(!started)return;const x=w;w=null;started=ready=false;tries=0;if(x)x.terminate();fail();broken=false},
   eval(fen,depth=12,ms=900,nodes=0){return new Promise(res=>{if(!started){res(null);return}q.push({fen,depth,ms,nodes,res});pump()})},
+  // the score at a fixed depth, without a time limit and without what is left from earlier questions: the same position always gives the same score, on every phone. It comes in the promise a of the answer
+  exact(fen){const x={fen,depth:wasm?18:12,ms:0,nodes:0,fresh:true,done:!started};x.a=new Promise(ok=>{x.res=v=>{x.done=true;ok(v)}});if(started){q.push(x);pump()}else x.res(null);return x},
   // the n best moves. The answer is an object that fills up while the engine works: top (best first), at (depth reached), sn (top when that depth was complete: in between a move can stand there twice), done
   best(fen,n=6,depth=12,ms=2500){const j={fen,n,depth,ms,top:[],at:0,done:!started,res(){j.done=true}};if(started){q.push(j);pump()}return j},
   // the same, but answered when it is done
   top(fen,n,depth,ms){return new Promise(res=>{if(!started){res([]);return}const j={fen,n,depth,ms,top:[],at:0,res:()=>res(j.dead?[]:j.top.filter(Boolean))};q.push(j);pump()})},
   // takes back one question, the others stay
-  drop(j){const i=q.indexOf(j);j.done=true;if(i>=0)q.splice(i,1);else if(cur===j&&!j.dead){cur.dead=true;w.postMessage('stop')}},
+  drop(j){const i=q.indexOf(j);j.done=true;if(i>=0){q.splice(i,1);if(j.fresh)j.res(null)}else if(cur===j&&!j.dead){cur.dead=true;w.postMessage('stop')}},
   clear(){q.forEach(j=>j.res(null));q=[];if(cur){cur.dead=true;w.postMessage('stop')}}}};
 const Engine=mkEngine(),Scout=mkEngine();
 // The analysis after a puzzle has Stockfish 19 (WebAssembly, small net): deeper in the same time, and it stops at once. Best is the one to use: 19 where it runs, otherwise 10
