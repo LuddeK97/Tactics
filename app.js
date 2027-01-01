@@ -445,12 +445,11 @@ async function after(fen,depth,ms){const g=new Chess(fen);if(g.isCheckmate())ret
 let wasExtra=null,born=0;
 // a double tap on "Next puzzle" must not land on Hint or Show move, which come to the same place
 const tooSoon=()=>performance.now()-born<350;
-const LR=5; // 4: the other side plays what Maia expects. 5: a line may go on to half move 15 when much more is won there
+const LR=6; // 6: everything reaches depth 18. 4: the other side plays what Maia expects. 5: a line may go on to half move 15 when much more is won there
 // a mistake in the endgame is one move, as in Lichess' "Learn from your mistakes": no line and no other answers, only the ones you added yourself
 const isEnd=p=>isMis(p)&&(!!p.eg||GAMES.few(p.f));
 // what was found with an older rule, without Maia or with a rating that was only guessed is looked for again
-const mxShort=p=>{if(!p.v)return;try{const more=(l,v)=>poWorth(p.f,l,l.length,v);if(p.pl!==undefined&&more((p.pl||p.pq||p.u).split(' '),p.v)){delete p.pl;delete p.pq}for(const k in p.wl||{}){const o=p.wl[k];if(more((o[1]||p.u+' '+k).split(' '),wlV(o[0])))delete p.wl[k]}}catch(e){delete p.pl;delete p.pq;delete p.wl}};
-function mxFit(p){if(!isMis(p)||!p.j)return;if(p.lr!==LR){if(!(p.lr>2)){delete p.pl;delete p.pq;delete p.qd}if(p.lr!==4){delete p.wl;delete p.wi;delete p.mp}mxShort(p);p.lr=LR}else if(p.mp?p.mp.g&&p.y.l&&Math.abs(lvl(p)[1]-p.mp.e[1])>75:p.wi&&!Maia.bad&&!p.guest){delete p.wl;delete p.wi;delete p.mp}if(isEnd(p)){p.pl='';p.wi=[]}}
+function mxFit(p){if(!isMis(p)||!p.j)return;if(p.lr!==LR){for(const k of['pl','pq','qd','wl','wi','mp'])delete p[k];p.lr=LR}else if(p.mp?p.mp.g&&p.y.l&&Math.abs(lvl(p)[1]-p.mp.e[1])>75:p.wi&&!Maia.bad&&!p.guest){delete p.wl;delete p.wi;delete p.mp}if(isEnd(p)){p.pl='';p.wi=[]}}
 function warm(){mxFit(P.p);if(isMis(P.p)&&!P.p.j){delete P.p.pl;delete P.p.wl}if(isMis(P.p)&&!P.p.j&&!CK&&P.ply===P.k)repl(P.p);if(P.p.j){const E=Best();E.start();E.clear();if(!CK)poAhead(P.p);return}if(!KNOWN.includes(P.p.sid))P.best[P.ply]=Engine.best(P.fens[P.ply])}
 const isM=v=>Math.abs(v)>9e4;
 // The verdict on a move in your own games: 1 right (at most 4 points of winning chance worse than the best one), 2 close (at most 8), 0 wrong.
@@ -612,13 +611,13 @@ const setAq=()=>{P.aq=P.wi?P.wi.map((x,j)=>j).filter(j=>!P.wi[j].gone&&(repOn()|
 const RP=new WeakMap(),repl=p=>{if(p.wi)return Promise.resolve(p.wi);let q=RP.get(p);if(!q){q=(p.j&&isMis(p)&&!p.guest&&!Maia.bad?mxRepl(p).then(l=>l===false?findRepl(p):l):findRepl(p)).catch(()=>null).then(l=>{if(l){p.wi=l;if(!p.guest)touch('pz~'+p.sid+'~'+Math.floor(p.i/CH))}else RP.delete(p);return l});RP.set(p,q)}return q};
 async function findRepl(p){const D=GAMES.drop,here=()=>P&&P.p===p&&view==='play',out=[];
  // the engine is shared: when something else needs it, the question is dropped and asked again
- const ask=async(fen,n,ms)=>{for(let k=0;k<200&&here();k++){const E=Best();if(!AN&&!document.hidden){E.start();const j=E===Nova?E.best(fen,n,18,0):E.best(fen,n,16,ms);while(!j.done&&here())await wait(40);const t=j.sn||[];if(j.done&&t.length&&(!j.dead||j.at>=9))return t;if(!here())return null;if(E.broken&&E===Best())return null}await wait(250)}return null};
+ const ask=async(fen,n,ms)=>{for(let k=0;k<200&&here();k++){const E=Best();if(!AN&&!document.hidden){E.start();const d=E===Nova,j=d?E.best(fen,n,12,0):E.best(fen,n,16,ms);while(!j.done&&here())await wait(40);const t=j.sn||[];if(j.done&&t.length&&(!j.dead||j.at>=9)){if(!d||n>5)return t;const A=await mxFull(p,fen,t,E);if(A)return A}if(!here())return null;if(E.broken&&E===Best())return null}await wait(250)}return null};
  // after each of my moves in the line; most have one
  const U=p.u.split(' ');for(let i=p.k?1:0;i<U.length&&out.length<3;i+=2){const f=playOn(p.f,...U.slice(0,i+1)),main=U[i+1]||(p.n||'').split(' ')[0];if(new Chess(f).isGameOver())break;
  const R=await ask(f,6,700);if(!R)return null;
  for(const r of R){const u=r.pv[0];if(out.length>2)break;if(u===main||D(R[0],r)>.12)continue;const g=new Chess(f);uciMove(g,u);if(g.isGameOver())continue;const h=g.fen(),A=await ask(h,5,600);if(!A)return null;
-  const ok=A.filter(x=>D(A[0],x)<=GAMES.FINE),a=ok[0].pv[0];if(ok.length>3||A.length<2||ok.length===A.length||a.slice(2,4)===u.slice(2,4))continue;
-  out.push([i,u,ok.map(x=>x.pv[0]).join(' '),whyLine(h,ok[0].pv,ok[0],false).say.replace('a rook and a rook','two rooks').replace('a queen and a queen','two queens')+'.'])}}
+  const ok=A.ok||A.filter(x=>D(A[0],x)<=GAMES.FINE),a=ok[0].pv[0];if(ok.length>3||A.length<2||ok.length===A.length||a.slice(2,4)===u.slice(2,4))continue;
+  out.push([i,u,A.ok?mxSure(p,h,ok):ok.map(x=>x.pv[0]).join(' '),whyLine(h,ok[0].pv,ok[0],false).say.replace('a rook and a rook','two rooks').replace('a queen and a queen','two queens')+'.'])}}
  return out}
 function misRow(){const Q=P,p=P.p,wt=repOn()&&!p.wi;$('vPlay').classList.toggle('nw',repOn()&&!!poIs());let late=false;if(wt){const lt=()=>{if(P===Q&&PO)return setTimeout(lt,1500);if(P===Q&&P.done&&!P.aq){late=true;if($('wiR').querySelector('.w'))$('wiR').innerHTML=wiWait();P.aq=[];wakeN();arRow()}};setTimeout(lt,7000);$('bNext').disabled=true;$('bNext').textContent=poIs()?'Looking for other answers…':'Looking for other replies…';$('pGrades').hidden=true}
  if(!p.wi){const w=$('pWhy'),r=$('wiR');w.classList.add('w2');r.hidden=false;r.innerHTML=wt?'<span>What if</span>'+'<button class="w" disabled aria-hidden="true">&nbsp;</button>'.repeat(2):wiWait()}
@@ -827,9 +826,9 @@ const before=p=>{const g=MG.find(g=>g.i===p.id.slice(1,p.id.lastIndexOf('-')));i
 async function mxAsk(F,e){const m=new Chess(F[0]).moves({verbose:true}).map(uciOf),x=m.length?await Maia.ask(F,m,e[1],e[0]):null;return x&&m.map((u,i)=>[u,x[i]]).sort((a,b)=>b[1]-a[1])}
 const mxTop=async(p,f,n,ms)=>{for(let t=0;t<40&&ups(p);t++){await cool(p);if(!ups(p))return null;const E=bEng(),new19=E===Nova||E===Seek;if(!(AN&&E===Best())&&!document.hidden){E.start();const j=new19?E.best(f,n,12,0):E.best(f,n,18,ms);while(!j.done&&ups(p))await wait(30);const l=j.sn||[];
  if(j.done&&l.length&&!j.dead&&new19){const A=await mxFull(p,f,l,E);if(A)return A}else if(j.done&&l.length&&(!j.dead||j.at>=9)&&!new19)return l}await wait(150)}return null};
-async function mxFull(p,f,l,E){const D=GAMES.drop,a=D18.get(f)||await E.eval(f,18,0);if(!a||!a.pv||!a.pv.length||!ups(p))return null;d18Put(f,a);const sv=x=>x.mate!==undefined?'m'+x.mate:'c'+x.cp,o=[a];jgSave(jgKey(f,'='),sv(a),p);
- for(const x of l){const u=x.pv[0];if(u===a.pv[0])continue;if(D(l[0],x)>2*GAMES.FINE){o.push(x);continue}await cool(p);const b=await GAMES.after(E,Chess,playOn(f,u),18,0);if(!b||!ups(p))return null;jgPut(f,u,D(a,b),p);const c=b.mate!==undefined?{mate:b.mate}:{cp:b.cp};o.push({...c,pv:[u,...(b.pv||[])]})}
- return[a,...o.slice(1).sort((x,y)=>D(a,x)-D(a,y))]}
+async function mxFull(p,f,l,E){const D=GAMES.drop,a=D18.get(f)||await E.eval(f,18,0);if(!a||!a.pv||!a.pv.length||!ups(p))return null;d18Put(f,a);jgSave(jgKey(f,'='),a.mate!==undefined?'m'+a.mate:'c'+a.cp,p);const A=[a,...l.filter(x=>x.pv[0]!==a.pv[0])];A.ok=[a,...A.slice(1).filter(x=>D(l[0],x)<=GAMES.FINE)];return A}
+// the answers that reached depth 18: the best one, and those that were weighed before
+const mxSure=(p,f,ok)=>ok.filter((x,i)=>!i||jgOf(f,x.pv[0],p)===1).map(x=>x.pv[0]).join(' ');
 // your right move is played: up to three answers that at least one in ten would play. The best answer is not one of them, it comes last as the correct line. The most likely one always counts, the others when they are a mistake to punish or when only a few moves of yours are right.
 // Kept on the card: wi (the answers) and mp {e: ratings as at Lichess, r: the opponent's rating as shown, g: guessed, m: {answer: percent}}. false: no Maia, null: interrupted
 const FOUND=new WeakMap(); // what is found so far: {l: replies, tell: who wants to know}
@@ -838,8 +837,8 @@ async function mxRepl(p){FOUND.delete(p);const D=GAMES.drop,f=playOn(p.f,p.u);if
  if(!p.n){const r=await poAsk(f,p);if(!r)return null;p.n=r.pv.slice(0,8).join(' ')}
  let tried=0;const top=p.n.split(' ')[0],m={},out=[];for(const[u,x]of T)if(x>=.005||u===top)m[u]=Math.round(100*x);const mp={e,r:p.y.l?p.y.l[1]:0,g:p.y.l?0:1,m};
  for(const[u,x]of T.slice(0,7)){if(x<.095||out.length>2)break;if(u===top)continue;const g=new Chess(f),q=uciMove(g,u);if(g.isGameOver())continue;const h=g.fen(),A=await mxTop(p,h,6,700);if(!A)return null;
-  const ok=A.filter(y=>D(A[0],y)<=GAMES.FINE),b=ok[0].pv[0],slip=D(A[0],p.v)>=.07;if(out.length+tried&&(A.length>1&&ok.length===A.length||ok.length>3&&!slip))continue;tried=1;
-  const w=[0,u,ok.map(y=>y.pv[0]).join(' '),whyLine(h,ok[0].pv,ok[0],false).say.replace('a rook and a rook','two rooks').replace('a queen and a queen','two queens')+'.'];
+  const ok=A.ok||A.filter(y=>D(A[0],y)<=GAMES.FINE),b=ok[0].pv[0],slip=D(A[0],p.v)>=.07;if(out.length+tried&&(A.length>1&&ok.length===A.length||ok.length>3&&!slip))continue;tried=1;
+  const w=[0,u,A.ok?mxSure(p,h,ok):ok.map(y=>y.pv[0]).join(' '),whyLine(h,ok[0].pv,ok[0],false).say.replace('a rook and a rook','two rooks').replace('a queen and a queen','two queens')+'.'];
   // a forced or plain recapture is only worth it when the game goes on from there
   if(A.length<2||q.captured&&b.slice(2,4)===u.slice(2,4)){p.mp=mp;const L=await wlFind(p,w);if(!ups(p))return null;if(!L||L.q){tried=0;continue}}
   out.push(w);p.mp=mp;const t=FOUND.get(p)||{};t.l=out;FOUND.set(p,t);if(t.tell)t.tell(out)}
@@ -1663,7 +1662,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='1 January 2027, 18:25';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='1 January 2027, 18:44';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
