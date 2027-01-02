@@ -210,7 +210,7 @@ const fx1=k=>fxPlay(FXK[k]);
 function startSfx(ms,auto,cut=0){if(auto&&!AC){if(!M.set.sound)return null;wake();if(!AC||AC.state!=='running')return null}
  return fxPlay((X,o,t)=>{o.gain.value=.5;const at=(w,f)=>{const d=(w-ms-(w>1300?cut:0))/1080;if(d>=0)f(t+d)};
   at(210,t=>{X.wood(o,t,147,.3);X.tone(o,t,62,.24,.3,.003)});
-  at(750,t=>X.air(o,t,420,2400,1.5,.1,.2,.14));at(1350,t=>X.air(o,t,1500,520,.9,.075,.5,.22));
+  at(750,t=>X.air(o,t,420,2400,1.5,.3,.22,.14));at(1350,t=>X.air(o,t,1500,520,.9,.2,.5,.22));
   at(930,t=>{X.tone(o,t,73.4,.22,.34,.004);[523.25,659.25,784].forEach((f,i)=>X.bell(o,t+.01+i*.045,f,.1,1.1))})})}
 // all sounds of one walk are set at once, on the same clock as the picture
 function roadSfx({at,T0,big,gold,J,gate}){return fxPlay((X,o,t)=>{if(big)FXK.king(X,o,t);FXK[gold?'gold':'green'](X,o,t+T0+.04);
@@ -1718,7 +1718,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='2 January 2027, 13:25';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='2 January 2027, 13:26';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
