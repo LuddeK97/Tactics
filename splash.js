@@ -67,5 +67,6 @@ try{
  // a tap skips to the end. It also lets an iPhone play sound, so the end is heard (the app's own wake() runs first)
  root.addEventListener('pointerup',()=>{if(skip||!A||now>EXIT+FLY)return;skip=1;try{if(hush)hush();if(snd)snd(Math.max(now,EXIT),false)}catch(e){}});
  window.Splash={ready:o=>{try{ready(o)}catch(e){kill()}},draw,END};
- draw(0);if(!window.SP_MANUAL)raf=requestAnimationFrame(tick);
+ draw(0);root.style.background='none'; // from here the floor covers the app, and fades out to it
+if(!window.SP_MANUAL)raf=requestAnimationFrame(tick);
 }catch(e){kill()}})();
