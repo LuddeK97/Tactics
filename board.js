@@ -52,9 +52,10 @@ function Board(el,Chess){
  function run(P){for(const c of cells){const q=P.pos[c.el.dataset.sq];if((q?q.code:'')!==c.code)return 0}
   for(const n in P.pos){const p=P.pos[n];if(p.tr.length||p.born)travel(where[n].pc,p,n,P.T)}
   for(const{x,sq,end}of P.gone){const e=document.createElement('div');e.className='pc '+x.code;where[sq].el.prepend(e);tmp.push(e);if(x.tr.length)travel(e,x,sq,P.T);const a=e.animate([{opacity:1},{opacity:1}],{duration:end});a.onfinish=()=>e.remove();an.push(a)}return P.T}
- B.set=(fen,o={})=>{grown();an.forEach(a=>{const e=a.effect&&a.effect.target;a.cancel();if(e)e.style.zIndex=''});tmp.forEach(e=>e.remove());an=[];tmp=[];const pl=o.steps&&o.steps.length&&!still()?plan(o.steps,o.beat):null;B.fen=fen;B.onBusy=null;try{B.game=new Chess(fen)}catch(e){B.game=new Chess(fen,{skipValidation:true})}if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();render(o.fade);const T=pl?run(pl):0;if(o.anim)slide(o.anim);return T};
+ B.set=(fen,o={})=>{grown();an.forEach(a=>{const e=a.effect&&a.effect.target;a.cancel();if(e)e.style.zIndex=''});tmp.forEach(e=>e.remove());an=[];tmp=[];const pl=o.steps&&o.steps.length&&!still()?plan(o.steps,o.beat):null;B.fen=fen;B.onBusy=null;try{B.game=new Chess(fen)}catch(e){B.game=new Chess(fen,{skipValidation:true})}if(o.orient)B.orient=o.orient;B.last=o.last||null;B.mark=null;B.interactive=!!o.interactive;B.sel=null;B.dests=[];drop();closePromo();if(o.cut)for(const c of cells)if(c.pc)c.pc.style.cssText='';render(o.fade);const T=pl?run(pl):0;if(o.anim)slide(o.anim);return T};
  B.flip=()=>{B.orient=B.orient==='w'?'b':'w';B.sel=null;B.dests=[];render()};
  B.lock=()=>{B.interactive=false;select(null)};
+ B.quick=ms=>{for(const c of cells)if(c.pc&&c.pc.style.transition)c.pc.style.transitionDuration=ms+'ms'};
  B.hint=n=>{B.mark=n;render()};
  let gw=null;
  B.prime=(k='win')=>{if(!gw)gw=['gwo','gwi'].map(c=>{const e=document.createElement('i');e.className='gw '+c;e.setAttribute('aria-hidden','true');el.appendChild(e);return e});if(gw.k!==k){gw.k=k;gw.forEach((e,i)=>e.className='gw '+(i?'gwi':'gwo')+' '+k)}};

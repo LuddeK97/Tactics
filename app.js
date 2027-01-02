@@ -268,8 +268,8 @@ function renderProg(){const ls=live();let ok=0,n=0,l=0,lr=0,all=0,w0=0,w1=0;cons
  const th=themeStats();$('gThemes').innerHTML=(allTh?th:th.slice(0,6)).map(x=>{const q=Math.round(100*(x.n-x.ok)/x.n);return'<button class="g gwt" data-m="'+x.k+'"><span class="ti">'+sign(x.k)+'</span><span class="tn">'+moName(x.k)+'<small>Missed '+(x.n-x.ok)+' of '+x.n+'</small></span><i style="width:'+q+'%"></i></button>'}).join('')||'<p class="muted">Solve at least three puzzles with the same theme and it shows up here, weakest first.</p>';$('bThAll').hidden=th.length<7;$('bThAll').firstChild.data=allTh?'Weakest six':'All '+th.length+' themes';
  $('gBk').onclick=e=>{const b=e.target.closest('[data-s]');if(b){openSet=b.dataset.s;show('set')}};$('gGames').onclick=e=>{const b=e.target.closest('[data-v]');if(b)$(b.dataset.v==='storm'?'bStorm':'bKnight').click()};
  $('gWeek').innerHTML=wk.map((x,i)=>'<div'+(i?'':' class="on"')+'><b>'+x+'</b><i></i><span>'+(i?dayTxt(i,{weekday:'short'}):'Today')+'</span></div>').join('');
- const rs=M.runs.slice(-12),mr=Math.max(1,...rs.map(r=>r.s)),b3=Math.max(0,...Object.entries(M.best).filter(([k])=>k!=='knight'&&!k.startsWith('t|')).map(e=>e[1])),ic=id=>$(id).querySelector('svg').outerHTML;
- $('gGames').innerHTML='<button class="g grc" data-v="storm">'+ic('bStorm')+'<span>Puzzle storm</span><b>'+(b3||'–')+'</b><span class="grr">'+(rs.length>1?rs.map(r=>'<i'+(r.s===mr?' class="on"':'')+' style="height:'+Math.round(3+27*r.s/mr)+'px"></i>').join(''):'')+'</span></button><button class="g grc" data-v="knight">'+ic('bKnight')+'<span>Knight dash</span><b>'+(M.best.knight?M.best.knight.toFixed(1)+' s':'–')+'</b><span class="grr t">for 10 pawns</span></button>'}
+ const rs=M.runs.slice(-12),mr=Math.max(1,...rs.map(r=>r.s)),b3=Math.max(0,...Object.entries(M.best).filter(([k])=>!/^(knight$|kn60$|t\|)/.test(k)).map(e=>e[1])),ic=id=>$(id).querySelector('svg').outerHTML;
+ $('gGames').innerHTML='<button class="g grc" data-v="storm">'+ic('bStorm')+'<span>Puzzle storm</span><b>'+(b3||'–')+'</b><span class="grr">'+(rs.length>1?rs.map(r=>'<i'+(r.s===mr?' class="on"':'')+' style="height:'+Math.round(3+27*r.s/mr)+'px"></i>').join(''):'')+'</span></button><button class="g grc" data-v="knight">'+ic('bKnight')+'<span>Knight dash</span><b>'+(kBest()||'–')+'</b><span class="grr t">pawns in a minute</span></button>'}
 // how many mistakes of your own there are in a game, oldest games on the left, in the three phases of a game
 const PHN=['Opening','Middlegame','Endgame'],phase=(g,p)=>{const i=plyOf(p);return i>=g.h[1]?2:i>=g.h[0]?1:0};
 // where the middlegame and the endgame begin, by the rules of Lichess. Worked out once for each game
@@ -1096,19 +1096,20 @@ function tickRun(){if(!R||R.done)return;const l=runLeft();$('rClock').textConten
 function drawRun(){$('rScore').textContent=R.score;const c=R.combo,w=c<30?c/30:(20+(c-30)%10)/30;$('rCombo').querySelector('i').style.width=100*w+'%';$('rCn').textContent='Combo '+c;const [nx,s]=nextBonus(c);$('rNext').textContent=R.t?'+'+s+' s at '+nx:'';tickRun()}
 const nextBonus=c=>c<5?[5,3]:c<12?[12,5]:c<20?[20,7]:c<30?[30,10]:[30+10*(Math.floor((c-30)/10)+1),10];
 // each puzzle is a little harder: pick at random among the ones nearest to the wanted level
-function pickStorm(){const want=720+R.list.length*31,old=new Set(seen);let c=R.from.filter(p=>!R.used.has(p.i));if(!c.length)return null;const fresh=c.filter(p=>!old.has(p.i));if(fresh.length>=20)c=fresh;
+function pickStorm(ahead=0){const want=720+(R.list.length+ahead)*31,old=new Set(seen);let c=R.from.filter(p=>!R.used.has(p.i));if(!c.length)return null;const fresh=c.filter(p=>!old.has(p.i));if(fresh.length>=20)c=fresh;
  return c.map(p=>[Math.abs(p.r-want),p]).sort((a,b)=>a[0]-b[0]).slice(0,16)[Math.random()*Math.min(16,c.length)|0][1]}
-function nextStorm(){const p=pickStorm(),run=R;if(!p)return endRun();R.used.add(p.i);seen.push(p.i);seen=seen.slice(-1500);
- const u=p.u.split(' '),me=p.f.split(' ')[1]==='w'?'b':'w';R.p={p,u,i:1,me};$('rTurn').querySelector('i').className=me==='b'?'b':'';$('rTurn').querySelector('span').textContent=sideName(me)+' to play';$('rTurn').querySelector('small').textContent=R.on?'Find the best move':R.t?'The clock starts with your first move':'Find the best move';
- rBoard.onMove=stormMove;rBoard.set(p.f,{orient:me,fade:R.list.length>0});setTimeout(()=>{if(R===run&&!run.done)stormReply(u[0])},R.list.length?270:320)}
+// the next one is picked while you think, so nothing is worked out between two puzzles
+function nextStorm(){const p=R.nx||pickStorm(),run=R,first=!R.list.length;R.nx=null;if(!p)return endRun();setTimeout(()=>{if(R===run&&!run.done&&!run.nx)run.nx=pickStorm(1)},650);R.used.add(p.i);seen.push(p.i);seen=seen.slice(-1500);
+ const u=p.u.split(' '),me=p.f.split(' ')[1]==='w'?'b':'w';R.p={p,u,i:1,me};$('rTurn').querySelector('i').className=me==='b'?'b':'';$('rTurn').querySelector('span').textContent=sideName(me)+' to play';$('rTurn').querySelector('small').textContent=!R.on&&R.t?'Starts when you move':'';
+ rBoard.onMove=stormMove;rBoard.set(p.f,{orient:me,cut:true});setTimeout(()=>{if(R===run&&!run.done)stormReply(u[0])},first?320:270)}
 function stormReply(u){const g=new Chess(rBoard.fen),m=uciMove(g,u);rBoard.set(g.fen(),{last:[m.from,m.to],interactive:true,anim:m});moveSfx();R.lock=false}
-function stormMove(m){const run=R;if(!R||R.done||R.lock)return;moveSfx();if(!R.on)R.on=performance.now();R.moves++;const q=R.p,u=m.from+m.to+(m.promotion||''),ok=u===q.u[q.i]||m.san.includes('#');R.lock=true;rBoard.lock();
+function stormMove(m){const run=R;if(!R||R.done||R.lock)return;moveSfx();if(!R.on){R.on=performance.now();$('rTurn').querySelector('small').textContent=''}R.moves++;const q=R.p,u=m.from+m.to+(m.promotion||''),ok=u===q.u[q.i]||m.san.includes('#');R.lock=true;rBoard.lock();
  if(!ok)rBoard.tint('bd');if(ok){R.right++;R.combo++;R.top=Math.max(R.top,R.combo);const [nx,s]=nextBonus(R.combo-1);if(R.combo===nx&&R.t){R.left+=s*1000;bump('+'+s+' s','up')}
-  q.i++;if(q.i>=q.u.length||m.san.includes('#')){R.score++;sfx('pt');logStorm(true);drawRun();setTimeout(()=>{if(R===run&&!run.done)nextStorm()},240);return}
+  q.i++;if(q.i>=q.u.length||m.san.includes('#')){R.score++;sfx('pt');logStorm(true);drawRun();rBoard.quick(120);setTimeout(()=>{if(R===run&&!run.done)nextStorm()},130);return}
   drawRun();setTimeout(()=>{if(R===run&&!run.done){q.i++;stormReply(q.u[q.i-1])}},190)}
- else{R.combo=0;if(R.t){R.left-=10000;bump('−10 s','down')}sfx('no');logStorm(false);drawRun();if(R&&!R.done)setTimeout(()=>{if(R===run&&!run.done)nextStorm()},520)}}
+ else{R.combo=0;if(R.t){R.left-=10000;bump('−10 s','down')}sfx('no');logStorm(false);drawRun();if(R&&!R.done)setTimeout(()=>{if(R===run&&!run.done)nextStorm()},220)}}
 function logStorm(ok){R.list.push({p:R.p.p,ok});$('rLog').insertAdjacentHTML('beforeend','<i class="'+(ok?'y':'n')+'"></i>')}
-function bump(t,c){const e=$('rClock');e.classList.remove('up','down');e.dataset.b=t;void e.offsetWidth;e.classList.add(c)}
+function bump(t,c,id='rClock'){const e=$(id);e.classList.remove('up','down');e.dataset.b=t;void e.offsetWidth;e.classList.add(c)}
 let last=null;
 function endRun(){if(!R||R.done)return;const r=R;r.done=true;clearInterval(rIv);r.ms=runTime();rBoard.lock();try{localStorage.setItem('pt-seen2',JSON.stringify(seen))}catch(e){}
  const old=M.best[r.key]||0,nb=r.t&&r.score>old;if(nb){M.best[r.key]=r.score;sfx('win')}if(r.t&&r.moves){M.runs=[...M.runs,{t:Date.now(),s:r.score,k:r.key}].slice(-100);touch('meta')}last=r;show('end');
@@ -1129,18 +1130,23 @@ function viewStorm(i){V.i=Math.max(0,Math.min(V.mv.length,i));const m=V.mv[V.i-1
 $('vPrev').onclick=()=>viewStorm(V.i-1);$('vFwd').onclick=()=>viewStorm(V.i+1);$('vMoves').onclick=e=>{const b=e.target.closest('[data-i]');if(b)viewStorm(+b.dataset.i)};$('vClose').onclick=()=>$('dRev').close();
 
 // ---------- knight dash ----------
-const KG=10;let K=null,kIv=null;
+const KMS=60000,kBest=()=>M.best.kn60||0,pawns=n=>n+(n===1?' pawn':' pawns');let K=null,kIv=null; // as many pawns as you can in one minute. M.best.knight is the old record, the seconds for ten
 $('kb').innerHTML=Array.from({length:64},(_,i)=>'<button data-n="'+i+'" class="'+((i%8+(i>>3))%2?'d':'')+'" aria-label="'+'abcdefgh'[i%8]+(8-(i>>3))+'"></button>').join('')+'<span id="kP" class="pc bP"></span><span id="kN" class="pc wN"></span>';
 const kCan=(a,b)=>Math.abs(a%8-b%8)*Math.abs((a>>3)-(b>>3))===2,kPut=(id,n)=>$(id).style.transform='translate('+100*(n%8)+'%,'+100*(n>>3)+'%)';
 function kDist(a,b){let f=[a],d=0;const s=new Set(f);while(!s.has(b)){d++;const g=[];for(const x of f)for(let y=0;y<64;y++)if(kCan(x,y)&&!s.has(y)){s.add(y);g.push(y)}f=g}return d}
-function kPawn(){let n;do n=Math.random()*64|0;while(n===K.n||kCan(K.n,n));K.p=n;K.min+=kDist(K.n,n);const e=$('kP');e.style.animation='none';void e.offsetWidth;e.style.animation=''}
+function kPawn(){let n;do n=Math.random()*64|0;while(n===K.n||kCan(K.n,n));K.p=n;K.need=kDist(K.n,n);K.pj=0;K.off=false;K.min+=K.need;const e=$('kP');e.style.animation='none';void e.offsetWidth;e.style.animation=''}
 const kSay=(a,b)=>{const [x,y]=[$('kMsg').querySelector('span'),$('kMsg').querySelector('small')];x.textContent=a;y.textContent=b};
-function newKnight(){clearInterval(kIv);K={n:42,p:0,got:0,mv:0,min:0,t0:0,ms:0,end:false};kPawn();$('kMsg').classList.remove('new');kSay('Catch '+KG+' pawns','The clock starts with your first jump');drawKnight()}
+function newKnight(){clearInterval(kIv);K={n:42,p:0,got:0,mv:0,min:0,t0:0,pen:0,row:0,end:false};$('kTime').classList.remove('up','down');kPawn();$('kMsg').classList.remove('new');kSay('Shortest way','Starts when you jump');drawKnight()}
+// s seconds more or less on the clock
+function kTimeBy(s){K.t0+=s*1000;if(s<0)K.pen-=s;bump((s<0?'−':'+')+Math.abs(s)+' s',s<0?'down':'up','kTime')}
+const kTask=()=>kSay('Shortest way','Too many jumps −5 s');
 function stopKnight(){clearInterval(kIv);K=null}
-function drawKnight(){kPut('kN',K.n);kPut('kP',K.p);$('kP').hidden=K.end;for(const b of $('kb').querySelectorAll('button'))b.classList.toggle('m',M.set.dots&&!K.end&&kCan(K.n,+b.dataset.n)&&+b.dataset.n!==K.p);$('kGot').textContent=K.got+' / '+KG;kClock()}
-function kClock(){if(!K)return;const s=(K.end?K.ms:K.t0?performance.now()-K.t0:0)/1000;$('kTime').textContent=s.toFixed(1)+' s';$('kTl').textContent=M.best.knight?'best '+M.best.knight.toFixed(1)+' s':'time'}
-$('kb').onclick=e=>{const n=e.target.dataset&&+e.target.dataset.n;if(!K||K.end||isNaN(n)||!kCan(K.n,n))return;if(!K.t0){K.t0=performance.now();kIv=setInterval(kClock,100);kSay('Catch '+KG+' pawns','Fewest jumps win time')}K.n=n;K.mv++;moveSfx();
- if(n===K.p){K.got++;$('kb').classList.remove('hit');void $('kb').offsetWidth;$('kb').classList.add('hit');if(K.got>=KG){K.end=true;K.ms=performance.now()-K.t0;clearInterval(kIv);const s=Math.round(K.ms/100)/10,nb=!M.best.knight||s<M.best.knight;if(nb){M.best.knight=s;touch('meta')}sfx(nb?'win':'ok');$('kMsg').classList.toggle('new',nb);kSay(nb?'New best, '+s.toFixed(1)+' s':s.toFixed(1)+' s',K.mv+' jumps. The shortest way was '+K.min+'.')}else{sfx('pt');kPawn()}}drawKnight()};
+function drawKnight(){kPut('kN',K.n);kPut('kP',K.p);$('kP').hidden=K.end;for(const b of $('kb').querySelectorAll('button'))b.classList.toggle('m',M.set.dots&&!K.end&&kCan(K.n,+b.dataset.n)&&+b.dataset.n!==K.p);$('kGot').textContent=K.got;$('kGot').nextElementSibling.textContent=K.got===1?'pawn':'pawns';kClock()}
+function kClock(){if(!K)return;const l=K.end?0:K.t0?KMS-(performance.now()-K.t0):KMS;if(l<=0&&!K.end)return kOver();$('kTime').textContent=mmss(l);$('kTime').classList.toggle('low',l<=10000);$('kTl').textContent=kBest()?'best '+kBest():'time left'}
+function kOver(){K.end=true;clearInterval(kIv);const n=K.got,nb=n>kBest();if(nb){M.best.kn60=n;touch('meta')}sfx(nb?'win':'ok');$('kMsg').classList.toggle('new',nb);kSay((nb?'New best, ':'')+pawns(n),K.pen?K.mv+' jumps, −'+K.pen+' s':n?K.mv+' jumps':'');drawKnight()}
+$('kb').onclick=e=>{const n=e.target.dataset&&+e.target.dataset.n;if(!K||K.end||isNaN(n)||!kCan(K.n,n))return;if(K.t0&&performance.now()-K.t0>=KMS)return kOver();if(!K.t0){K.t0=performance.now();kIv=setInterval(kClock,100)}
+ const bad=kDist(n,K.p)>=kDist(K.n,K.p);K.n=n;K.mv++;K.pj++;moveSfx();$('kb').querySelectorAll('.kx').forEach(x=>x.classList.remove('kx'));if(bad)K.off=true;
+ if(n===K.p){K.got++;$('kb').classList.remove('hit');void $('kb').offsetWidth;$('kb').classList.add('hit');if(K.off){const q=$('kb').querySelector('[data-n="'+n+'"]');q.classList.add('kx');sfx('no');kTimeBy(-5)}else sfx('pt');kPawn()}kTask();drawKnight()};
 $('bKnight').onclick=()=>{show('knight');newKnight()};$('bKnBack').onclick=()=>show('home');$('bKnNew').onclick=newKnight;$('kDots').addEventListener('change',()=>{if(K)drawKnight()});
 
 // ---------- themes in your own games: the puzzles made from your mistakes have no theme names, so look at what happens on the board ----------
@@ -1242,8 +1248,9 @@ function startEnds(k){let l,i=0;if(k[0]==='*'){const c=k.slice(1),old=new Set(EP
 const egMen=f=>f.split(' ')[0].replace(/[^a-z]/gi,'').length;
 function egShow(fade){const p=EG.l[EG.i],me=p.f.split(' ')[1];EG.q={p,g:p.g,me,f:p.f,h:[],n:0,clean:true,see:null,wait:false,d0:egMat(new Chess(p.f),me).d};egTok++;$('fLeft').textContent=(EG.real?'':EGG.find(x=>x[0]===EG.k)[2]+', ')+(EG.i+1)+' of '+EG.l.length;$('fTurn').querySelector('i').className=me==='b'?'b':'';$('fTurn').querySelector('span').textContent=sideName(me)+' to play and '+(p.g?'win':'draw');$('fScr').scrollTop=0;egAsk();fBoard.onMove=egMove;fBoard.set(p.f,{orient:me,interactive:true,fade});egLook()}
 // the two buttons below the board
-const egFoot=(...b)=>{$('fAsk').innerHTML=b.map(([t],i)=>'<button data-i="'+i+'"'+(i?' class="primary"':'')+'>'+t+'</button>').join('');$('fAsk').onclick=e=>{const x=e.target.closest('[data-i]');if(x)b[+x.dataset.i][1]()}};
-function egAsk(){$('fTurn').hidden=false;$('fRes').innerHTML='';$('fTurn').querySelector('small').textContent=EG.q.g?'Any move that keeps the win is right':'Any move that keeps the draw is right';egFoot(['Hint',egHint],['Show move',egHelp]);$('fAsk').querySelector('.primary').className=''}
+const EGI={Hint:'hint','Show move':'show',Analyse:'look','Try again':'again','Play again':'again',Next:'next','See the result':'next'};
+const egFoot=(...b)=>{$('fAsk').innerHTML=b.map(([t],i)=>'<button data-i="'+i+'" class="'+(EGI[t]?'icb i-'+EGI[t]:'')+(i?' primary':'')+'">'+t+'</button>').join('');$('fAsk').onclick=e=>{const x=e.target.closest('[data-i]');if(x)b[+x.dataset.i][1]()}};
+function egAsk(){$('fTurn').hidden=false;$('fRes').innerHTML='';$('fTurn').querySelector('small').textContent=EG.q.g?'Any move that keeps the win is right':'Any move that keeps the draw is right';egFoot(['Hint',egHint],['Show move',egHelp]);$('fAsk').querySelector('.primary').classList.remove('primary')}
 const egSay=(k,t,x)=>{$('fTurn').hidden=true;$('fRes').innerHTML='<div class="msg '+k+'"><b>'+esc(t)+'</b>'+esc(x)+'</div>'};
 function fArrow(u){$('fBoard').querySelectorAll('.shp').forEach(x=>x.remove());if(u)$('fBoard').firstChild.insertAdjacentHTML('beforeend',arrowOn(fBoard,u,'#3f9be0'))}
 // what a position is worth for the side to move: 1 win, 0 draw, -1 loss. m = all moves with their worth, when the answer comes from the Lichess tablebase, which is exact up to 7 men (only the position is sent).
@@ -1722,7 +1729,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='2 January 2027, 14:54';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='2 January 2027, 15:45';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip

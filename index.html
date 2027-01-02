@@ -66,7 +66,7 @@
  <header><button class="icon g" id="bRunEnd" aria-label="End this run"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="rScore">0</b><span id="rClock" role="timer">3:00</span></header>
  <div id="rCombo"><div class="cb"><i></i><u style="left:16.67%"></u><u style="left:40%"></u><u style="left:66.67%"></u></div><div class="cl"><span id="rCn">Combo 0</span><span id="rNext"></span></div></div>
  <div class="rB"><div class="bw" id="rBoard"></div></div>
- <div class="scroll"><div class="col"><div class="turn g" id="rTurn"><i></i><div><span></span><small></small></div></div><div id="rLog" aria-label="Puzzles so far"></div></div></div>
+ <div class="scroll"><div class="col"><div class="turn g slim" id="rTurn"><i></i><div><span></span><small></small></div></div><div id="rLog" aria-label="Puzzles so far"></div></div></div>
 </section>
 
 <!-- STORM: result -->
@@ -102,7 +102,7 @@
  <header><button class="icon g" id="bLeX" aria-label="Stop the lesson"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="leT"></span><button class="icon g" id="bLeC" aria-label="All examples"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/></svg></button></header>
  <div class="rB"><div class="bw" id="leB"></div></div>
  <div class="scroll"><div class="col" id="leS" aria-live="polite"></div></div>
- <footer id="leF"><button id="bLeS">Show move</button><button id="bLeH" hidden>Hint</button><button id="bLeA" hidden>Do it again</button><button id="bLeN" class="primary" hidden>Next</button></footer>
+ <footer id="leF"><button id="bLeS" class="icb i-show">Show move</button><button id="bLeH" class="icb i-hint" hidden>Hint</button><button id="bLeA" class="icb i-again" hidden>Do it again</button><button id="bLeN" class="primary icb i-next" hidden>Next</button></footer>
 </section>
 <section id="vLess" class="view" hidden>
  <header><button class="icon g" id="bLessX" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Lessons</h1></header>
@@ -126,8 +126,8 @@
  <header><button class="icon g" id="bKnBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Knight dash</h1></header>
  <div class="kst"><div><b id="kGot"></b><small>pawns</small></div><div><b id="kTime"></b><small id="kTl"></small></div></div>
  <div class="rB"><div id="kb"></div></div>
- <div class="scroll"><div class="col"><div class="turn g" id="kMsg"><div><span></span><small></small></div></div><label class="sw">Show where the knight can jump<input type="checkbox" id="kDots"></label></div></div>
- <footer><button id="bKnNew">New game</button></footer>
+ <div class="scroll"><div class="col"><div class="turn g slim" id="kMsg"><div><span></span><small></small></div></div><label class="sw">Show where the knight can jump<input type="checkbox" id="kDots"></label></div></div>
+ <footer><button id="bKnNew" class="icb i-again">New game</button></footer>
 </section>
 
 <!-- TACTICS -->
