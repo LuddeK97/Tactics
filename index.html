@@ -155,14 +155,12 @@
 </section>
 
 <!-- PROGRESS -->
-<section id="vProg" class="view tabv" hidden><header><h1>Progress</h1></header><div class="scroll"><div class="col">
- <div class="stats" id="hStats"></div>
- <h2 class="sec">Activity</h2><div class="g panel heat"><div id="gMon"></div><div class="hw"><div class="hd"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div><div id="gHeat"></div></div><p id="gDay"></p><div class="hk">Fewer<i class="q0"></i><i class="q1"></i><i class="q2"></i><i class="q3"></i><i class="q4"></i>More</div></div>
- <h2 class="sec" id="gPerT">Mistakes per game</h2><div class="g panel" id="gPer"></div>
- <h2 class="sec" id="gThT">Weakest themes</h2><p class="muted sub" id="gThS">Tap one to train it.</p><div class="g panel" id="gThemes"></div><button id="bThAll"></button>
- <h2 class="sec">Reviews in the coming week</h2><div id="gWeek" class="g panel"></div>
- <h2 class="sec">All puzzles</h2><div class="g panel ap"><div class="seg" id="gSeg"></div><div class="key3" id="gKey"></div></div>
- <h2 class="sec">Games</h2><div class="g panel" id="gGames"></div></div></div></section>
+<section id="vProg" class="view tabv" hidden><div class="scroll" id="gScroll"><div id="gFloor" aria-hidden="true"></div><header id="gHead"><h1>Progress</h1></header><div class="gin"><div id="gArt" aria-hidden="true"></div><div class="stats" id="hStats"></div><div class="bh"><h2>Activity</h2></div><div class="g panel heat"><div id="gMon"></div><div class="hw"><div class="hd"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div><div id="gHeat"></div></div><p id="gDay"></p></div>
+ <div class="bh" id="gBkT"><h2>Your books</h2><span class="glg"><i></i>Learned<i class="h"></i>Learning</span></div><div id="gBk" class="g panel"></div>
+ <div class="bh" id="gThT"><h2>Weakest themes</h2><button id="bThAll">All themes<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="gThemes"></div>
+ <div class="bh" id="gPerT"><h2>Mistakes per game</h2></div><div class="g panel" id="gPer"></div>
+ <div class="bh"><h2>Coming reviews</h2></div><div id="gWeek"></div>
+ <div class="bh"><h2>Records</h2></div><div id="gGames" class="games"></div></div></div></section>
 
 <!-- ONE BOOK -->
 <section id="vSet" class="view" hidden>

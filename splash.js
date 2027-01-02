@@ -13,10 +13,12 @@ try{
  const GREY={a:'#131518',b:'#1b1e22',page:'5,5,5',ink:'#08090a',bar:'#585e67',st:{base:'#585e67',line:'#3b4047',rim:'#555b64',ridge:'#41464d',tl:'#4c525a',bl:'#4f555d',tr:'#31353b',br:'#31353b',mid:'#3d4249',sh:'#0c0d0f'}};
  let L=null;try{L=JSON.parse(localStorage.getItem('pt-sp-land'))}catch(e){}
  if(!L)L={a:'#0f3b60',b:'#13466f',page:'7,20,34',ink:'#0a2540',bar:'#419be0',st:{base:'#419be0',rim:'#3b92d6',ridge:'#2b70b2',tl:'#3586cb',bl:'#398bd1',tr:'#205d98',br:'#205d98',mid:'#296cac',sh:'#0b2e4c'}};
- const W=root.clientWidth,H=root.clientHeight,D=Math.min(3,devicePixelRatio||1),SX=52.7,SY=45,S0=2.35,U=132/48,LW=132,LH=58*U,OX=W/2,OY=Math.round(H*.59);
+ let W=root.clientWidth,H=root.clientHeight,OX=W/2;const D=Math.min(3,devicePixelRatio||1),SX=52.7,SY=45,S0=2.35,U=132/48,LW=132,LH=58*U,OY=Math.round(H*.59);
  const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.round(w*D);c.height=Math.round(h*D);return c};
  F=mk(W,H);Gc=mk(W,H);const M=mk(LW,LH+8),T=mk(LW,LH+8),f=F.getContext('2d'),g=Gc.getContext('2d'),m=M.getContext('2d'),tt=T.getContext('2d');
  for(const c of[F,Gc]){c.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%';root.append(c)}
+ // the page may get its full height, or the strip at the bottom, after the start: the pictures grow with it and are never stretched
+ const fit=()=>{const w=root.clientWidth,h=root.clientHeight;if(w===W&&h===H)return;W=w;H=h;OX=W/2;for(const c of[F,Gc]){c.width=Math.round(W*D);c.height=Math.round(H*D)}};
  const KING=new Path2D('M20.5 10H27.5V15.5H33V21.5H27.5V26H36.5L31 37A28 28 0 0 0 38 53V130H10V53A28 28 0 0 0 17 37L11.5 26H20.5V21.5H15V15.5H20.5Z'),BODY=new Path2D('M0 5H48V18L44 22V130H4V22L0 18Z');
  const seg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a))),out=p=>1-Math.pow(1-p,3),out5=p=>1-Math.pow(1-p,5),io=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,back=(p,s)=>1+(s+1)*Math.pow(p-1,3)+s*Math.pow(p-1,2),mix=(a,b,k)=>a+(b-a)*k;
  const WAVE=210,HIT=930,EXIT=1330,FLY=640,END=EXIT+FLY+220;
@@ -43,7 +45,10 @@ try{
   const dr=(P,o)=>{f.globalAlpha=o;for(const[n,d]of ST){if(n==='line'&&!P.line)continue;f.fillStyle=P[n];f.fill(d)}f.globalAlpha=1};
   f.save();f.translate(x,y+push);f.scale(k,k);dr(GREY.st,1);if(c>0)dr(L.st,c);f.restore();
   for(const h of[WAVE,HIT]){const r=seg(t,h,h+480);if(r<=0||r>=1)continue;const z=s*(1+out(r)*1.15);f.save();f.translate(x,y+5*s);f.scale(z,z);f.globalAlpha=(1-r)*.9;f.strokeStyle=L.bar;f.lineWidth=3.4*(1-r)+.3;f.beginPath();f.moveTo(0,-32);f.lineTo(37.5,0);f.lineTo(0,32);f.lineTo(-37.5,0);f.closePath();f.stroke();f.restore()}}
- function draw(t){const e=A?seg(t,EXIT,EXIT+FLY):0,z=io(seg(e,0,.94)),s=mix(S0,1,z),x=A?mix(OX,A.x,z):OX,y=A?mix(OY,A.y,z):OY;
+ // where the map and the tab are now. When they have moved, the picture follows within 200 ms, and is right when the logo lands
+ const aim=t=>{const b=A.icon.getBoundingClientRect(),k=[W,H,b.left,b.top].join();if(k!==A.k){const m=A.map,old=A.k&&at(t);if(old)m.style.transform='';const r=m.getBoundingClientRect(),s=m.firstChild.getBoundingClientRect();A.k=k;A.x=s.left+A.pawn[0];A.y=s.top+A.pawn[1]-4;A.o=`${A.x-r.left}px ${A.y-r.top}px`;A.ix=b.left+b.width/2;A.iy=b.top+b.height/2;A.ih=b.height*20/26;A.t=t;A.d=old?[old.x-A.x,old.y-A.y,old.ix-A.ix,old.iy-A.iy]:[0,0,0,0]}return at(t)};
+ const at=t=>{const q=1-io(seg(t,A.t,Math.max(A.t+1,Math.min(A.t+200,EXIT+FLY)))),d=A.d;return{x:A.x+d[0]*q,y:A.y+d[1]*q,ix:A.ix+d[2]*q,iy:A.iy+d[3]*q}};
+ function draw(t){fit();const a=A&&t<EXIT+FLY?aim(t):A,e=A?seg(t,EXIT,EXIT+FLY):0,z=io(seg(e,0,.94)),s=mix(S0,1,z),x=A?mix(OX,a.x,z):OX,y=A?mix(OY,a.y,z):OY;
   shape(Math.min(t,1400));
   floor(t,x,y,s,1-.75*z);stone(t,x,y,s);
   const r=seg(t,HIT-20,HIT+420),lift=r<1?-7*Math.sin(r*Math.PI*2)*Math.pow(1-r,1.4):0,sh=1-seg(e,0,.28);
@@ -51,7 +56,7 @@ try{
   if(sh>0){tint(L.ink);f.save();f.globalAlpha=.5*sh;f.translate(x,y+4);f.transform(1,0,.72,.6,0,0);f.drawImage(T,-LW/2,-LH-4,LW,LH+8);f.restore()}
   // logo
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,Gc.width,Gc.height);let cx=OX,cy=OY+4+lift-LH/2,k=1,dp=9;
-  if(e>0&&A){const q=io(seg(e,.02,1)),n=1-q,bx=mix(OX,A.ix,.25)+26,by=cy-150;cx=n*n*OX+2*n*q*bx+q*q*A.ix;cy=n*n*cy+2*n*q*by+q*q*A.iy;k=mix(1,A.ih/LH,Math.pow(q,.85));dp=mix(9,13,seg(q,0,.5))*(1-seg(q,.82,1))}
+  if(e>0&&A){const q=io(seg(e,.02,1)),n=1-q,bx=mix(OX,a.ix,.25)+26,by=cy-150;cx=n*n*OX+2*n*q*bx+q*q*a.ix;cy=n*n*cy+2*n*q*by+q*q*a.iy;k=mix(1,A.ih/LH,Math.pow(q,.85));dp=mix(9,13,seg(q,0,.5))*(1-seg(q,.82,1))}
   const gone=e>=1;if(!gone&&t>200){g.setTransform(D*k,0,0,D*k,cx*D,cy*D);const X=-LW/2,Y=-LH/2-4;
    if(dp>.2){tint('#8693a0');const N=Math.ceil(dp*D*1.1);for(let i=N;i>0;i--){if(i===N-1)tint('#75828f');g.drawImage(T,X+dp*i/N*.95,Y-dp*i/N*.62,LW,LH+8)}}
    tint(grad(e>.5));g.drawImage(T,X,Y,LW,LH+8);
@@ -61,8 +66,8 @@ try{
   return t>=END}
  // the app calls this when Home is drawn. o: land colours, where the pawn's stone is, colour of that stone
  let t0=0,wait=0,now=0,snd=null,hush=null;
- const ready=o=>{after=o.after;snd=o.sound;const map=document.getElementById('hMap'),r=map.getBoundingClientRect(),s=map.firstChild.getBoundingClientRect(),i=tabIcon(),b=i.getBoundingClientRect(),x=s.left+o.pawn[0],y=s.top+o.pawn[1]-4;
-  L=o.land;home=o.light;A={map,icon:i,x,y,o:`${x-r.left}px ${y-r.top}px`,ix:b.left+b.width/2,iy:b.top+b.height/2,ih:b.height*20/26};i.style.transformOrigin='50% 50%';if(snd&&!('standalone'in navigator))hush=snd(now,true)};
+ const ready=o=>{after=o.after;snd=o.sound;const i=tabIcon();
+  L=o.land;home=o.light;A={map:document.getElementById('hMap'),icon:i,pawn:o.pawn};aim(now);i.style.transformOrigin='50% 50%';if(snd&&!('standalone'in navigator))hush=snd(now,true)};
  const tick=n=>{try{t0=t0||n;let t=(n-t0)*1.08-wait;if(!A&&t>EXIT-10){wait+=t-(EXIT-10);t=EXIT-10}if(skip&&A&&t<EXIT){wait-=EXIT-t;t=EXIT}now=t;if(t>EXIT+FLY)root.style.pointerEvents='none';if(draw(t))kill();else raf=requestAnimationFrame(tick)}catch(e){kill()}};
  // a tap skips to the end. It also lets an iPhone play sound (the app's own wake() runs first), so what is still to come is heard: the king and the flight
  root.addEventListener('pointerup',()=>{if(skip||!A||now>EXIT+FLY)return;skip=1;try{if(now<HIT){if(hush)hush();if(snd)snd(HIT,false,EXIT-HIT)}else if(!hush&&snd&&now<EXIT)snd(EXIT,false)}catch(e){}});

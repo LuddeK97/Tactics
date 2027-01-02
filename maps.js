@@ -186,6 +186,15 @@ const GR={a:'#16181b',b:'#1e2125',ink:'#0d0e10',sh:'#0c0d0f'},GS={base:'#585e67'
 const mate=()=>g(310,60,g(0,0,A.stone(GS,null,{k:1.13}))+g(0,3,S.piece('king','b',1),1.02)+g(-SX,SY,A.stone({...S.GOLD,ink:GR.ink,sh:GR.sh},null,{k:1})+g(0,3,A.queen('w'),1.02)),.84);
 const three=()=>g(308,65,[1,0,-1].map(i=>g(i*SX,-i*SY,A.stone({...S.GOLD,ink:GR.ink,sh:GR.sh},'check'))).join(''),.7);
 const tiles=(w,h,oy)=>`<svg preserveAspectRatio="xMidYMin slice" viewBox="0 0 ${w} ${h}">${floor(GR.a,GR.b,w/2+89,oy,0,0,w,h)}</svg>`;
+// a stack of n stones, on the floor at 0 0. top: what is written on the upper one. The stones below show only their side
+const GOLD={...S.GOLD,ln:'#b27a26',ink:GR.ink,sh:GR.sh};
+function stack(B,n,k,top,kk){const w=37.5*k,h=32*k,t=9.5*k,r=[9*k,8*k,9*k,8*k],xe=w-4*k*w/Math.hypot(w,h),D=(y,c)=>p(rp([[0,y-h],[w,y],[0,y+h],[-w,y]],r),c),R=(a,b,c)=>p(`M${f(-xe)} ${f(a)}H${f(xe)}V${f(b)}H${f(-xe)}Z`,c);let s=el(-5*k,(t+5)*1,w*1.12,h*1.06,'#000','opacity=".26"');
+ for(let i=0;i<n-1;i++){const y=-i*t;s+=D(y+t,B.base)+R(y,y+t,B.base)+D(y+t*.55,B.ln||B.ridge)+R(y+t*.2,y+t*.55,B.ln||B.ridge)+D(y+t*.2,B.base)+R(y,y+t*.2,B.base)}
+ const y=-(n-1)*t;s+=g(0,y,A.stone({...B,line:B.ln||B.ridge,sh:'none'},top??null,{k}));
+ const yx=h*(1-xe/w);return s+p(`M0 ${f(y+h)}L${f(xe)} ${f(y+yx)}V${f(t+yx)}L0 ${f(t+h)}Z`,'#000','opacity=".2"')}
+const pawnOn=(n,k,q=k)=>g(0,-(n-1)*9.5*k+1,A.pawn('w'),q);
+// the picture by the title: three stacks that climb, the pawn on the highest
+const climb=()=>{const k=.58;return[[250,112,1],[298,107,3],[346,102,5]].map(([x,y,n],i)=>g(x,y,stack(i>1?GOLD:GS,n,k)+(i>1?pawnOn(n,k,.84):''))).join('')};
 const isle=d=>st(d,sea.s1,30)+st(d,sea.s2,15)+st(d,sea.foam,5)+p(d,'#c08c47');
 const CARD={
 coast:()=>{const b=boat(252,122,.82);return isle(cr([[318,-30],[306,14],[322,46],[356,62],[420,60],[420,-40]]))+S.wave(196,60,sea.wv)+S.wave(330,140,sea.wv)+S.wave(176,132,sea.wv)+g(346,50,A.palm(74,-10,.8))+b.under+g(252,122,b.live[0].s)},
@@ -194,4 +203,4 @@ forest:()=>{const d=cr([[180,176],[212,150],[262,138],[330,140],[400,132],[400,2
 desert:()=>g(262,150,p('M-4 2L-88 -46L-118 -28L-34 22Z',LANDS.desert.sh),.86)+g(252,152,WL.hacienda(),.86)+el(346,146,22,7,LANDS.desert.sh)+g(348,144,WL.saguaro(),.6),
 jungle:()=>g(262,158,p('M0 0L-89 -75L-122 -58L-34 18Z',LANDS.jungle.sh),.72)+g(262,158,WL.pyramid(),.72)+g(350,100,WL.plant(1,1),.6)};
 const cardPic=land=>`<svg viewBox="0 0 362 172" preserveAspectRatio="xMaxYMid slice">${floor(LANDS[land].a,LANDS[land].b,181,96,-400,0,362,172)}${CARD[land]()}</svg>`;
-return{KTOP,LANDS,landOf,build,home,stone,sel,pawnAt,pawnBody,pawnShade,tri,W,MID,SX,SY,FOOT,mate,three,tiles,cardPic,bubble:(L,dx)=>S.bubble(0,0,L.ink,1,dx)}})();
+return{climb,bookStone:L=>'<svg viewBox="-42 -36 84 84">'+A.stone({...LANDS[L].lit,ink:LANDS[L].ink,sh:'rgba(0,0,0,.3)'},null,{k:1})+'</svg>',KTOP,LANDS,landOf,build,home,stone,sel,pawnAt,pawnBody,pawnShade,tri,W,MID,SX,SY,FOOT,mate,three,tiles,cardPic,bubble:(L,dx)=>S.bubble(0,0,L.ink,1,dx)}})();
