@@ -64,8 +64,8 @@ try{
  const ready=o=>{after=o.after;snd=o.sound;const map=document.getElementById('hMap'),r=map.getBoundingClientRect(),s=map.firstChild.getBoundingClientRect(),i=tabIcon(),b=i.getBoundingClientRect(),x=s.left+o.pawn[0],y=s.top+o.pawn[1]-4;
   L=o.land;home=o.light;A={map,icon:i,x,y,o:`${x-r.left}px ${y-r.top}px`,ix:b.left+b.width/2,iy:b.top+b.height/2,ih:b.height*20/26};i.style.transformOrigin='50% 50%';if(snd&&!('standalone'in navigator))hush=snd(now,true)};
  const tick=n=>{try{t0=t0||n;let t=(n-t0)*1.08-wait;if(!A&&t>EXIT-10){wait+=t-(EXIT-10);t=EXIT-10}if(skip&&A&&t<EXIT){wait-=EXIT-t;t=EXIT}now=t;if(t>EXIT+FLY)root.style.pointerEvents='none';if(draw(t))kill();else raf=requestAnimationFrame(tick)}catch(e){kill()}};
- // a tap skips to the end. It also lets an iPhone play sound (the app's own wake() runs first), so the chord of the king is heard if it was still to come
- root.addEventListener('pointerup',()=>{if(skip||!A||now>EXIT+FLY)return;skip=1;try{if(now<HIT){if(hush)hush();if(snd)snd(HIT,false)}}catch(e){}});
+ // a tap skips to the end. It also lets an iPhone play sound (the app's own wake() runs first), so what is still to come is heard: the chord of the king and the flight
+ root.addEventListener('pointerup',()=>{if(skip||!A||now>EXIT+FLY)return;skip=1;try{if(now<HIT){if(hush)hush();if(snd)snd(HIT,false,EXIT-HIT)}else if(!hush&&snd&&now<EXIT)snd(EXIT,false)}catch(e){}});
  window.Splash={ready:o=>{try{ready(o)}catch(e){kill()}},draw,END};
  draw(0);root.style.background='none'; // from here the floor covers the app, and fades out to it
 if(!window.SP_MANUAL)raf=requestAnimationFrame(tick);
