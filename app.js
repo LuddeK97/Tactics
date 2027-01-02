@@ -479,7 +479,7 @@ async function onMove(m,my){if(my!==token||P.done)return;if(P.p.j)aDraw('');move
   P.ply++;if(P.ply>=P.u.length)return finish();$('pMsg').innerHTML='';$('bHint').disabled=false;board.lock();setTimeout(()=>{if(my===token)reply()},420);return}
  board.lock();walkOff();$('bHint').disabled=$('bShow').disabled=true;const slow=setTimeout(()=>{if(my===token)msg('',P.p.j?'Evaluating your move':'Checking your move…')},500);
  const ck=P.p.j&&CK,t0=performance.now();if(ck){ck.hold=true;if(ck.an)ck.an.pause()}const lk=P.p.j?look1(m):()=>{},ok=await(P.p.j?goodToo:alsoWorks)(u,board.fen);lk();clearTimeout(slow);if(ck){ck.hold=false;if(ck.on){ck.on+=performance.now()-t0;if(ck.an&&!ck.late)ck.an.play()}}if(my!==token)return;const mid=P.p.j&&ok===2;if(ok&&P.p.j&&!mid){take();P.ply++;return finish()}
- if(mid)msg('alt',m.san+' is good','But there is a better move. Look for it, no penalty.');else if(ok)msg('alt',m.san+' also works','This puzzle wants a different move. Look for it, no penalty.');
+ if(mid)msg('alt',m.san+' is good','But there is a better move. Look for it.');else if(ok)msg('alt',m.san+' also works','This puzzle wants a different move. Look for it.');
  else{P.miss++;if(!P.wrong.some(w=>w.i===i&&w.u===u))P.wrong.push({i,u,san:m.san});board.flash('no');sfx('no');board.tint('bd');P.p.j?msg('no','You can do better','Try another move for '+sideName(P.me)+'.'):msg('no','Not '+m.san,'Try again.',CK?'':whyB)}
  // the piece goes back by itself, or at once when you touch the board
  let back=false;const own=P.p.j&&P.p.v&&!CK&&!mid,say=()=>own?msg('no','You can do better','Try another move for '+sideName(P.me)+'.',whyB):msg('no','Not '+m.san,'Try again.',whyB),h=board.fen;if(!ok&&!CK)BW={f:P.fens[i],h,m,pre:P.mv.slice(0,i),was:own?P.p.v:null,t:own?'You can do better':'Not '+m.san,back(a){if(my!==token||P.done)return;back=true;say();again(a)}};
@@ -559,7 +559,7 @@ function aWins(fen,pv,all){const M=aSans(fen,pv,14);let n=0;for(let i=0;i<M.leng
  // equal men cancel out, and so do a knight and a bishop. A new queen that is taken at once was only a pawn
  for(const[a,b]of[[T.w,T.b],[T.b,T.w]])for(const x of a.filter(x=>x[0]==='+')){const i=b.indexOf(x[1]);if(i>=0){b[i]='p';a.splice(a.indexOf(x),1)}}
  for(const c of[...T.w]){const i=T.b.findIndex(x=>x===c||'bn'.includes(x)&&'bn'.includes(c));if(i>=0){T.b.splice(i,1);T.w.splice(T.w.indexOf(c),1)}}
- const v=l=>l.reduce((s,x)=>s+(x[0]==='+'?VAL[x[1]]-1:VAL[x]),0),say=l=>{const o=[],p=l.filter(x=>x==='p').length;for(const x of l.sort((a,b)=>(VAL[b[b.length-1]]||0)-(VAL[a[a.length-1]]||0)))if(x[0]==='+')o.push('a new '+aName[x[1]]);else if(x!=='p')o.push('a '+aName[x]);if(p)o.push(p>1?p+' pawns':'a pawn');return o.length>2?o.slice(0,-1).join(', ')+' and '+o[o.length-1]:o.join(' and ')};
+ const v=l=>l.reduce((s,x)=>s+(x[0]==='+'?VAL[x[1]]-1:VAL[x]),0),say=l=>{const o=[],p=l.filter(x=>x==='p').length;for(const x of l.sort((a,b)=>(VAL[b[b.length-1]]||0)-(VAL[a[a.length-1]]||0)))if(x[0]==='+')o.push('a new '+aName[x[1]]);else if(x!=='p'){const t='a '+aName[x];if(o[o.length-1]===t)o[o.length-1]='two '+aName[x]+'s';else o.push(t)}if(p)o.push(p>1?p+' pawns':'a pawn');return o.length>2?o.slice(0,-1).join(', ')+' and '+o[o.length-1]:o.join(' and ')};
  const a=v(T.w),b=v(T.b);if(a===b)return'';const[c,x,y]=a>b?['w',T.w,T.b]:['b',T.b,T.w];return sideName(c)+(x[0]&&x.every(z=>z[0]==='+')?' gets ':' wins ')+say(x)+(y.length?' for '+say(y):'')}
 // a short line can stop in the middle of an exchange: words that say the opposite of the number are not shown
 function aWord(t,fen){const v=aWhite(t,fen);if(v.m!==undefined)return aSay(v);const s=aWins(fen,t.pv);if(Math.abs(v.c)>=150&&!s.startsWith(sideName(v.c>0?'w':'b')))return aSay(v);return s||'No material is won'}
@@ -650,7 +650,7 @@ function wiGo(j){const tr=trail(),mi=poIs();poDrop();e6Off();board.calmDown();co
  const fast=W.fast=()=>{clearTimeout(t1);clearTimeout(t2);W.fast=null;go()};board.onBusy=fast;t1=setTimeout(()=>{if(WI!==W)return;board.set(b,{last:[my.from,my.to]});board.onBusy=fast},T);t2=setTimeout(fast,T+350)}
 function wiSet(anim){const W=WI;board.set(W.f,{last:[W.m.from,W.m.to],anim,interactive:true});board.onMove=wiMove;if(poIs()&&!W.e6)W.e6=ponder(W.f)}
 async function wiMove(m){const W=WI,x=P.wi[W.j],u=m.from+m.to+(m.promotion||''),L=x[2].split(' ');moveSfx();board.lock();
- if(poIs()&&!L.includes(u)&&!m.san.includes('#')){const slow=setTimeout(()=>{if(WI===W)wiSay('Evaluating '+m.san,'','',$('wiB').querySelector('.pm')?.outerHTML||'')},300),lk=look1(m),g=await poGood(u,board.fen,W.e6,W.f,()=>WI!==W);lk();clearTimeout(slow);if(WI!==W)return;if(g&&g.mid){wiSay(m.san+' is good','But there is a better move. Look for it, no penalty.','','<div class="pm">'+mvRow(P.p.f,[...baseMv(x),W.m])+'</div>');setTimeout(()=>{if(WI===W&&!W.done)wiSet({from:m.to,to:m.from})},900);return}if(g){L.push(u);x[2]+=' '+u;const y=(P.p.wi||[]).find(y=>y[1]===x[1]);if(y&&y!==x)poKeep(P.p,'wi',P.p.wi.map(z=>z===y?Object.assign(z.slice(),{2:x[2]}):z))}}
+ if(poIs()&&!L.includes(u)&&!m.san.includes('#')){const slow=setTimeout(()=>{if(WI===W)wiSay('Evaluating '+m.san,'','',$('wiB').querySelector('.pm')?.outerHTML||'')},300),lk=look1(m),g=await poGood(u,board.fen,W.e6,W.f,()=>WI!==W);lk();clearTimeout(slow);if(WI!==W)return;if(g&&g.mid){wiSay(m.san+' is good','But there is a better move. Look for it.','','<div class="pm">'+mvRow(P.p.f,[...baseMv(x),W.m])+'</div>');setTimeout(()=>{if(WI===W&&!W.done)wiSet({from:m.to,to:m.from})},900);return}if(g){L.push(u);x[2]+=' '+u;const y=(P.p.wi||[]).find(y=>y[1]===x[1]);if(y&&y!==x)poKeep(P.p,'wi',P.p.wi.map(z=>z===y?Object.assign(z.slice(),{2:x[2]}):z))}}
  if(L.includes(u)||m.san.includes('#')){W.a1=m;if(poIs()&&!m.san.includes('#'))return wlGo(W,m,u);W.a=m;W.e=board.fen;fx1('right');const best=uciMove(new Chess(W.f),L[0]).san;
   wiDone(W,u===L[0]||m.san.includes('#')?'Right, '+m.san:m.san+' works too',(u===L[0]||m.san.includes('#')?'':'The clearest is '+best+'. ')+x[3]);if(board.mate()&&M.set.fall)sfx('mate');return}
  const say=()=>wiSay('Not '+m.san,'Try again. '+'Find '+sideName(P.me)+'’s best move.','no',whyB+(poIs()?'<div class="pm">'+mvRow(P.p.f,[...baseMv(x),W.m])+'</div>':''));BW={f:W.f,h:board.fen,m,pre:[...baseMv(x),W.m],was:poIs()?jgWorth(W.f):null,t:'Not '+m.san,back(a){if(WI!==W||W.done)return;say();board.set(W.f,{last:[W.m.from,W.m.to],interactive:true,...a});board.onMove=wiMove}};
@@ -782,7 +782,7 @@ function whyLine(fen,us,v,bad,all){const me=fen.split(' ')[1],X=bad?foe(me):me,s
    if(t.includes(m[w].to)){ar[i+1]=t.map(q=>x.to+q);key=i+1}break}}
  // in words: only what fits the score
  const a=whyMe(v),wv=a.m!==undefined?{m:me==='w'?a.m:-a.m}:{c:me==='w'?a.c:-a.c};let say=a.m===undefined?aWins(fen,us.slice(0,n),true):'';if(say){const by=say.startsWith('White')?'w':'b';if(by!==X&&!((by===me?1:-1)*a.c>50))say=''}
- return{f,m,v,key,ar,col,mat:!!say,say:say||aSay(wv)}}
+ return{f,m,v,key,ar,col,mat:!!say&&(!bad||say.startsWith(sideName(X))),say:say||aSay(wv)}}
 // the answer to a wrong move, from Stockfish. null: no answer
 async function refute(u){const Q=P,R=Q.rf=Q.rf||{};if(R[u])return R[u];const g=new Chess(Q.p.f);uciMove(g,u);if(g.isGameOver())return R[u]=whyLine(Q.p.f,[u],{cp:0},true);
  for(let k=0;k<2;k++){const E=Best(),w=Q.rv&&Q.rv[u];E.start();const r=w?{pv:w.pv,...(w.mate!==undefined?{mate:-w.mate}:{cp:-w.cp})}:await(E===Nova?E.eval(g.fen(),18,0):E.eval(g.fen(),22,1200));if(r&&r.pv)return R[u]=whyLine(Q.p.f,[u,...r.pv],r.mate!==undefined?{mate:-r.mate}:{cp:-r.cp},true);if(E===Best()&&!E.broken)return null}return null}
@@ -925,7 +925,7 @@ async function poMove(m){const O=PO,L=O.L,i=O.i,u=uciOf(m),id=uciOf(L.m[i]),head
  if(nl){poQuit();O.L=nl;O.i=i+1;const end=O.i>=nl.m.length;if(!shown&&!end)fx1('right');if(board.mate()&&M.set.fall)sfx('mate');poSay('Your move',also?m.san+' works just as well.':KEEP(nl));if(end)return poLast(110);return poWait(480,poFoe)}
  // a good move that does not win anything here costs nothing
  const bad=()=>poSay('Not '+m.san,'The arrow shows the move. Play it and go on.','no',whyB),h=board.fen,back=a=>{if(PO!==O||WQ)return;clearTimeout(O.t1);board.set(L.f[i],{last:[L.m[i-1].from,L.m[i-1].to],anim:{from:m.to,to:m.from},interactive:true,...a});board.onMove=poMove;O.busy=false;O.fast=null;$('bWiS').disabled=false;if(!also)aDraw(aArrow(id,'#3f9be0'))};
- if(mid)poSay(m.san+' is good','But there is a better move. Look for it, no penalty.');else if(also)poSay(m.san+' is good too',poMate(L)?'But there is a mate here.':L.q?'But another move goes on here.':'But another move wins the material here.');else{poMiss(i);sfx('no');board.flash('no');board.tint('bd');bad();BW={f:L.f[i],h,m,pre:L.m.slice(0,i),was:jgWorth(L.f[i]),t:'Not '+m.san,back(a){if(PO!==O)return;$('wiB').innerHTML='';bad();back(a)}}}
+ if(mid)poSay(m.san+' is good','But there is a better move. Look for it.');else if(also)poSay(m.san+' is good too',poMate(L)?'But there is a mate here.':L.q?'But another move goes on here.':'But another move wins the material here.');else{poMiss(i);sfx('no');board.flash('no');board.tint('bd');bad();BW={f:L.f[i],h,m,pre:L.m.slice(0,i),was:jgWorth(L.f[i]),t:'Not '+m.san,back(a){if(PO!==O)return;$('wiB').innerHTML='';bad();back(a)}}}
  O.t1=setTimeout(back,also?900:450);board.onBusy=()=>back()}
 // the first move and the first move against another answer decide Again; a miss further on makes it Hard
 const poCl=()=>!P.miss&&!P.help&&!P.arBad&&!P.lm;
@@ -976,7 +976,7 @@ function whySet(l,i,from,on){const near=from===i-1||from===i+1;if(!near&&!WFR&&f
 function whyRun(l,i,step,ms=650){const n=wyN;clearTimeout(wyT);if(i<(P&&isEnd(P.p)?Math.min(1,l.key):l.key))wyT=setTimeout(()=>{if(n!==wyN||AN||!P)return;step(i+1);whyRun(l,i+1,step)},ms)}
 // after a wrong move
 async function whyNot(u,undo){const n=++wyN,Q=P;msg('no','You can do better','Looking for the answer…');$('fSolve').hidden=true;$('fWhy').hidden=false;$('bWyBack').onclick=()=>undo();Best().clear();const l=await refute(u);if(n!==wyN||P!==Q||P.done)return;if(!l)return undo();
- msg('no','You can do better',l.say+'. Winning chance '+whyPc(l.v)+', it was '+whyPc(P.p.v)+'.');let at=1;const go=i=>{whySet(l,i,at,false);board.onBusy=undo;at=i};whyArrows(l,1);whyRun(l,1,go,350)}
+ msg('no','You can do better',wqTxt(l,l.v,{m:l.m[0],was:P.p.v}));let at=1;const go=i=>{whySet(l,i,at,false);board.onBusy=undo;at=i};whyArrows(l,1);whyRun(l,1,go,350)}
 // after the right move or the solution
 function whyStart(){const p=P.p,b=whyLine(p.f,[p.u,...(p.n||'').split(' ').filter(Boolean)],p.v,false);WY={k:'b',b,y:null,l:b,at:P.u[0]===p.u?1:0};if(P.u[0]!==p.u)P.view=0;renderAfter();const Q=P,n=wyN;
  (async()=>{await wait(0);while(P===Q&&PO)await wait(80);return P===Q&&n===wyN?refute(p.y.u):null})().then(l=>{if(P===Q&&WY&&n===wyN&&l){WY.y=l;if(WY.k==='y'&&!WY.l)whyTab('y');else if(!AN)renderAfter()}});if(P.sol||P.shw)whyRun(b,WY.at,i=>whyAt(i),1000)}
@@ -1704,7 +1704,7 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='1 January 2027, 21:35';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='2 January 2027, 11:34';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
