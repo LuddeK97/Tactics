@@ -204,6 +204,14 @@ const FXK={
  right:(X,o,t)=>[880,1318.5].forEach((f,i)=>X.bell(o,t+i*.08,f,.24,.6)),
  done:(X,o,t)=>{[784,988,1174.7,1568].forEach((f,i)=>X.bell(o,t+i*.1,f,.22,i>2?1.6:.8));X.tone(o,t+.3,392,.12,1.4,.04)}};
 const fx1=k=>fxPlay(FXK[k]);
+// the start: stone, tower, king, and the logo that lands on the Home tab. ms = where the picture is now, only later sounds are set.
+// auto: nobody has touched the screen yet. Browsers that do not allow sound then stay silent
+function startSfx(ms,auto){if(auto&&!AC){if(!M.set.sound)return null;wake();if(!AC||AC.state!=='running')return null}
+ return fxPlay((X,o,t)=>{const at=(w,f)=>{const d=(w-ms)/1080;if(d>=0)f(t+d)};
+  at(210,t=>{X.wood(o,t,147,.34);X.tone(o,t,62,.26,.3,.003);X.air(o,t+.03,500,2200,.8,.045,.42,.12)});at(370,t=>X.air(o,t,220,820,1.1,.1,.42,.2));
+  [[690,330],[755,392],[790,440]].forEach(([w,f])=>at(w,t=>X.wood(o,t,f,.17)));at(750,t=>X.air(o,t,420,2400,1.5,.1,.2,.14));
+  at(930,t=>{X.wood(o,t,196,.36);X.tone(o,t,73.4,.3,.34,.003);[523.25,659.25,784].forEach((f,i)=>X.bell(o,t+.02+i*.045,f,.1,1.1))});
+  at(1350,t=>X.air(o,t,1500,520,.9,.075,.5,.22));at(1965,t=>{X.wood(o,t,523.25,.2);X.bell(o,t+.01,1046.5,.13,.9);X.bell(o,t+.08,1568,.09,1.2)})})}
 // all sounds of one walk are set at once, on the same clock as the picture
 function roadSfx({at,T0,big,gold,J,gate}){return fxPlay((X,o,t)=>{if(big)FXK.king(X,o,t);FXK[gold?'gold':'green'](X,o,t+T0+.04);
  J.forEach((j,i)=>{X.air(o,t+j.t,500,1300+j.H*6,1.1,.09+.0006*j.H,.2,.05);X.wood(o,t+j.t+j.D,(j.last?300:262)*Math.pow(2,Math.min(i,6)*2/12),j.last?.42:.3)});if(gate)FXK.gate(X,o,t+gate.t+gate.D*.45)},at)}
@@ -1316,10 +1324,16 @@ function endRow(){const b=book(RN.q.b.sid),r=b.rows.findIndex(q=>q.key===RN.q.ke
 function closeRow(p){const q=book(p.sid).rows.find(q=>q.l&&q.l.includes(p));if(q&&q.l.every(card)&&!markOf(q))setMark(q,q.l.some(p=>missed(card(p)))?'green':'gold')}
 // ---------- home ----------
 const wantH=(id,k,html)=>{const e=$(id);if(e._k!==k){e._k=k;e.innerHTML=html()}}; // draws only when something changed
-let hPawn=[0,0];
+let hPawn=[0,0],hSp='';
 const fitH=(e,t)=>{e.textContent=t;e.style.fontSize=t.length>30?'23px':t.length>23?'28px':''}; // long chapter names in one line
+// the colours of this map for the next start of the app (splash.js). odd = the stone of the pawn is a dark one
+const spLand=(land,odd)=>{const l=MAPS.LANDS[land];return{a:l.a,b:l.b,page:l.page,ink:l.ink,bar:l.bar,st:{...(odd?l.dim:{...l.lit,line:0}),sh:l.sh}}};
+const keepSp=(land,odd)=>{const k=land+odd;if(hSp===k)return;hSp=k;try{localStorage.setItem('pt-sp-land',JSON.stringify(spLand(land,odd)))}catch(e){}};
+// Home is drawn: the start animation may end on it. What is drawn in advance waits until it is over
+function spReady(){if(!window.Splash)return early();try{const odd=+hSp.slice(-1);
+ Splash.ready({pawn:hPawn,light:!!(Math.round((hPawn[0]-MAPS.MID-34)/MAPS.SX)&1),land:spLand(hSp.slice(0,-1),odd),sound:startSfx,after:early})}catch(e){early()}}
 function renderHome(){renderWeek();const s=curBook(),b=s&&book(s.id),z=b&&state(b),R=b?b.rows:Array.from({length:31},(_,i)=>({n:i+1})),N=z?z.N:0,pr=z?z.pr:0,q=R[N],land=s?landFor(s.id):'coast',a=s?PZ[s.id]:[];paint($('vHome'),land);
- const at=i=>{const q=R[pr+i];return q&&!q.gap?{n:q.n,piece:q.piece,done:z?z.d[pr+i]:'',now:i===0}:null},k=land+pr+'/'+N+JSON.stringify([-1,0,1,2,3,4].map(at));
+ keepSp(land,pr&1);const at=i=>{const q=R[pr+i];return q&&!q.gap?{n:q.n,piece:q.piece,done:z?z.d[pr+i]:'',now:i===0}:null},k=land+pr+'/'+N+JSON.stringify([-1,0,1,2,3,4].map(at));
  if($('hMap')._k!==k){$('hMap')._k=k;const m=MAPS.home(land,at,4,pr,N-pr),lo=q&&N>pr?18:0,vb='viewBox="0 '+-lo+' 402 640">';hPawn=[m.pawn[0],m.pawn[1]+lo];$('hMap').innerHTML='<svg width="402" height="640" '+vb+m.svg+'</svg><svg class="nxt" width="402" height="640" '+vb+(q?m.bubble:'')+'</svg>'}
  const n=q&&b&&!q.piece?q.l.length-solved(q.l):0;fitH($('hCh'),!b?'Your first book':q?q.ch.name:'Book finished');$('hOpen').hidden=!b;
  $('hLine').innerHTML=!b?'Every book gets its own map':'<span>'+esc(nameOf(s))+'</span><span>, '+solved(a)+' of '+a.length+'</span>';$('bStone').querySelector('span').textContent=!b?'Add your books':!q?'Open the map':q.piece?'Take the test':n===1?'Next puzzle':'Next '+n+' puzzles';
@@ -1678,7 +1692,7 @@ for(const d of document.querySelectorAll('dialog')){const close=d.close.bind(d),
 // ---------- start ----------
 document.addEventListener('visibilitychange',()=>{if(document.hidden){acOld=true;clearTimeout(fT);flush()}else{if(AC)AC.resume().catch(()=>{});refresh();newGames();if(synced&&Date.now()-lastPull>60000)pull()}});
 setInterval(()=>{if(view==='home'&&!document.querySelector('dialog[open]'))renderHome()},60000);
-(async()=>{applySet();await idbOpen();const all=await idbAll(),ks=Object.keys(all).sort((a,b)=>rank(a)-rank(b));for(const k of ks)if(rank(k)<3)mergeDoc(k,all[k]);assemble();for(const k of ks)if(rank(k)===3)mergeDoc(k,all[k]);assemble();applySet();if(all.mq&&Array.isArray(all.mq.g)){const q=all.mq,d=q.d||[];MQ={g:q.g,d,b:q.b===undefined?q.g.length+d.length:q.b,w:q.w||[],v:q.v,...(q.rd?{rd:q.rd}:{})}}if(Array.isArray(all.gl))MG=all.gl;newWay();loadLB();show('home');early();setTimeout(newGames,2500);
+(async()=>{applySet();await idbOpen();const all=await idbAll(),ks=Object.keys(all).sort((a,b)=>rank(a)-rank(b));for(const k of ks)if(rank(k)<3)mergeDoc(k,all[k]);assemble();for(const k of ks)if(rank(k)===3)mergeDoc(k,all[k]);assemble();applySet();if(all.mq&&Array.isArray(all.mq.g)){const q=all.mq,d=q.d||[];MQ={g:q.g,d,b:q.b===undefined?q.g.length+d.length:q.b,w:q.w||[],v:q.v,...(q.rd?{rd:q.rd}:{})}}if(Array.isArray(all.gl))MG=all.gl;newWay();loadLB();show('home');spReady();setTimeout(newGames,2500);
  syncText()})();
 
 
@@ -1699,12 +1713,12 @@ if('serviceWorker'in navigator){const sw=navigator.serviceWorker,at0=!!sw.contro
  sw.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r}).catch(()=>{if(!sw.controller)offText('Offline use could not be set up. Open the app again with internet.')});
  if(!at0)offText('Getting ready for offline use…');sw.ready.then(()=>offText('Ready to use offline.'));
  // An iPhone keeps the app asleep for days without loading it again, so look for a new version each time it wakes up. It is swapped in on the start page only.
- const swap=()=>{if(fresh&&!$('vHome').hidden&&!document.querySelector('dialog[open]'))location.reload()};
+ const swap=()=>{if(fresh&&!$('vHome').hidden&&!document.querySelector('dialog[open]')){try{sessionStorage.setItem('pt-nosp','1')}catch(e){}location.reload()}};
  sw.addEventListener('controllerchange',()=>{if(had){fresh=true;swap()}had=true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;swap();if(reg&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}});
  new MutationObserver(swap).observe($('vHome'),{attributes:true,attributeFilter:['hidden']})}
 else offText('This browser cannot keep the app offline.');
-const VER='2 January 2027, 11:34';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
+const VER='2 January 2027, 13:12';try{const o=localStorage.getItem('pt-ver');if(o!==VER){localStorage.setItem('pt-ver',VER);if(o)toast('App updated')}}catch(e){}
 // the screen size is added only when the app does not reach the bottom edge
 const verText=()=>{$('gVer').textContent='Version '+VER+(navigator.standalone&&innerHeight<screen.height-1?'. Height '+innerHeight+' of '+screen.height:'')};verText();addEventListener('resize',verText);
 // if the iPhone did not let the app grow, a page of 100vh could be scrolled by the missing strip
